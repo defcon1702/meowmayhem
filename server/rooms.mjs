@@ -16,7 +16,9 @@ export function createRoomService({now=()=>Date.now(),send=(c,msg)=>c.send(JSON.
   r.members=r.members.filter(x=>x!==m);r.slots.delete(m.id);if(!r.members.length){rooms.delete(r.code);return}
   if(r.host===m.id)r.host=r.members[0].id;publish(r);
  }
- function attach(c){if(clients.size>=MAX_CLIENTS)return false;const u={id:randomBytes(8).toString('hex'),member:null,rateAt:now(),count:0};clients.set(c,u);tell(c,{type:'hello',id:u.id,protocol:2});return true}
+ // A room without any connected member only holds reconnect reservations; it must never block a new room.
+ function evictOrphan(){let victim=null;for(const r of rooms.values())if(r.members.every(m=>!m.socket)&&(!victim||r.last<victim.last))victim=r;if(!victim)return false;for(const m of [...victim.members])remove(m);return true}
+ function attach(c){if(clients.size>=MAX_CLIENTS)return false;const u={id:randomBytes(8).toString('hex'),member:null,rateAt:now(),count:0};clients.set(c,u);tell(c,{type:'hello',id:u.id,protocol:3});return true}
  function detach(c){const u=clients.get(c),m=u?.member;clients.delete(c);if(!m||m.socket!==c)return;m.socket=null;m.deadline=now()+RECONNECT_MS;const r=rooms.get(m.room);if(!r)return;const slot=r.slots.get(m.id);if(r.status==='playing'&&slot!==undefined)r.engine.stop(slot);publish(r)}
  function snapshot(r){return {type:'snapshot',data:r.engine.snapshot(),acks:[...r.acks],events:[]}}
  function resume(c,u,msg){
@@ -34,7 +36,7 @@ export function createRoomService({now=()=>Date.now(),send=(c,msg)=>c.send(JSON.
  function receive(c,msg){
   const u=clients.get(c);if(!u||!msg||typeof msg!=='object'||Array.isArray(msg))return;const t=now();if(t-u.rateAt>=1000){u.rateAt=t;u.count=0}if(++u.count>90)return;
   if(msg.type==='resume'){resume(c,u,msg);return}
-  if(msg.type==='create'){if(u.member)return fail(c,'Du bist bereits in einem Raum');if(rooms.size>=maxRooms)return fail(c,'Alle Räume sind belegt');const r={code:code(),host:u.id,members:[],slots:new Map(),status:'lobby',engine:null,total:4,difficulty:'normal',world:DEFAULT_WORLD,activeWorld:null,acks:[],last:t};rooms.set(r.code,r);member(c,r);publish(r);return}
+  if(msg.type==='create'){if(u.member)return fail(c,'Du bist bereits in einem Raum');if(rooms.size>=maxRooms&&!evictOrphan())return fail(c,'Alle Räume sind belegt');const r={code:code(),host:u.id,members:[],slots:new Map(),status:'lobby',engine:null,total:4,difficulty:'normal',world:DEFAULT_WORLD,activeWorld:null,acks:[],last:t};rooms.set(r.code,r);member(c,r);publish(r);return}
   if(msg.type==='join'){if(u.member)return fail(c,'Du bist bereits in einem Raum');const r=rooms.get(String(msg.code||'').trim().toUpperCase());if(!r||r.status==='playing')return fail(c,'Raum nicht verfügbar');if(r.members.length>=4)return fail(c,'Raum ist voll');member(c,r);r.total=Math.max(r.total,r.members.length);r.status='lobby';r.slots.clear();r.last=t;publish(r);return}
   const m=u.member;if(!m||m.socket!==c)return fail(c,'Kein Raum');const r=rooms.get(m.room);if(!r)return fail(c,'Kein Raum');r.last=t;
   if(msg.type==='leave'){remove(m);tell(c,{type:'left'});return}

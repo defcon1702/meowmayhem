@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
   const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?encoded[enc]:html;
   if(enc)page['Content-Encoding']=enc;
   res.writeHead(200,{...page,'Content-Type':'text/html; charset=utf-8','Content-Length':body.length});res.end(req.method==='HEAD'?undefined:body);
- }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,protocol:2,rooms:service.rooms.size}))}
+ }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,protocol:3,rooms:service.rooms.size}))}
  else{res.writeHead(404,headers);res.end('Not found')}
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});

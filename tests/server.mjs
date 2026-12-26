@@ -13,3 +13,15 @@ const engine=createEngine(1,4);const initial=engine.snapshot().board.flat().filt
 const f={},g={},h={};for(const p of [f,g,h])service.attach(p);tx(f,{type:'create'});const code2=last(f,'room').code;tx(g,{type:'join',code:code2});tx(f,{type:'config',total:2,world:'random'});tx(f,{type:'start'});const world=last(f,'start').world;assert.equal(last(g,'start').world,world);assert.equal(last(g,'snapshot').data.world,world);
 tx(h,{type:'resume',token:'f'.repeat(48)});assert.equal(last(h,'resume_failed').type,'resume_failed');const old=last(g,'session').token;service.detach(g);time+=30001;service.tick();assert.equal(last(f,'snapshot').data.state,'ended');tx(h,{type:'resume',token:old});assert.equal(last(h,'resume_failed').type,'resume_failed');tx(f,{type:'start'});assert.notEqual(last(f,'start').world,world);
 console.log('PASS reconnect reservation, same slot/world on resume, credential validation, expiry/forfeit, input acknowledgements, random world synchronization and no immediate repeat.');
+
+{const svc=createRoomService({now:()=>time,send:(c,m)=>{if(!received.has(c))received.set(c,[]);received.get(c).push(JSON.parse(JSON.stringify(m)))},maxRooms:3});
+ for(let i=0;i<5;i++){const p={};svc.attach(p);svc.receive(p,{type:'create'});svc.detach(p)}assert.equal(svc.rooms.size,3);
+ const live={};svc.attach(live);svc.receive(live,{type:'create'});assert.equal(last(live,'room').status,'lobby');assert.equal(svc.rooms.size,3);
+ const held=[];for(let i=0;i<2;i++){const p={};svc.attach(p);svc.receive(p,{type:'create'});held.push(p)}assert.equal(svc.rooms.size,3);assert.ok(held.every(p=>last(p,'room')));
+ const late={};svc.attach(late);svc.receive(late,{type:'create'});assert.equal(last(late,'error').error,'Alle Räume sind belegt');assert.equal(svc.rooms.size,3);
+ console.log('PASS room capacity: abandoned reconnect reservations are evicted for new rooms, rooms with a connected member are kept.');}
+{const svc=createRoomService({now:()=>time,send:(c,m)=>{if(!received.has(c))received.set(c,[]);received.get(c).push(JSON.parse(JSON.stringify(m)))}});
+ const p={};svc.attach(p);svc.receive(p,{type:'create'});svc.receive(p,{type:'config',total:2});svc.receive(p,{type:'start'});svc.receive(p,{type:'input',seq:1,dir:null,bomb:true});
+ const puffs=[];for(let i=0;i<200;i++){time+=1000/60;svc.tick()}for(const m of received.get(p))if(m.type==='snapshot'){assert.equal('particles' in m.data,false);puffs.push(...m.events.filter(e=>e.type==='puff'))}
+ assert.ok(puffs.length>0);assert.ok(puffs.every(e=>Number.isInteger(e.x)&&Number.isInteger(e.y)&&typeof e.color==='string'&&e.n>0));
+ console.log('PASS cosmetic particles: absent from snapshots, reported as puff events.');}

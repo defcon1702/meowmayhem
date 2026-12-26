@@ -10,6 +10,7 @@ const actions=Array.from({length:4},()=>({bomb:false,laser:false}));
 function keyboard(){return null}
 function sound(kind,level=1){events.push({type:'sound',kind,level})}
 function rumble(b){events.push({type:'rumble',x:b.x,y:b.y,range:b.range})}
+function puff(x,y,color,n=8){events.push({type:'puff',x,y,color,n})}
 function toast(text,seconds=1.8){events.push({type:'toast',text,seconds})}
 function finish(text,team){if(state!=='playing')return;state='ended';winner=text;winningTeam=team??null;sound('win')}
 players=Array.from({length:total},(_,i)=>createPlayer(i,i<humanCount,i));makeBoard();
@@ -19,7 +20,7 @@ return {
  stop(i){if(inputs[i])Object.assign(inputs[i],{dir:null,bomb:false,laser:false})},
  forfeit(i){if(players[i]?.human&&state==='playing'){players[i].alive=false;players[i].hp=0;this.stop(i)}},
  step(){if(state!=='playing')return;const dirs=inputs.map((a,i)=>{actions[i].bomb=a.bomb;actions[i].laser=a.laser;a.bomb=a.laser=false;return a.dir===null?null:DIRS[a.dir]});update(STEP,dirs)},
- snapshot(){return {world,state,winner,winningTeam,sim,remaining,players:players.map(({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,cap,range,speed,laser,walk,moving})=>({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,cap,range,speed,laser,walk,moving})),board,bombs,flames,items,particles,laser,dog}},
+ snapshot(){return {world,state,winner,winningTeam,sim,remaining,players:players.map(({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,cap,range,speed,laser,walk,moving})=>({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,cap,range,speed,laser,walk,moving})),board,bombs,flames,items,laser,dog}},
  drainEvents(){const out=events;events=[];return out},
  get state(){return state}
 };

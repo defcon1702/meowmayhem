@@ -93,7 +93,7 @@ function movement(p,d,dt){
  if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*BASE_SPEED*p.speed);if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
 }
 function drop(x,y){if(Math.random()<.55){let types=['range','speed','cap','fish','laser'];items.push({x,y,type:types[rand(types.length)],age:0})}}
-function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
+function stepParticles(dt){for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0)}
 function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b),chain=[];
  for(let a of path){flames.push({...a,t:.55,owner:b.owner,team:b.team,center:a.x===b.x&&a.y===b.y});puff(a.x,a.y,'#ffb4d2',6);
   if(board[a.y][a.x]===2){board[a.y][a.x]=0;backgroundDirty=true;drop(a.x,a.y);puff(a.x,a.y,'#d7aa69',7)}
@@ -118,7 +118,7 @@ function update(dt,padDirs){
  for(let f of flames)f.t-=dt;flames=flames.filter(f=>f.t>0);
  for(let p of players.filter(p=>p.alive)){let c=cell(p);if(flames.some(f=>f.x===c.x&&f.y===c.y&&(options.mode!=='coop'||f.owner===p.i||f.team!==p.team)))hit(p)}
  for(let i of items)i.age+=dt;if(laser){laser.t-=dt;if(laser.t<=0)laser=null}updateDog(dt);
- for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0);
+ stepParticles(dt);
  let living=players.filter(p=>p.alive),teams=new Set(living.map(p=>p.team));
  if(teams.size<=1){if(!living.length)finish('Unentschieden!');else if(options.mode==='coop')finish(living[0].team===0?'Team Rosa gewinnt!':'Team Blau gewinnt!',living[0].team);else finish(living[0].name+' gewinnt!',living[0].team)}
  else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?'Unentschieden!':options.mode==='coop'?(+a[0][0]===0?'Team Rosa gewinnt!':'Team Blau gewinnt!'):NAMES[+a[0][0]]+' gewinnt!',a[0][1]===a[1][1]?null:+a[0][0])}

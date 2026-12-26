@@ -63,17 +63,18 @@
   if(m.type==='room'){room=m;if(m.status==='lobby'||!active&&state!=='reconnecting')renderLobby();else if(state==='ended')result({winner});else if(state==='playing'&&m.humans.some(p=>p.connected===false))toast('Mitspieler verbindet sich erneut …',2);return}
   if(m.type==='presence'){if(room)room.host=m.host;return}
   if(m.type==='start'){
-   slot=m.slot;active=true;clearPrediction();boardKey='';keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return
+   slot=m.slot;active=true;clearPrediction();boardKey='';particles=[];keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return
   }
   if(m.type==='snapshot'&&active){
    const s=m.data,was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);
-   bombs=s.bombs;flames=s.flames;items=s.items;particles=s.particles;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;
+   bombs=s.bombs;flames=s.flames;items=s.items;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;
    reconcile(Number.isSafeInteger(m.acks?.[slot])?m.acks[slot]:-1);
-   for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.text,ev.seconds)}
+   for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.text,ev.seconds);else if(ev.type==='puff')puff(ev.x,ev.y,ev.color,ev.n)}
    if(state==='ended'&&was!=='ended')result(s);renderHUD();
   }
  }
  function tick(dirs,dt=STEP){
+  if(active)stepParticles(Math.min(.1,Math.max(0,dt)));
   if(!active||state!=='playing'||ws?.readyState!==WebSocket.OPEN)return;
   const d=dirs[0]||keyboard(0),dir=d?d.n:null,a=actions[0];
   predAcc+=Math.min(.1,Math.max(0,dt));
