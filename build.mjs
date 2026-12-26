@@ -19,8 +19,29 @@ const worldImages={'midnight-matsuri':data('midnight-matsuri.webp'),'mochi-works
 const png=p=>'data:image/png;base64,'+fs.readFileSync(path.join(root,p)).toString('base64');
 // Winner card art is tiny, lossless pixel art; it stays PNG.
 const shareArt={logo:png('assets/share/logo-meow-mayhem.png'),frames:Object.fromEntries(['koi-sakura',...worldIds].map(id=>[id,png('assets/share/frames/frame-'+id+'.png')]))};
-const html=read('src/index.template.html').replace('__FONT__',font).replace('__CATS__',data('cat-cast-directions-v4.webp')).replace('__TILES__',data('garden-atlas-concept.webp')).replace('__GARDEN__',data('koi-sakura.webp')).replace('__MUSIC__',music).replace('__WORLD_MUSIC__',JSON.stringify(worldMusic)).replace('__WORLD_IMAGES__',JSON.stringify(worldImages)).replace('__SHARE_ART__',JSON.stringify(shareArt)).replace('__GAME_JS__',()=>read('src/worlds.js')+'\n'+read('src/rules.js')+'\n'+read('src/world-art.js')+'\n'+read('src/game.js')+'\n'+read('src/online.js')+'\n'+read('src/share.js')+'\n'+read('src/music.js')+'\n'+read('src/pixel-ui.js')).replaceAll('__VERSION__',()=>version).replaceAll('__SITE_URL__',()=>site).replace('__FAVICON__',()=>favicon);
-fs.mkdirSync(path.join(root,'dist'),{recursive:true});fs.writeFileSync(path.join(root,'dist/index.html'),html);
-for(const f of ['favicon.png','apple-touch-icon.png','og.jpg'])fs.copyFileSync(path.join(root,'assets/web',f),path.join(root,'dist',f));
+// The page exists once per language. Only the head and the no-script note differ; the game itself picks its language at runtime (src/i18n.js).
+const PAGES={
+ de:{file:'index.html',path:'/',locale:'de_DE',localeAlt:'en_GB',ogImage:'og.jpg',platform:'Webbrowser',
+  title:'Meow Mayhem · Arcade-Spiel mit Katzen für bis zu vier Spieler',
+  description:'Kostenloses 16-Bit-Arcadespiel im Browser: bis zu vier Katzen, Wollknäuel statt Bomben, fünf Arenen. Solo, lokal zu zweit oder online im privaten Raum.',
+  ogTitle:'Meow Mayhem · Wollknäuel-Chaos für bis zu vier Katzen',ogDescription:'Kostenloses 16-Bit-Arcadespiel im Browser. Fünf Arenen, Solo, Koop, Versus und Online.',
+  ogImageAlt:'Vier Pixel-Katzen jagen Wollknäuel durch einen Kirschblütengarten, darüber der Schriftzug Meow Mayhem.',
+  noscript:'Meow Mayhem ist ein Arcade-Spiel für den Browser und braucht JavaScript. Bitte JavaScript aktivieren und die Seite neu laden.'},
+ en:{file:'en/index.html',path:'/en/',locale:'en_GB',localeAlt:'de_DE',ogImage:'og-en.jpg',platform:'Web browser',
+  title:'Meow Mayhem · Arcade game with cats for up to four players',
+  description:'Free 16-bit arcade game in your browser: up to four cats, yarn balls instead of bombs, five arenas. Solo, two players on one device or online in a private room.',
+  ogTitle:'Meow Mayhem · Yarn ball chaos for up to four cats',ogDescription:'Free 16-bit arcade game in your browser. Five arenas, solo, co-op, versus and online.',
+  ogImageAlt:'Four pixel cats chase yarn balls through a cherry blossom garden, with the Meow Mayhem logo above.',
+  noscript:'Meow Mayhem is an arcade game for the browser and needs JavaScript. Please enable JavaScript and reload the page.'}
+};
+const attr=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const base=read('src/index.template.html').replace('__FONT__',font).replace('__CATS__',data('cat-cast-directions-v4.webp')).replace('__TILES__',data('garden-atlas-concept.webp')).replace('__GARDEN__',data('koi-sakura.webp')).replace('__MUSIC__',music).replace('__WORLD_MUSIC__',JSON.stringify(worldMusic)).replace('__WORLD_IMAGES__',JSON.stringify(worldImages)).replace('__SHARE_ART__',JSON.stringify(shareArt)).replace('__GAME_JS__',()=>read('src/i18n.js')+'\n'+read('src/worlds.js')+'\n'+read('src/rules.js')+'\n'+read('src/world-art.js')+'\n'+read('src/game.js')+'\n'+read('src/online.js')+'\n'+read('src/share.js')+'\n'+read('src/music.js')+'\n'+read('src/pixel-ui.js')).replaceAll('__VERSION__',()=>version).replaceAll('__SITE_URL__',()=>site).replace('__FAVICON__',()=>favicon);
+fs.mkdirSync(path.join(root,'dist/en'),{recursive:true});let html='';
+for(const [lang,p] of Object.entries(PAGES)){
+ const page=base.replaceAll('__LANG__',lang).replaceAll('__PAGE_URL__',site+p.path).replace('__TITLE__',()=>attr(p.title)).replaceAll('__DESCRIPTION__',()=>attr(p.description)).replace('__OG_LOCALE__',p.locale).replace('__OG_LOCALE_ALT__',p.localeAlt).replace('__OG_TITLE__',()=>attr(p.ogTitle)).replace('__OG_DESCRIPTION__',()=>attr(p.ogDescription)).replaceAll('__OG_IMAGE__',p.ogImage).replace('__OG_IMAGE_ALT__',()=>attr(p.ogImageAlt)).replace('__PLATFORM__',p.platform).replace('__NOSCRIPT__',()=>attr(p.noscript));
+ const left=page.match(/__[A-Z_]{3,}__/);if(left)throw Error('Unfilled placeholder '+left[0]+' in '+p.file);
+ fs.writeFileSync(path.join(root,'dist',p.file),page);if(lang==='de')html=page;
+}
+for(const f of ['favicon.png','apple-touch-icon.png','og.jpg','og-en.jpg'])fs.copyFileSync(path.join(root,'assets/web',f),path.join(root,'dist',f));
 fs.writeFileSync(path.join(root,'server/engine.generated.mjs'),read('server/engine.template.mjs').replace('__VERSION__',()=>version).replace('__WORLDS__',()=>read('src/worlds.js')).replace('__RULES__',()=>read('src/rules.js').replace(/^'use strict';\n/,'')));
 console.log('Build ready:', Math.round(Buffer.byteLength(html)/1024)+' KiB');

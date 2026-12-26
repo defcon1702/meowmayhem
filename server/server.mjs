@@ -1,22 +1,27 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';import {WebSocketServer,WebSocket} from 'ws';import {createRoomService,VERSION} from './rooms.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // The page is one self-contained file of several MiB: compress once at startup and let browsers revalidate via ETag.
-const html=fs.readFileSync(path.join(root,'dist','index.html'));
-const etag='"'+createHash('sha1').update(html).digest('base64url')+'"';
-const encoded={br:zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:html.length}}),gzip:zlib.gzipSync(html,{level:9})};
+// One page per language: German at /, English at /en/. Each keeps its own compressed copies, ETag and script hashes.
 // Only the page's own inline scripts may run: their hashes replace 'unsafe-inline'. The JSON-LD block is data and needs none.
-const scriptHashes=[...html.toString().matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ');
-const CSP="default-src 'self' data: blob:; script-src "+scriptHashes+"; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+function page(name,url){
+ const body=fs.readFileSync(path.join(root,'dist',name));
+ const scriptHashes=[...body.toString().matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ');
+ return {url,body,etag:'"'+createHash('sha1').update(body).digest('base64url')+'"',
+  encoded:{br:zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:body.length}}),gzip:zlib.gzipSync(body,{level:9})},
+  csp:"default-src 'self' data: blob:; script-src "+scriptHashes+"; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
+}
+const german=page('index.html','/'),english=page('en/index.html','/en/');
+const pages={'/':german,'/index.html':german,'/en/':english,'/en/index.html':english};
 const file=(name,type)=>({body:fs.readFileSync(path.join(root,'dist',name)),type});
 const icon=file('favicon.png','image/png');
-const files={'/favicon.ico':icon,'/favicon.png':icon,'/apple-touch-icon.png':file('apple-touch-icon.png','image/png'),'/og.jpg':file('og.jpg','image/jpeg'),'/robots.txt':{body:Buffer.from('User-agent: *\nAllow: /\n'),type:'text/plain; charset=utf-8'}};
+const files={'/favicon.ico':icon,'/favicon.png':icon,'/apple-touch-icon.png':file('apple-touch-icon.png','image/png'),'/og.jpg':file('og.jpg','image/jpeg'),'/og-en.jpg':file('og-en.jpg','image/jpeg'),'/robots.txt':{body:Buffer.from('User-agent: *\nAllow: /\n'),type:'text/plain; charset=utf-8'}};
 // Page views are reported to Umami from here. The page stays free of third-party scripts, and no visitor address is passed on.
 const UMAMI_URL=String(process.env.UMAMI_URL||'').replace(/\/+$/,''),UMAMI_WEBSITE_ID=String(process.env.UMAMI_WEBSITE_ID||'');
 let viewSecond=0,viewsThisSecond=0;
-function countView(req){
+function countView(req,url){
  const agent=req.headers['user-agent'];if(!UMAMI_URL||!UMAMI_WEBSITE_ID||!agent||req.method!=='GET')return;
  const second=Math.floor(Date.now()/1000);if(second!==viewSecond){viewSecond=second;viewsThisSecond=0}if(++viewsThisSecond>50)return;
- const payload={website:UMAMI_WEBSITE_ID,hostname:String(req.headers.host||'').slice(0,200),url:'/',title:'Meow Mayhem',language:String(req.headers['accept-language']||'').split(',')[0].split(';')[0].trim().replace(/^\*$/,'').slice(0,35),referrer:String(req.headers.referer||'').slice(0,500)};
+ const payload={website:UMAMI_WEBSITE_ID,hostname:String(req.headers.host||'').slice(0,200),url,title:'Meow Mayhem',language:String(req.headers['accept-language']||'').split(',')[0].split(';')[0].trim().replace(/^\*$/,'').slice(0,35),referrer:String(req.headers.referer||'').slice(0,500)};
  // Umami needs the visitor's User-Agent to recognise browsers and drop bots.
  fetch(UMAMI_URL+'/api/send',{method:'POST',headers:{'Content-Type':'application/json','User-Agent':String(agent).slice(0,400)},body:JSON.stringify({type:'event',payload}),signal:AbortSignal.timeout(3000)}).catch(()=>{});
 }
@@ -30,14 +35,16 @@ const server=http.createServer((req,res)=>{
  // The proxy terminates TLS; only then is the promise to stay on HTTPS true.
  if(req.headers['x-forwarded-proto']==='https')headers['Strict-Transport-Security']='max-age=31536000';
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,headers);res.end();return}
- if(u.pathname==='/'||u.pathname==='/index.html'){
-  const page={...headers,'Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding','Content-Security-Policy':CSP};
-  countView(req);
-  if(req.headers['if-none-match']===etag){res.writeHead(304,page);res.end();return}
-  const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?encoded[enc]:html;
-  if(enc)page['Content-Encoding']=enc;
-  res.writeHead(200,{...page,'Content-Type':'text/html; charset=utf-8','Content-Length':body.length});res.end(req.method==='HEAD'?undefined:body);
- }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,version:VERSION,protocol:3,rooms:service.rooms.size}))}
+ const p=pages[u.pathname];
+ if(u.pathname==='/en'){res.writeHead(301,{...headers,'Location':'/en/'});res.end();return}
+ if(p){
+  const head={...headers,'Cache-Control':'no-cache','ETag':p.etag,'Vary':'Accept-Encoding','Content-Security-Policy':p.csp};
+  countView(req,p.url);
+  if(req.headers['if-none-match']===p.etag){res.writeHead(304,head);res.end();return}
+  const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?p.encoded[enc]:p.body;
+  if(enc)head['Content-Encoding']=enc;
+  res.writeHead(200,{...head,'Content-Type':'text/html; charset=utf-8','Content-Length':body.length});res.end(req.method==='HEAD'?undefined:body);
+ }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,version:VERSION,protocol:4,rooms:service.rooms.size}))}
  else if(Object.hasOwn(files,u.pathname)){const f=files[u.pathname];res.writeHead(200,{...headers,'Cache-Control':'public, max-age=86400','Content-Type':f.type,'Content-Length':f.body.length});res.end(req.method==='HEAD'?undefined:f.body)}
  else{res.writeHead(404,headers);res.end('Not found')}
 });

@@ -29,7 +29,7 @@ function installPixelUI(){
   const preview=wrapper.querySelector('.pixel-select-preview'),label=select.selectedOptions[0]?.textContent?.trim()||'';
   if(preview.dataset.value===label)return;preview.dataset.value=label;preview.replaceChildren();if(label&&Array.from(label).every(ch=>PIXEL_GLYPHS[ch])){const holder=document.createElement('span');holder.className='pixel-label';holder.append(bitmap(label,getComputedStyle(preview).color));preview.append(holder);wrapper.classList.add('pixel-selected')}else wrapper.classList.remove('pixel-selected');
  };
- const targets='button,button small,.clock>span:not(.pixel-label),.clock>small,.logo strong,.logo small,.pname,.ptag,.team-tag,.pstats,.pstats>span:not(.pixel-label),.hearts,.panel .eyebrow,.panel h1,.panel p,.settings label,.world-card>span:not(.pixel-label),.world-label,.controls>div,.controls strong,.key,.padstate,.legend b,.toast,.rank-summary>span,.rank-caption,.rank-num,.rank-name,.rank-name small,.rank-wins,.lobby-slot>span';
+ const targets='button,button small,.clock>span:not(.pixel-label),.clock>small,.logo strong,.logo small,.pname,.ptag,.team-tag,.pstats,.pstats>span:not(.pixel-label),.hearts,.panel .eyebrow,.panel h1,.panel p,.settings label,.world-card>span:not(.pixel-label),.world-label,.controls>div,.controls>div>span,.controls strong,.key,.padstate,.legend b,.toast,.rank-summary>span,.rank-caption,.rank-num,.rank-name,.rank-name small,.rank-wins,.lobby-slot>span';
  const config={childList:true,subtree:true,characterData:true};
  const scan=()=>{mo.disconnect();try{shell.querySelectorAll(targets).forEach(paint);shell.querySelectorAll('.settings select,.world-label select').forEach(paintSelect)}finally{mo.observe(shell,config)}};
  const mo=new MutationObserver(scan);scan();

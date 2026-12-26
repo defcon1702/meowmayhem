@@ -13,7 +13,7 @@ Der Server meldet jeden Aufruf der Startseite an eine Umami-Instanz, wenn beide 
 - `UMAMI_URL`, z. B. `https://umami.mycatisfat.de`
 - `UMAMI_WEBSITE_ID`, die Kennung der in Umami angelegten Website
 
-Ohne die Variablen wird nichts gemeldet. Übertragen werden Hostname, Pfad `/`, Titel, erste Sprache aus `Accept-Language`, Referrer und der User-Agent; **keine IP-Adresse**. Folge: Die Zahl der Aufrufe stimmt, Besucher- und Länderzahlen in Umami sind nicht aussagekräftig. Die Seite selbst lädt kein Umami-Skript.
+Ohne die Variablen wird nichts gemeldet. Übertragen werden Hostname, Pfad (`/` oder `/en/`), Titel, erste Sprache aus `Accept-Language`, Referrer und der User-Agent; **keine IP-Adresse**. Folge: Die Zahl der Aufrufe stimmt, Besucher- und Länderzahlen in Umami sind nicht aussagekräftig. Die Seite selbst lädt kein Umami-Skript.
 
 ## Tests lokal
 ```sh

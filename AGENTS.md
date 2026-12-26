@@ -15,7 +15,9 @@ Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
 - Laufzeitgrafiken als WebP nach `assets/game/`, Originale nach `assets/concepts/`. Ausnahme: die winzigen Pixelgrafiken der Siegerkarte bleiben PNG in `assets/share/`.
 - Die CSP erlaubt nur die Skripte, die beim Start in der Seite stehen (Hashes). Kein Skript nachträglich einfügen, keine Inline-Handler wie `onclick="…"` im HTML.
 - Abhängigkeiten nur mit exakter Version und nur, wenn es ohne nicht geht. Sicherheitsrelevante Stände (`ws`, Header, Limits) nicht zurückdrehen.
-- Ändert sich das Format zwischen Browser und Server, die Protokollnummer in `server/rooms.mjs` und `server/server.mjs` erhöhen.
+- Ändert sich das Format zwischen Browser und Server, die Protokollnummer in `server/rooms.mjs`, `server/server.mjs` und `src/online.js` erhöhen.
+- Kein sichtbarer Text fest im Code. Texte stehen deutsch und englisch in `src/i18n.js` und werden mit `t('schlüssel')` geholt. `src/rules.js` und der Server schicken nie Sätze, nur Meldungen wie `{k:'win.cat',name:'Cleo'}` oder Fehlercodes. `tests/i18n.cjs` prüft, dass beide Sprachen vollständig sind.
+- Titel, Beschreibung und Vorschauangaben je Sprache stehen in `PAGES` in `build.mjs`; der Build erzeugt `dist/index.html` und `dist/en/index.html`.
 
 ## Dokumentation
 - Nutzerseitige Änderungen in `CHANGELOG.md`, neueste Version oben.

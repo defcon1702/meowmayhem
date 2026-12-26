@@ -2,7 +2,7 @@ const vm=require('node:vm');const fs=require('node:fs');const assert=require('no
 const elems=new Map(), stub=()=>({hidden:false,innerHTML:'',textContent:'',getContext:()=>({imageSmoothingEnabled:false}),querySelectorAll:()=>[],add(){},value:'',onclick:null});
 let pads=[];const stored=new Map();const localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)};
 const context=vm.createContext({console,performance:{now:()=>1000},document:{getElementById(id){if(!elems.has(id))elems.set(id,stub());return elems.get(id)},activeElement:{}},navigator:{getGamepads:()=>pads},window:{addEventListener(){},localStorage}, Option:function(){},Math});
-const code=fs.readFileSync(require('node:path').join(__dirname,'../src/worlds.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/rules.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
+const code=fs.readFileSync(require('node:path').join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/worlds.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/rules.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
 vm.runInContext(code,context);
 const ev=s=>vm.runInContext(s,context);
 ev("ready=true; soundOn=false; renderHUD=()=>{}; options.mode='coop'; options.cpu=2; start()");
@@ -22,7 +22,7 @@ console.log('CPU 20 seconds:',initial,'→',after,'crates',ev('players.map(p=>({
 ev('options.mode="versus";options.cpu=0;start()');assert.equal(ev('players.length'),2);
 pads=[{index:0,connected:true,axes:[1,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0}))},{index:1,connected:true,axes:[-1,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0}))}];
 ev('let directions=gamepads();update(.01,directions)');assert.equal(ev('bombs.length'),2);assert.ok(ev('players[0].x>0'));assert.ok(ev('players[1].x<12'));
-ev('players[1].hp=0;players[1].alive=false;update(.01,[])');assert.equal(ev('state'),'ended');assert.equal(ev('winner'),'Cleo gewinnt!');
+ev('players[1].hp=0;players[1].alive=false;update(.01,[])');assert.equal(ev('state'),'ended');assert.equal(ev('JSON.stringify(winner)'),'{"k":"win.cat","name":"Cleo"}');assert.equal(ev('say(winner)'),'Cleo gewinnt!');assert.equal(ev('LANG="en";say(winner)'),'Cleo wins!');ev('LANG="de"');
 // v0.2: continuous movement consumes leftover dt, quick reversal, max four cats, screen shake and rumble.
 ev('options.mode="solo";options.cpu=3;start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));movement(players[0],DIRS[3],.60)');
 assert.ok(Math.abs(ev('players[0].x')-2.1)<1e-8);assert.ok(ev('players[0].moving'));

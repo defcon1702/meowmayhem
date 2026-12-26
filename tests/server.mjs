@@ -6,7 +6,7 @@ tx(a,{type:'input',seq:1,dir:1,bomb:true});step(4);assert.ok(last(a,'snapshot').
 const token=last(b,'session').token;service.detach(b);step(2);assert.equal(last(a,'snapshot').data.state,'playing');assert.equal(last(a,'room').humans[1].connected,false);
 const b2={};assert.ok(service.attach(b2));tx(b2,{type:'resume',token});assert.equal(last(b2,'start').slot,1);assert.equal(last(b2,'snapshot').data.world,'vet-clinic');assert.equal(last(a,'room').humans[1].connected,true);
 tx(b2,{type:'input',seq:1,dir:1});step(4);assert.equal(last(b2,'snapshot').acks[1],1);
-tx(b2,{type:'leave'});step(2);assert.equal(last(a,'snapshot').data.state,'ended');assert.equal(last(a,'snapshot').data.winner,'Cleo gewinnt!');tx(a,{type:'start'});assert.equal(last(a,'snapshot').data.state,'playing');tx(a,{type:'leave'});assert.equal(service.rooms.size,0);
+tx(b2,{type:'leave'});step(2);assert.equal(last(a,'snapshot').data.state,'ended');assert.deepEqual(last(a,'snapshot').data.winner,{k:'win.cat',name:'Cleo'});tx(a,{type:'start'});assert.equal(last(a,'snapshot').data.state,'playing');tx(a,{type:'leave'});assert.equal(service.rooms.size,0);
 tx(c,{type:'create'});const newCode=last(c,'room').code;tx(d,{type:'join',code:newCode});tx(e,{type:'join',code:newCode});assert.equal(last(e,'room').humans.length,3);tx(c,{type:'leave'});assert.equal(last(d,'room').host,last(d,'hello').id);tx(d,{type:'leave'});tx(e,{type:'leave'});assert.equal(service.rooms.size,0);
 const engine=createEngine(1,4);const initial=engine.snapshot().board.flat().filter(x=>x===2).length;for(let i=0;i<1200&&engine.state==='playing';i++)engine.step();assert.ok(engine.snapshot().board.flat().filter(x=>x===2).length<initial,'CPU workload and explosion logic');console.log('PASS server: private room, host authorization, authoritative input, two identical snapshots, spoofed slot ignored, input sequencing, forfeit, rematch, host transfer and CPU simulation.');
 
@@ -18,7 +18,7 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  for(let i=0;i<5;i++){const p={};svc.attach(p);svc.receive(p,{type:'create'});svc.detach(p)}assert.equal(svc.rooms.size,3);
  const live={};svc.attach(live);svc.receive(live,{type:'create'});assert.equal(last(live,'room').status,'lobby');assert.equal(svc.rooms.size,3);
  const held=[];for(let i=0;i<2;i++){const p={};svc.attach(p);svc.receive(p,{type:'create'});held.push(p)}assert.equal(svc.rooms.size,3);assert.ok(held.every(p=>last(p,'room')));
- const late={};svc.attach(late);svc.receive(late,{type:'create'});assert.equal(last(late,'error').error,'Alle Räume sind belegt');assert.equal(svc.rooms.size,3);
+ const late={};svc.attach(late);svc.receive(late,{type:'create'});assert.equal(last(late,'error').error,'rooms_full');assert.equal(svc.rooms.size,3);
  console.log('PASS room capacity: abandoned reconnect reservations are evicted for new rooms, rooms with a connected member are kept.');}
 {const svc=createRoomService({now:()=>time,send:(c,m)=>{if(!received.has(c))received.set(c,[]);received.get(c).push(JSON.parse(JSON.stringify(m)))}});
  const p={};svc.attach(p);svc.receive(p,{type:'create'});svc.receive(p,{type:'config',total:2});svc.receive(p,{type:'start'});svc.receive(p,{type:'input',seq:1,dir:null,bomb:true});
