@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.6.2 (Netcode)
+- Der Server verarbeitet je Simulationsschritt genau eine Eingabe aus einer Warteschlange von höchstens drei. Vorher galt die zuletzt empfangene Richtung; trafen zwei Eingaben im selben Schritt ein, ging eine Bewegung verloren und die eigene Katze wurde sichtbar korrigiert. Gemessen mit bis zu 33 ms Jitter über 43 Sekunden: 2 statt 570 Korrekturen.
+- Wartet keine Eingabe, läuft die Katze in der letzten Richtung weiter. Läuft die Warteschlange über, entfällt die älteste Bewegung, nie ein Wollknäuel oder Laser.
+- Andere Katzen und der Hund werden 70 ms in der Vergangenheit zwischen zwei Snapshots dargestellt statt in 30 Sprüngen pro Sekunde. Der Takt kommt aus der Server-Simulationszeit, nicht aus der Ankunftszeit.
+- Verbleibende Korrekturen der eigenen Katze klingen über rund 80 ms aus statt zu springen. Sprünge über mehr als ein Feld (Hund) bleiben Sprünge.
+- Das Protokoll bleibt 3; die Bestätigung im Snapshot nennt jetzt die zuletzt verarbeitete statt der zuletzt empfangenen Eingabe.
+
 ## v0.6.1 (Integration von v0.6.0 ins Repository)
 - Versionsnummer steht nur noch in `package.json`; der Build trägt sie in Seite und Server ein, `/healthz` meldet sie.
 - v0.6.0 wurde parallel zur Deployment-Vorbereitung entwickelt und ist hier mit ihr zusammengeführt: `ws` 8.23.4, Content-Security-Policy, Verbindungslimit pro IP, komprimierte Auslieferung, Footer und `dist/index.html` bleiben erhalten.

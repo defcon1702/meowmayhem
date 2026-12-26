@@ -128,8 +128,6 @@ v0.6.0 entstand parallel zu den Abschnitten 2 bis 5 aus demselben ZIP `Meow-Mayh
 | Musik hörbar, Schleifennaht, echte Controller, reale Latenz | **nicht geprüft** |
 
 ### Weiter offen
-- Prediction ist näherungsweise: Der Client rechnet einen Schritt je gesendeter Eingabe, der Server bewegt je Tick mit der zuletzt empfangenen Richtung. Bei Jitter entstehen harte Korrekturen um einzelne Schritte (rund 1,6 Pixel). Sauber wäre eine Eingabe-Warteschlange je Tick auf dem Server.
-- Fremde Katzen werden ohne Interpolation aus 30 Snapshots pro Sekunde dargestellt.
 - Das Spielfeld geht in jedem Snapshot mit (rund 14 % der Datenmenge), und jeder Snapshot wird je Empfänger neu serialisiert.
 - Ein Gast, der in der Lobby die Verbindung verliert, blockiert den Start bis zu 30 Sekunden. So in v0.6.0 gewollt; der Gastgeber kann niemanden entfernen.
 - Ein Angreifer mit offenen Verbindungen kann weiterhin 12 Räume je IP halten.
@@ -144,12 +142,21 @@ v0.6.0 entstand parallel zu den Abschnitten 2 bis 5 aus demselben ZIP `Meow-Mayh
 - `.dockerignore` schließt `docs`, `tests`, `.github` und den lokalen Paketordner aus.
 - Unverändert: die fünf unbenutzten Konzeptgrafiken in `assets/concepts/` (Punkt 13) und der Inhalt des Designbriefs (Punkt 15).
 
-## 8. Hinweise zum lokalen Git-Setup
+## 8. Netcode (26.12.2026, v0.6.2)
+
+- **Eingabe-Warteschlange** in `server/rooms.mjs`: eine Eingabe je Simulationsschritt, höchstens drei wartend (`MAX_QUEUE`), bestätigt wird die zuletzt verarbeitete Eingabe. Damit rechnen Client und Server dieselben Schritte.
+- **Interpolation** in `src/online.js`: andere Katzen und der Hund 70 ms verzögert zwischen zwei Snapshots, getaktet über die Simulationszeit des Servers.
+- **Weiche Korrektur** der eigenen Katze über rund 80 ms.
+- Messung (gleiche Eingabefolge, 43 Sekunden, Eingaben zufällig verzögert): bis 17 ms Jitter 1 statt 483 Korrekturen, bis 33 ms 2 statt 570, bis 67 ms 258 statt 639. Ab etwa 50 ms Jitter läuft die Warteschlange über; eine längere Warteschlange würde das glätten, kostet aber Eingabeverzögerung.
+- Geprüft durch Tests (`tests/server.mjs`, `tests/online-ui.cjs`) und ein Match in zwei Headless-Browsern. **Nicht geprüft:** Spielgefühl mit echter Internetverbindung.
+- Weiter offen: Bomben und Treffer werden nicht vorhergesagt; ein gelegtes Wollknäuel erscheint erst mit der Antwort des Servers.
+
+## 9. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 9. Befehle
+## 10. Befehle
 
 ```sh
 npm ci

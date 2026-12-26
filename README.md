@@ -29,7 +29,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/rules.js`: gemeinsame Spiel-, Kollisions- und CPU-Regeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
 - `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
 - `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
-- `src/online.js`: Netzwerkadapter, Reconnect und Prediction.
+- `src/online.js`: Netzwerkadapter, Reconnect, Prediction der eigenen Katze, Interpolation der übrigen.
 - `src/music.js`: weltabhängige Musik.
 - `server/`: HTTP- und WebSocket-Server, Raumverwaltung.
 - `assets/game/`: WebP-Fassungen der fünf Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build.
@@ -42,7 +42,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `node tests/logic.cjs`: Logikregressionen in Node (ohne Browser).
 
 ## Status / Einschränkungen
-Fünf Arenen und private Online-Versus-Räume. CPU noch nicht abschließend balanciert, lokale Bestenliste, keine globalen Accounts/Rangliste. Fremde Katzen werden online ohne Interpolation aus 30 Snapshots pro Sekunde dargestellt. Echte Gamepad-Hardware und das Verhalten bei realer Latenz wurden nicht praktisch verifiziert; Logik und simulierte Controller-Eingaben samt Vibration wurden separat getestet.
+Fünf Arenen und private Online-Versus-Räume. CPU noch nicht abschließend balanciert, lokale Bestenliste, keine globalen Accounts/Rangliste. Online erscheinen andere Katzen 70 ms verzögert, dafür flüssig. Echte Gamepad-Hardware und das Verhalten bei realer Latenz wurden nicht praktisch verifiziert; Logik und simulierte Controller-Eingaben samt Vibration wurden separat getestet.
 
 ## Lizenz
 [MIT](LICENSE)
