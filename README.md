@@ -1,12 +1,12 @@
-# Meow Mayhem v0.5.2 · Koi & Sakura
+# Meow Mayhem v0.6.0 · Koi & Sakura
 
-Kleines 16-Bit-Arcade-Arenaspiel für den Browser: bis zu vier Katzen, Wollknäuel statt Bomben. Solo, lokaler Koop/Versus und private Online-Räume.
+Kleines 16-Bit-Arcade-Arenaspiel für den Browser: bis zu vier Katzen, Wollknäuel statt Bomben. Fünf Arenen, Solo, lokaler Koop/Versus und private Online-Räume.
 
 **Spielen:** https://meow.mycatisfat.de
 
 ```sh
 npm ci
-npm run test:all   # Build + Logik-, Musik-, Raum- und WebSocket-Tests
+npm run test:all   # Build + Logik-, Musik-, Raum-, UI- und WebSocket-Tests
 npm start          # http://localhost:3000
 ```
 
@@ -22,6 +22,24 @@ npm start          # http://localhost:3000
 - Sound und Rumble/Screen Shake oben getrennt abschaltbar. Controller-Vibration setzt kompatible Browser und Hardware voraus.
 
 Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. Im Koop sind Wellen des Partners ungefährlich, die eigenen nicht. Nach 45 Sekunden kann ein Hund auftauchen und Katzen wegschubsen. Der Laserpointer lockt Gegner-CPU kurz zu einem sichtbaren Punkt. In jeder Runde wird das Spielfeld neu erzeugt.
+
+## Integration von v0.6.0 ins Repository
+- v0.6.0 wurde parallel zur Deployment-Vorbereitung entwickelt und ist hier mit ihr zusammengeführt: `ws` 8.23.4, Content-Security-Policy, Verbindungslimit pro IP, komprimierte Auslieferung, Footer und `dist/index.html` bleiben erhalten.
+- Alle Laufzeitgrafiken einschließlich der zwei neuen Weltbilder als WebP; Build 7,4 MiB mit allen fünf Musikstücken (das ursprüngliche v0.6.0-Paket: 17,9 MiB).
+- Räume, in denen niemand mehr verbunden ist, halten nur eine Reconnect-Reservierung und werden verdrängt, sobald alle Raumplätze belegt sind. Vorher ließen sich alle Räume ohne offene Verbindung blockieren.
+- Partikel sind reine Darstellung und werden im Browser aus `puff`-Ereignissen erzeugt statt in jedem Snapshot übertragen. Gemessen in einem Vier-Katzen-Match: 477 statt 1258 kbit/s je Client.
+- `jsdom` als Entwicklungsabhängigkeit; die DOM-Tests laufen in `npm run test:all` mit.
+
+## Änderungen in v0.6.0 (MVP für Playtests)
+- Fünf spielbare Arenen: Koi & Sakura, Wohnzimmer, Tierarzt, Midnight Matsuri und Mochi Workshop. Jeweils eigener Pixel-Look, Hindernis-Sprites und eigenständiger Stereo-Soundtrack. Einheitliche Kollisions- und Power-up-Regeln für vergleichbare Spielbalance.
+- Arena-Vorschau im Hauptmenü, Auswahl mit Maus/Tastatur oder Gamepad-D-Pad auf/ab; Zufall wechselt ohne unmittelbare Wiederholung. Online bestimmt der Host die Arena, der Server lost bei Zufall einmal pro Runde. Freie Räume im Spiel nutzen dieselbe Spielwelt.
+- Online-Reconnect: 30 Sekunden Reservierung per zufälligem Sitzungstoken; automatische Wiederverbindung und Wiederaufnahme desselben Spielerplatzes, auch beim Neuladen im selben Tab. Die Runde läuft weiter, der Spieler bleibt angreifbar; nach Ablauf zählt der Platz als aufgegeben. Räume und Sitzungen sind im RAM und überleben keinen Serverneustart.
+- Client-Prediction nur für die eigene Bewegung: feste 60-Hz-Eingaben, Server bestätigt Sequenzen in Snapshots, ausstehende Bewegung wird bei Korrekturen erneut berechnet. Bomben, Schaden, Drops und Rundenausgang bleiben serverautoritativ. Online-Remote-Katzen werden weiterhin per Snapshot angezeigt. Keine Garantie latenzfreier Darstellung bei schlechter Verbindung.
+- Multiplayer-Protokoll 3: Frontend und Server zusammen deployen. Keine öffentliche globale Bestenliste, Konten, Matchmaking oder zusätzlichen weltabhängigen Gefahrenregeln im MVP.
+- Prüfstatus: `npm run test:all` grün (Regeln, CPU, Musik, Räume, Reconnect, Prediction, DOM-Tests, echter WebSocket-Transport). Online-Match mit zwei Headless-Browsern unter der CSP geprüft. Vor öffentlichen Playtests auf dem Zielserver mit echten Controllern und realer Latenz testen.
+
+## Änderungen in v0.5.3
+- Neuer Originalsoundtrack "Moonlit Paws": 132 BPM, 24 Takte, ca. 44 Sekunden, Stereo. MIDI-/FM-artige Instrumente, E-Piano, warme Basslinie, weichere Drums und drei musikalische Abschnitte. Komprimierte MP3 eingebettet; deterministische Synthese mit WAV-Fallback.
 
 ## Änderungen nach v0.5.2 (Deployment-Vorbereitung)
 - Laufzeitgrafiken als WebP: Build von rund 10 MiB auf 3,8 MiB; Auslieferung Brotli/gzip-komprimiert mit ETag statt `no-store`.
@@ -72,12 +90,15 @@ Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. 
 - Vorhandene Synth-Soundeffekte überarbeitet: kurze Layer, Noise-Impact und konsistente Pegel. Kein echter Meow-Sample oder Musiktrack eingebettet: Sound-Effekt-Generierung meldete moderation_blocked ohne detaillierte Ursache, die erfolgreiche Musikgenerierung konnte nicht lokal übertragen werden.
 
 ## Entwicklung
-Canvas 2D, Gamepad API, JavaScript ohne Framework. Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver.
+Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeScript. Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `jsdom` wird nur für die DOM-Tests gebraucht.
 
-- `src/rules.js`: Spielregeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
-- `src/game.js`: Eingabe, Gegnerlogik, Rendering. `src/online.js`: Netzwerkadapter.
+- `src/rules.js`: gemeinsame Spiel-, Kollisions- und CPU-Regeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
+- `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
+- `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
+- `src/online.js`: Netzwerkadapter, Reconnect und Prediction.
+- `src/music.js`: weltabhängige Musik.
 - `server/`: HTTP- und WebSocket-Server, Raumverwaltung.
-- `assets/game/`: WebP-Fassungen der drei Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build.
+- `assets/game/`: WebP-Fassungen der fünf Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build.
 - `src/index.template.html`: Layout und eingebettete Asset-Platzhalter.
 - `assets/concepts/`: ursprüngliche generierte Art-Direction- und Atlas-Grafiken (PNG-Originale) einschließlich v0.2-Katzen.
 - `assets/fonts/`: eigene Pixel-Schrift.
@@ -86,7 +107,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework. Einzige Laufzeitabhängigkeit
 - `node tests/logic.cjs`: Logikregressionen in Node (ohne Browser).
 
 ## Status / Einschränkungen
-Erste Arena, Online nur private Versus-Räume ohne Reconnect und Client-Prediction, CPU nicht abschließend balanciert. Browseransicht und echte Gamepad-Hardware wurden in dieser Umgebung nicht erneut praktisch verifiziert; die Logik und simulierte Controller-Eingaben samt Vibration wurden separat getestet.
+Fünf Arenen und private Online-Versus-Räume. CPU noch nicht abschließend balanciert, lokale Bestenliste, keine globalen Accounts/Rangliste. Fremde Katzen werden online ohne Interpolation aus 30 Snapshots pro Sekunde dargestellt. Echte Gamepad-Hardware und das Verhalten bei realer Latenz wurden nicht praktisch verifiziert; Logik und simulierte Controller-Eingaben samt Vibration wurden separat getestet.
 
 ## Lizenz
 [MIT](LICENSE)
