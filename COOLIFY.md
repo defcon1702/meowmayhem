@@ -1,7 +1,7 @@
 # Meow Mayhem v0.5.2 – Coolify Online-Alpha
 
 ## Deploy
-1. Repository: `github.com/defcon1702/meowmayhem` (privat; Coolify braucht dafür die GitHub-App oder einen Deploy Key).
+1. Repository: `github.com/defcon1702/meowmayhem` (öffentlich; in Coolify als Public Repository einbinden).
 2. In Coolify ein Application-Projekt aus diesem Repository erstellen und **Dockerfile** als Build Pack wählen. Base Directory `/`, Dockerfile `Dockerfile`, Port **3000**. Der Container baut das HTML und den Server automatisch, die Originalmusik ist im Repository enthalten.
 3. Die gewünschte Domain (z. B. `https://meow.mycatisfat.de`) zuweisen und TLS aktivieren. Wenn der Proxy den ursprünglichen Host nicht erhält, `PUBLIC_ORIGIN` exakt auf die öffentliche HTTPS-Origin setzen (ohne abschließenden Slash). WebSocket-Upgrades auf `/ws` müssen durch den Proxy weitergereicht werden. Keine zusätzliche öffentliche Portfreigabe neben dem Proxy.
 4. Healthcheck: `GET /healthz` muss HTTP 200 liefern. `GET /api/info` liefert den Protokollstand und die Anzahl Räume. Auf `/` ist das Spiel erreichbar. Erstelle einen Online-Raum, teile den sechsstelligen Code und teste mit einem zweiten Browser/Gerät.
