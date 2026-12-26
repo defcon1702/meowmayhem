@@ -2,13 +2,11 @@
 // Everything stays in the browser. Specification: docs/spec-teilen.md.
 (function(){
  const KEY='meow-mayhem.share.v1',DAY=24*60*60*1000;
- const OCCASIONS={'first-win':'Erster Sieg!','streak':'Siegesserie!','flawless':'Makellos!','last-heart':'Auf der letzten Pfote!','wild':'Wild gewonnen!','full-house':'Volle Bude!','new-arena':'Arena erobert!'};
- const MODES={solo:'Solo',coop:'Koop',versus:'Versus',online:'Online'};
  // Layout per format in output pixels. Pixel art is only ever scaled by whole numbers.
  const FORMATS={
-  portrait:{label:'Hochformat',w:1080,h:1350,frame:4,logo:{scale:4,cx:540,y:150},cat:{scale:4,cx:540,cy:700},text:{cx:540,y:968,width:760,sizes:[80,48,32],gaps:[96,70],plate:[128,950,824,250]},footer:{y:1222,size:32}},
-  story:{label:'Story',w:1080,h:1920,frame:4,logo:{scale:4,cx:540,y:300},cat:{scale:5,cx:540,cy:930},text:{cx:540,y:1278,width:760,sizes:[80,48,32],gaps:[96,70],plate:[128,1260,824,250]},footer:{y:1560,size:32}},
-  wide:{label:'Quer',w:1200,h:630,frame:2,logo:{scale:3,cx:370,y:92},cat:{scale:3,cx:900,cy:300},text:{cx:370,y:336,width:520,sizes:[48,32,24],gaps:[62,48],plate:null},footer:{y:522,size:24,cx:370}}
+  portrait:{w:1080,h:1350,frame:4,logo:{scale:4,cx:540,y:150},cat:{scale:4,cx:540,cy:700},text:{cx:540,y:968,width:760,sizes:[80,48,32],gaps:[96,70],plate:[128,950,824,250]},footer:{y:1222,size:32}},
+  story:{w:1080,h:1920,frame:4,logo:{scale:4,cx:540,y:300},cat:{scale:5,cx:540,cy:930},text:{cx:540,y:1278,width:760,sizes:[80,48,32],gaps:[96,70],plate:[128,1260,824,250]},footer:{y:1560,size:32}},
+  wide:{w:1200,h:630,frame:2,logo:{scale:3,cx:370,y:92},cat:{scale:3,cx:900,cy:300},text:{cx:370,y:336,width:520,sizes:[48,32,24],gaps:[62,48],plate:null},footer:{y:522,size:24,cx:370}}
  };
  const empty=()=>({wins:0,streak:0,arenas:[],lastShown:0,optOut:false});
  let memory=empty(),sessionShown=false,last=null,back=null,art=null,format='portrait',blob=null;
@@ -36,18 +34,21 @@
   const now=api.clock(),highlight=!!occasion&&!s.optOut&&!sessionShown&&(occasion==='first-win'||now-s.lastShown>=DAY);
   if(highlight){s.lastShown=now;sessionShown=true}
   write(s);
-  last={cats:mine.slice(0,2).map(p=>p.i),title:round.text,occasion,highlight,world:validWorld(round.world)?round.world:DEFAULT_WORLD,mode:MODES[round.online?'online':round.mode]||'',hearts:Math.max(...hearts)};
+  last={cats:mine.slice(0,2).map(p=>p.i),title:round.text,occasion,highlight,world:validWorld(round.world)?round.world:DEFAULT_WORLD,mode:round.online?'online':round.mode,hearts:Math.max(...hearts)};
   return last;
  }
- const headline=()=>last.occasion?OCCASIONS[last.occasion]:last.title;
- const facts=()=>[WORLDS[last.world].name,last.mode,last.hearts===1?'1 Herz':last.hearts>1?last.hearts+' Herzen':''].filter(Boolean).join(' · ');
+ // The round is stored as keys; wording follows the language at the moment the card is shown.
+ const title=()=>say(last.title);
+ const headline=()=>last.occasion?t('share.'+last.occasion):title();
+ const facts=()=>[worldName(last.world),['solo','coop','versus','online'].includes(last.mode)?t('mode.'+last.mode):'',last.hearts===1?t('share.heart'):last.hearts>1?t('share.hearts',{n:last.hearts}):''].filter(Boolean).join(' · ');
+ const pageUrl=()=>site()+(LANG==='en'?'/en/':'/');
  const site=()=>String(ASSETS.site||'https://meow.mycatisfat.de').replace(/\/+$/,'');
  const host=()=>{try{return new URL(site()).host}catch(e){return 'meow.mycatisfat.de'}};
  const fileName=()=>'meow-mayhem-'+last.world+'-'+last.cats.map(i=>NAMES[i].toLowerCase()).join('-')+'.png';
  // Result screen: a quiet button always, a highlighted one when the round was special.
  function markup(){
   if(!last)return {teaser:'',button:''};
-  return last.highlight?{teaser:'<button class="share-teaser" id="shareOpen">★ '+esc(headline())+' Siegerkarte ansehen</button>',button:''}:{teaser:'',button:'<button class="btn" id="shareOpen">Teilen</button>'};
+  return last.highlight?{teaser:'<button class="share-teaser" id="shareOpen">★ '+esc(headline())+' '+t('share.view')+'</button>',button:''}:{teaser:'',button:'<button class="btn" id="shareOpen">'+t('share.share')+'</button>'};
  }
  function bind(onBack){back=onBack;const b=$('shareOpen');if(b)b.onclick=open}
  function loadArt(){
@@ -75,31 +76,30 @@
   for(const s of sprites){x.drawImage(s,cx,floor-s.height*k,s.width*k,s.height*k);cx+=s.width*k+gap}
   const t=f.text;if(t.plate){x.fillStyle='#150e23cc';x.fillRect(...t.plate)}
   x.textAlign='center';x.textBaseline='top';let y=t.y;
-  const lines=[[headline(),'#ffce85'],[last.occasion?last.title:'','#fff0d4'],[facts(),'#ef9cae']];
+  const lines=[[headline(),'#ffce85'],[last.occasion?title():'','#fff0d4'],[facts(),'#ef9cae']];
   lines.forEach(([text,color],i)=>{if(text){x.fillStyle=color;fitted(x,text,t.sizes[i],t.width);x.fillText(text,t.cx,y)}y+=t.gaps[i]||0});
   x.fillStyle='#fff0d4';fitted(x,'#MeowMayhem · '+host(),f.footer.size,t.width);x.fillText('#MeowMayhem · '+host(),f.footer.cx||f.w/2,f.footer.y);
   nineSlice(x,images.frames[last.world],f.w,f.h,f.frame);
   return c;
  }
  const note=text=>{const el=$('shareStatus');if(el)el.textContent=text};
- const DEFAULT_NOTE='Für Instagram und TikTok: Bild speichern und in der App hochladen.';
  function render(){
   $('overlay').hidden=false;
-  $('panel').innerHTML='<div class="eyebrow">Siegerkarte</div><h1>'+esc(headline())+'</h1><div id="sharePreview" class="share-preview"></div><div class="rank-tabs">'+Object.entries(FORMATS).map(([id,f])=>'<button class="mode '+(id===format?'active':'')+'" data-format="'+id+'" aria-pressed="'+(id===format)+'">'+f.label+'</button>').join('')+'</div><div class="result-actions"><button class="btn" id="shareNative" hidden>Teilen</button><button class="btn" id="shareSave" disabled>Bild speichern</button><button class="btn" id="shareCopy">Link kopieren</button></div><p class="share-note" id="shareStatus" role="status">'+DEFAULT_NOTE+'</p><button class="btn" id="shareBack">← Zurück</button>'+(last.highlight&&!memory.optOut?'<p class="share-note"><button class="share-optout" id="shareOptOut">Nicht mehr anbieten</button></p>':'');
+  $('panel').innerHTML='<div class="eyebrow">'+t('share.title')+'</div><h1>'+esc(headline())+'</h1><div id="sharePreview" class="share-preview"></div><div class="rank-tabs">'+Object.entries(FORMATS).map(([id,f])=>'<button class="mode '+(id===format?'active':'')+'" data-format="'+id+'" aria-pressed="'+(id===format)+'">'+t('share.format.'+id)+'</button>').join('')+'</div><div class="result-actions"><button class="btn" id="shareNative" hidden>'+t('share.share')+'</button><button class="btn" id="shareSave" disabled>'+t('share.save')+'</button><button class="btn" id="shareCopy">'+t('share.copy')+'</button></div><p class="share-note" id="shareStatus" role="status">'+t('share.note')+'</p><button class="btn" id="shareBack">'+t('btn.back')+'</button>'+(last.highlight&&!memory.optOut?'<p class="share-note"><button class="share-optout" id="shareOptOut">'+t('share.optout')+'</button></p>':'');
   $('panel').querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>{format=b.dataset.format;render()});
   $('shareBack').onclick=close;$('shareSave').onclick=save;$('shareNative').onclick=native;$('shareCopy').onclick=copy;
-  const out=$('shareOptOut');if(out)out.onclick=()=>{const s=read();s.optOut=true;write(s);out.parentNode.textContent='Die Siegerkarte wird nicht mehr hervorgehoben.'};
+  const out=$('shareOptOut');if(out)out.onclick=()=>{const s=read();s.optOut=true;write(s);out.parentNode.textContent=t('share.optout.done')};
   blob=null;const shown=last,chosen=format;
   loadArt().then(images=>{
    if(state!=='share'||last!==shown||format!==chosen)return;
-   const c=draw(chosen,images);c.setAttribute('role','img');c.setAttribute('aria-label','Siegerkarte: '+headline()+' '+(last.occasion?last.title+' ':'')+facts());$('sharePreview').replaceChildren(c);
+   const c=draw(chosen,images);c.setAttribute('role','img');c.setAttribute('aria-label',t('share.aria',{text:headline()+' '+(last.occasion?title()+' ':'')+facts()}));$('sharePreview').replaceChildren(c);
    c.toBlob(b=>{if(!b||last!==shown||format!==chosen||state!=='share')return;blob=b;$('shareSave').disabled=false;try{$('shareNative').hidden=!navigator.canShare?.({files:[file()]})}catch(e){}},'image/png');
-  }).catch(()=>note('Die Siegerkarte konnte nicht gezeichnet werden.'));
+  }).catch(()=>note(t('share.failed')));
  }
  const file=()=>new File([blob],fileName(),{type:'image/png'});
- function save(){if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);note('Bild gespeichert.')}
- function native(){if(!blob)return;try{Promise.resolve(navigator.share({files:[file()],title:'Meow Mayhem',text:headline()+' #MeowMayhem',url:site()+'/'})).catch(()=>{})}catch(e){}}
- function copy(){const url=site()+'/';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>note('Link kopiert.')).catch(()=>note(url));else note(url)}
+ function save(){if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);note(t('share.saved'))}
+ function native(){if(!blob)return;try{Promise.resolve(navigator.share({files:[file()],title:'Meow Mayhem',text:headline()+' #MeowMayhem',url:pageUrl()})).catch(()=>{})}catch(e){}}
+ function copy(){const url=pageUrl();if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>note(t('share.copied'))).catch(()=>note(url));else note(url)}
  function open(){if(!last||state!=='ended')return;state='share';format='portrait';render()}
  function close(){if(state!=='share')return;state='ended';blob=null;if(back)back()}
  function clear(){last=null;blob=null}

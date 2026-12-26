@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.8.0 (Deutsch und Englisch)
+- **Zwei Sprachen:** Das Spiel gibt es auf Deutsch und Englisch. Die Sprache folgt dem Browser und lässt sich im Menü umschalten; die Wahl bleibt gespeichert. Übersetzt sind Menü, Kopfleiste, Meldungen, Online-Räume, Rangliste und Siegerkarte.
+- **Englische Seite:** Unter `/en/` steht dieselbe Seite mit englischem Titel, englischer Beschreibung und eigenem Vorschaubild für geteilte Links. Beide Seiten verweisen per `hreflang` aufeinander.
+- **Online:** Der Server schickt Meldungen und Fehler als Schlüssel statt als fertige deutsche Sätze, damit jeder Mitspieler seine Sprache sieht. Protokoll 4. Eine Seite, die noch von vor dem Update offen ist, bittet beim Online-Start ums Neuladen.
+- **Aufrufzahlen:** Umami bekommt `/` und `/en/` getrennt gemeldet.
+
 ## v0.7.2 (Arena ohne aufgemalte Uhr)
 - **Koi & Sakura:** Die im Arenabild aufgemalte Uhr „02:30“ über dem Tor ist weg. Dort ist jetzt das Dach durchgezogen; die echte Uhr steht in der Kopfleiste. Gilt auch für die Arenavorschau im Menü und die Siegerkarte.
 

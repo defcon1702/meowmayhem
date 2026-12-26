@@ -12,8 +12,9 @@ function keyboard(){return null}
 function sound(kind,level=1){events.push({type:'sound',kind,level})}
 function rumble(b){events.push({type:'rumble',x:b.x,y:b.y,range:b.range})}
 function puff(x,y,color,n=8){events.push({type:'puff',x,y,color,n})}
-function toast(text,seconds=1.8){events.push({type:'toast',text,seconds})}
-function finish(text,team){if(state!=='playing')return;state='ended';winner=text;winningTeam=team??null;sound('win')}
+// Messages leave the server as keys with values ({k:'win.cat',name:'Cleo'}); the browser picks the language.
+function toast(msg,seconds=1.8){events.push({type:'toast',msg,seconds})}
+function finish(msg,team){if(state!=='playing')return;state='ended';winner=msg;winningTeam=team??null;sound('win')}
 players=Array.from({length:total},(_,i)=>createPlayer(i,i<humanCount,i));makeBoard();
 const inputs=Array.from({length:humanCount},()=>({dir:null,bomb:false,laser:false}));
 return {

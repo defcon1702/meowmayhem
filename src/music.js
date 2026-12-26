@@ -4,7 +4,7 @@
  const button=document.getElementById('music'),picker=document.getElementById('musicFile');
  const track=new Audio();track.loop=true;track.preload='metadata';track.volume=.37;
  let enabled=true,available=false,objectURL=null,request=0,source='';
- const show=()=>{button.textContent=available?(enabled?'MUSIK AN':'MUSIK AUS'):'MUSIK LADEN';button.setAttribute('aria-pressed',String(available&&enabled));button.setAttribute('aria-label',available?'Musik umschalten':'Musikdatei auswählen')};
+ const show=()=>{button.textContent=t(available?(enabled?'btn.music.on':'btn.music.off'):'btn.music.load');button.setAttribute('aria-pressed',String(available&&enabled));button.setAttribute('aria-label',t(available?'aria.music.toggle':'aria.music.load'))};
  const sync=()=>{const token=++request;if(!available||!enabled||state!=='playing'){track.pause();return;}try{const result=track.play();if(result?.catch)result.catch(()=>{if(token===request)track.pause()})}catch(e){}};
  const setSource=(url,usable)=>{track.pause();if(objectURL&&url!==objectURL){URL.revokeObjectURL(objectURL);objectURL=null}source=url;available=usable;track.src=url;show();if(usable)sync()};
  track.addEventListener('error',()=>{available=false;show()});
@@ -19,5 +19,5 @@
  document.addEventListener('pointerdown',()=>{if(available&&enabled&&state==='playing'&&track.paused)sync()});
  document.addEventListener('keydown',()=>{if(available&&enabled&&state==='playing'&&track.paused)sync()});
  let prevState='',prevWorld='',base=ASSETS.music;const watch=()=>{const id=typeof activeWorld==='string'?activeWorld:'koi-sakura';if(id!==prevWorld){prevWorld=id;const url=ASSETS.worldMusic?.[id]||base;if(url&&url!==source&&!objectURL)setSource(url,true)}if(state!==prevState){prevState=state;if(state==='playing')sync();else track.pause()}requestAnimationFrame(watch)};
- window.addEventListener('pagehide',()=>track.pause());show();requestAnimationFrame(watch);
+ window.addEventListener('pagehide',()=>track.pause());show();onLang(show);requestAnimationFrame(watch);
 })();

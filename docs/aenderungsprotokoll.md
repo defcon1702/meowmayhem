@@ -174,12 +174,21 @@ Umgesetzt nach `docs/spec-teilen.md` in `src/share.js`. Geprüft durch `tests/sh
 ### Aufrufzahlen
 Umami ist serverseitig angebunden (`countView` in `server/server.mjs`), nicht als Skript in der Seite: So bleiben die CSP und die Regel „keine externen Anfragen“ unberührt. Gezählt werden GET-Aufrufe der Startseite, auch wiederholte (304). Bots filtert Umami über den weitergereichten User-Agent. Die Datenschutzerklärung sollte die Zählung nennen.
 
-## 10. Hinweise zum lokalen Git-Setup
+## 10. Mehrsprachigkeit (26.12.2026, v0.8.0)
+
+- **Ein Wörterbuch:** `src/i18n.js` hält alle sichtbaren Texte auf Deutsch und Englisch. `t(schlüssel, werte)` holt einen Text, `say(meldung)` übersetzt eine Meldung aus Regelwerk oder Server.
+- **Regeln und Server ohne Sätze:** `src/rules.js` ruft `toast` und `finish` mit Meldungen wie `{k:'win.cat',name:'Cleo'}` auf. Der Server reicht sie unverändert durch; Fehler der Raumverwaltung sind Codes (`room_full`). So sieht in einem Raum jeder seine Sprache. Das ändert das Format, deshalb Protokoll 4. Der Browser vergleicht die Nummer im `hello` und bittet bei Abweichung ums Neuladen; vorher wurde sie nicht geprüft.
+- **Sprachwahl:** `?lang=`, dann die gespeicherte Wahl, dann die Seite (`/en/`), dann die Browsersprache. Alles außer Deutsch bekommt Englisch. Umschalten nur im Hauptmenü, weil dort alles neu gezeichnet werden kann; mitten in einer Runde oder im Online-Raum gibt es den Knopf nicht.
+- **Zwei Seiten statt einer:** Suchmaschinen und Linkvorschauen lesen kein JavaScript. Der Build erzeugt deshalb `dist/index.html` und `dist/en/index.html` mit eigenem Titel, eigener Beschreibung, eigenem Vorschaubild und `hreflang`. Der Spielcode ist in beiden gleich; der Server hält je Seite eigene Kompression, ETag und Skript-Hashes.
+- **Bewusst nicht übersetzt:** Katzennamen, „Ready, set, meow!“, Impressum und Datenschutz (die Links führen auf deutsche Seiten), die Dokumentation im Repository.
+- **Nicht geprüft:** Die englischen Texte hat kein Muttersprachler gelesen.
+
+## 11. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 11. Befehle
+## 12. Befehle
 
 ```sh
 npm ci

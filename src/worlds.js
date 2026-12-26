@@ -9,4 +9,4 @@ const WORLDS={
 const WORLD_IDS=Object.keys(WORLDS),DEFAULT_WORLD=WORLD_IDS[0];
 function validWorld(id){return typeof id==='string'&&Object.hasOwn(WORLDS,id)}
 function resolveWorld(id,previous=null){if(validWorld(id))return id;if(id==='random'){const pool=WORLD_IDS.filter(w=>w!==previous);return pool[Math.floor(Math.random()*pool.length)]}return DEFAULT_WORLD}
-function worldSelectOptions(value){return [...WORLD_IDS,'random'].map(id=>'<option value="'+id+'"'+(id===value?' selected':'')+'>'+(id==='random'?'Zufall':WORLDS[id].name)+'</option>').join('')}
+function worldSelectOptions(value,label=id=>id==='random'?'Zufall':WORLDS[id].name){return [...WORLD_IDS,'random'].map(id=>'<option value="'+id+'"'+(id===value?' selected':'')+'>'+label(id)+'</option>').join('')}

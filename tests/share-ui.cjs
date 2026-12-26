@@ -8,7 +8,7 @@ const dom=new JSDOM('<div id="overlay" hidden><div id="panel"></div></div>',{run
  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:t=>{copied=t;return Promise.resolve()}}});
 }}),w=dom.window,d=w.document;
 const frames=JSON.stringify(Object.fromEntries(['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop'].map(id=>[id,'data:image/png;base64,AA=='])));
-w.eval(fs.readFileSync(path.join(__dirname,'../src/worlds.js'),'utf8')+'\n'+`const $=id=>document.getElementById(id);let state='ended',frameCache=null;const W=428,H=330,NAMES=['Cleo','Leo','Suri','Kiana'],imgs={cats:{}},ASSETS={site:'https://meow.example.test',share:{logo:'data:image/png;base64,AA==',frames:${frames}}};function catRect(){return [0,0,1,1]}function sprite(){return {width:20,height:24}}window.setState=s=>{state=s};window.getState=()=>state;`+'\n'+fs.readFileSync(path.join(__dirname,'../src/share.js'),'utf8'));
+Object.defineProperty(w.navigator,'language',{value:'de-DE',configurable:true});w.eval(fs.readFileSync(path.join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'../src/worlds.js'),'utf8')+'\n'+`const $=id=>document.getElementById(id);let state='ended',frameCache=null;const W=428,H=330,NAMES=['Cleo','Leo','Suri','Kiana'],imgs={cats:{}},ASSETS={site:'https://meow.example.test',share:{logo:'data:image/png;base64,AA==',frames:${frames}}};function catRect(){return [0,0,1,1]}function sprite(){return {width:20,height:24}}window.setState=s=>{state=s};window.getState=()=>state;`+'\n'+fs.readFileSync(path.join(__dirname,'../src/share.js'),'utf8'));
 // Values created inside the page belong to another realm; compare their plain content.
 const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
 const S=w.meowShare,KEY='meow-mayhem.share.v1',HOUR=3600000;let now=1e12;S.clock=()=>now;
@@ -33,7 +33,7 @@ for(const n of [3,5,10]){fresh({...known,streak:n-1});assert.equal(S.record(roun
 fresh({...known,streak:3});assert.equal(S.record(round({players:[cat(0,3),cat(1,0,false)],difficulty:'hard'})).occasion,'flawless','flawless beats wild');
 fresh();assert.equal(S.record(round({players:[cat(0,3),cat(1,0,false)],world:'vet-clinic'})).occasion,'first-win','first win beats everything');
 // Koop: both cats of the team, flawless only if both are untouched.
-fresh(known);r=S.record(round({mode:'coop',players:[{...cat(0,3),team:0},{...cat(1,2),team:0},{...cat(2,0,false),team:1}],local:[0,1],text:'Team Rosa gewinnt!'}));same(r.cats,[0,1]);assert.equal(r.occasion,null);assert.equal(r.hearts,3);assert.equal(r.mode,'Koop');
+fresh(known);r=S.record(round({mode:'coop',players:[{...cat(0,3),team:0},{...cat(1,2),team:0},{...cat(2,0,false),team:1}],local:[0,1],text:'Team Rosa gewinnt!'}));same(r.cats,[0,1]);assert.equal(r.occasion,null);assert.equal(r.hearts,3);assert.equal(r.mode,'coop');
 // Limits: once per session, 24 hours apart, never after opting out. The first win is exempt from the 24 hours.
 const flawless=()=>S.record(round({players:[cat(0,3),cat(1,0,false)]}));
 fresh({...known,lastShown:now-25*HOUR});assert.equal(flawless().highlight,true);assert.equal(S.debug.memory().lastShown,now);assert.equal(flawless().highlight,false,'second special round in the same session');assert.match(S.markup().button,/Teilen/);

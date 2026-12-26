@@ -28,7 +28,7 @@ function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)
 function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||(b.pass?.includes(p.i)&&!p.predictionLost?.includes(b.id)))}
 function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y)){if(Array.isArray(p.predictionLost)){if(!p.predictionLost.includes(b.id))p.predictionLost.push(b.id)}else b.pass=b.pass.filter(i=>i!==p.i)}}
 function place(p){if(!p.alive)return false;const {x,y}=cell(p);if(!free(x,y)||bombs.filter(b=>b.owner===p.i).length>=p.cap)return false;bombs.push({id:nextBomb++,x,y,owner:p.i,team:p.team,t:2.55,range:p.range,pass:players.filter(o=>o.alive&&cell(o).x===x&&cell(o).y===y).map(o=>o.i)});sound('place',p.human?1:.5);return true}
-function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.dir];let {x,y}=c;for(let k=0;k<4;k++){if(!free(x+d.x,y+d.y,true))break;x+=d.x;y+=d.y}if(x===c.x&&y===c.y)return;p.laser--;laser={x,y,from:c,team:p.team,t:3.6};sound('laser');toast('Laserpointer!');}
+function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.dir];let {x,y}=c;for(let k=0;k<4;k++){if(!free(x+d.x,y+d.y,true))break;x+=d.x;y+=d.y}if(x===c.x&&y===c.y)return;p.laser--;laser={x,y,from:c,team:p.team,t:3.6};sound('laser');toast({k:'toast.laser'});}
 function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=b.range;k++){const x=b.x+d.x*k,y=b.y+d.y*k;if(!inside(x,y)||board[y][x]===1)break;a.push({x,y});if(board[y][x]===2)break}return a}
 function dangerMap(extra=null){
  const map=new Map();const all=extra?[...bombs,extra]:bombs;
@@ -100,10 +100,10 @@ function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);co
   bombs.forEach(q=>{if(q.x===a.x&&q.y===a.y&&!chain.includes(q))chain.push(q)})
  }sound('burst');rumble(b);chain.forEach(explode)
 }
-function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;toast(p.name+' hat genug Wollchaos!',1.2)}}
-function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast(p.name+' · '+({range:'Reichweite +',cap:'Knäuel +',speed:'Zoomies!',fish:'Fischsnack',laser:'Laserpointer geladen'})[a.type],1)}
+function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;toast({k:'toast.out',name:p.name},1.2)}}
+function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
 function updateDog(dt){
- if(!dog&&sim>=dogAt){dog={x:0,y:0,tx:0,ty:0,progress:1,warning:2.5,ttl:13,route:0,dir:3};toast('Wuff! Ein Hund ist unterwegs!',2.5);sound('bark');dogAt=sim+45}
+ if(!dog&&sim>=dogAt){dog={x:0,y:0,tx:0,ty:0,progress:1,warning:2.5,ttl:13,route:0,dir:3};toast({k:'toast.dog'},2.5);sound('bark');dogAt=sim+45}
  if(!dog)return;dog.warning-=dt;if(dog.warning>0)return;dog.ttl-=dt;if(dog.ttl<=0){dog=null;return}
  // Follow the outer ring; stay blocked by crates and turn around if necessary.
  const corners=[[12,0],[12,8],[0,8],[0,0]], target=corners[dog.route%4];
@@ -120,6 +120,6 @@ function update(dt,padDirs){
  for(let i of items)i.age+=dt;if(laser){laser.t-=dt;if(laser.t<=0)laser=null}updateDog(dt);
  stepParticles(dt);
  let living=players.filter(p=>p.alive),teams=new Set(living.map(p=>p.team));
- if(teams.size<=1){if(!living.length)finish('Unentschieden!');else if(options.mode==='coop')finish(living[0].team===0?'Team Rosa gewinnt!':'Team Blau gewinnt!',living[0].team);else finish(living[0].name+' gewinnt!',living[0].team)}
- else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?'Unentschieden!':options.mode==='coop'?(+a[0][0]===0?'Team Rosa gewinnt!':'Team Blau gewinnt!'):NAMES[+a[0][0]]+' gewinnt!',a[0][1]===a[1][1]?null:+a[0][0])}
+ if(teams.size<=1){if(!living.length)finish({k:'win.draw'});else if(options.mode==='coop')finish({k:living[0].team===0?'win.team0':'win.team1'},living[0].team);else finish({k:'win.cat',name:living[0].name},living[0].team)}
+ else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?{k:'win.draw'}:options.mode==='coop'?{k:+a[0][0]===0?'win.team0':'win.team1'}:{k:'win.cat',name:NAMES[+a[0][0]]},a[0][1]===a[1][1]?null:+a[0][0])}
 }

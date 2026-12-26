@@ -19,6 +19,7 @@ Vier Katzen, ein Spielfeld voller Kisten und ein Vorrat an Wollknäueln. Wer als
 - **Fünf Arenen** mit eigener Grafik und eigener Musik: Koi & Sakura, Wohnzimmer, Tierarzt, Midnight Matsuri, Mochi Workshop.
 - **Solo, Koop und Versus** an einem Gerät, gegen ein bis drei CPU-Katzen in drei Schwierigkeitsgraden.
 - **Online** in privaten Räumen mit Raumcode, bis zu vier Spieler. Der Server rechnet das Spiel, der Browser sagt die eigene Katze voraus.
+- **Deutsch und Englisch:** Die Sprache folgt dem Browser und lässt sich im Menü umschalten; die englische Seite liegt unter [`/en/`](https://meow.mycatisfat.de/en/).
 - **Eine einzige HTML-Datei:** Grafik, Musik und Schrift sind eingebettet. Die Seite lädt nichts von fremden Servern und läuft auch offline.
 - **Siegerkarte:** Nach besonderen Siegen zeichnet das Spiel ein Bild zum Teilen, im Hochformat, als Story oder im Querformat.
 
@@ -57,6 +58,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/rules.js`: gemeinsame Spiel-, Kollisions- und CPU-Regeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
 - `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
 - `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
+- `src/i18n.js`: Wörterbuch Deutsch/Englisch, Sprachwahl, `t()` und `say()`.
 - `src/online.js`: Netzwerkadapter, Reconnect, Prediction der eigenen Katze, Interpolation der übrigen.
 - `src/share.js`: Siegerkarte zum Teilen (Regeln, Speicher, Bild).
 - `src/music.js`: weltabhängige Musik.

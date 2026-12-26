@@ -8,6 +8,7 @@ let frames=[],draws=0,audio;
 function imageSize(b){const tag=b.toString('latin1',12,16);if(b.toString('latin1',0,4)!=='RIFF')return [b.readUInt32BE(16),b.readUInt32BE(20)];if(tag==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(tag==='VP8 ')return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];throw Error('Unsupported image chunk '+tag)}
 const errors=[];
 const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+ Object.defineProperty(w.navigator,'language',{value:'de-DE',configurable:true});
  w.console.error=(...args)=>errors.push(args.join(' '));
  w.requestAnimationFrame=f=>{frames.push(f);return frames.length};
  w.Image=class{set src(s){const bytes=Buffer.from(s.split(',')[1],'base64');[this.width,this.height]=imageSize(bytes);queueMicrotask(()=>this.onload?.())}};
@@ -40,6 +41,13 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  const cards=[...d.querySelectorAll('#hud .player')];assert.equal(cards.length,4);
  for(const c of cards){if(!c.querySelector('.portrait'))continue;assert.ok(c.querySelector('.pface>canvas.portrait'));assert.deepEqual([...c.querySelector('.pinfo').children].map(e=>e.className),['prow','hearts','pstats']);assert.match(c.querySelector('.ptag').textContent,/^(P[1-4]|CPU|DU)$/);assert.match(c.querySelector('.team-tag').textContent,/^(ROSA|BLAU)$/)}
  assert.equal(d.querySelectorAll('#hud .ptag.cpu').length,d.querySelectorAll('#hud .ptag').length-2);d.getElementById('menu').click();
+ // Language switch in the menu: page language, menu, header buttons and player cards follow at once, and back again.
+ const plain=id=>d.getElementById(id).querySelector('.pixel-sr')?.textContent??d.getElementById(id).textContent;
+ assert.equal(d.documentElement.lang,'de');assert.equal(plain('start'),'▶ Runde starten');assert.equal(plain('lang'),'English');
+ d.getElementById('lang').click();await new Promise(r=>setTimeout(r,20));
+ assert.equal(d.documentElement.lang,'en');assert.equal(plain('start'),'▶ Start round');assert.equal(plain('sound'),'SOUND ON');assert.equal(plain('menu'),'Menu');assert.equal(d.getElementById('board').getAttribute('aria-label'),'Game arena');assert.equal(plain('lang'),'Deutsch');assert.match(d.getElementById('hud').textContent,/ROUND/);
+ w.meowDebug.setMode('solo');w.meowDebug.start();for(const p of w.meowDebug.snapshot().players)if(!p.human)w.meowDebug.setHP(p.i,0);w.meowDebug.advance(.1);assert.equal(d.querySelector('#panel h1').textContent.trim(),'Cleo wins!');d.getElementById('back').click();
+ d.getElementById('lang').click();await new Promise(r=>setTimeout(r,20));assert.equal(d.documentElement.lang,'de');assert.equal(plain('start'),'▶ Runde starten');assert.equal(plain('sound'),'SOUND AN');
  assert.equal(sources.size,5);assert.ok(draws>1000);assert.deepEqual(errors,[]);
  console.log('PASS built HTML: 6 arena options, 5 render paths, 5 unique audio sources, menu/round flow, no runtime errors (mock canvas/audio).');
  await new Promise(r=>setTimeout(r,5));dom.window.close();
