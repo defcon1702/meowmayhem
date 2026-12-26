@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.7.1 (Spielerkarten)
+- **Spielerkarten:** Das Katzenbild füllt die ganze Kartenhöhe. Daneben stehen Name, groß die Herzen und darunter die Power-ups als kleine Marken. Die Rolle (P1, CPU, DU) sitzt als Etikett auf dem Bild. Größen richten sich nach der Breite der Leiste; in der schmalsten Ansicht entfallen „RUNDE“, das CPU-Etikett und die Teamfarbe als Wort.
+
 ## v0.7.0 (Siegerkarte, Linkvorschau, Sicherheit)
 - **Siegerkarte:** Nach einem eigenen Sieg lässt sich ein Bild mit Siegerkatze, Arena und Ergebnis speichern oder teilen, in Hochformat, Story und Querformat. Nach besonderen Runden (erster Sieg, Siegesserie, makellos, letzte Pfote, „Wild“, voller Online-Raum, neue Arena) wird sie hervorgehoben angeboten, höchstens einmal je Sitzung und alle 24 Stunden, abschaltbar. Alles entsteht im Browser; Rahmen und Schriftzug von Sol. Spezifikation: `docs/spec-teilen.md`.
 - **Linkvorschau und Suche:** Beschreibung, Canonical, Open-Graph- und Twitter-Angaben, strukturierte Daten, Vorschaubild `/og.jpg`, `robots.txt`.
