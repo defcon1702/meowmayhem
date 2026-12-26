@@ -33,6 +33,11 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  d.querySelector('[data-world="koi-sakura"]').click();d.querySelector('[data-mode="solo"]').click();d.getElementById('start').click();for(const p of w.meowDebug.snapshot().players)if(!p.human)w.meowDebug.setHP(p.i,0);w.meowDebug.advance(.1);assert.equal(w.meowDebug.snapshot().state,'ended');
  assert.match(d.getElementById('shareOpen').textContent,/Erster Sieg!/);assert.ok(d.getElementById('again'));d.getElementById('shareOpen').click();assert.equal(w.meowDebug.snapshot().state,'share');await new Promise(r=>setTimeout(r,25));assert.equal(d.querySelector('#sharePreview canvas').width,1080);
  d.getElementById('shareBack').click();assert.equal(w.meowDebug.snapshot().state,'ended');assert.ok(d.getElementById('shareOpen'));d.getElementById('again').click();assert.equal(w.meowDebug.snapshot().state,'playing');assert.equal(w.meowShare.available,false);d.getElementById('menu').click();
+ // Player cards: portrait block first, role tag on it, then name, hearts and power-ups.
+ w.meowDebug.setMode('coop');w.meowDebug.start();w.meowDebug.advance(.2);await new Promise(r=>setTimeout(r,160));w.meowDebug.advance(.02);
+ const cards=[...d.querySelectorAll('#hud .player')];assert.equal(cards.length,4);
+ for(const c of cards){if(!c.querySelector('.portrait'))continue;assert.ok(c.querySelector('.pface>canvas.portrait'));assert.deepEqual([...c.querySelector('.pinfo').children].map(e=>e.className),['prow','hearts','pstats']);assert.match(c.querySelector('.ptag').textContent,/^(P[1-4]|CPU|DU)$/);assert.match(c.querySelector('.team-tag').textContent,/^(ROSA|BLAU)$/)}
+ assert.equal(d.querySelectorAll('#hud .ptag.cpu').length,d.querySelectorAll('#hud .ptag').length-2);d.getElementById('menu').click();
  assert.equal(sources.size,5);assert.ok(draws>1000);assert.deepEqual(errors,[]);
  console.log('PASS built HTML: 6 arena options, 5 render paths, 5 unique audio sources, menu/round flow, no runtime errors (mock canvas/audio).');
  await new Promise(r=>setTimeout(r,5));dom.window.close();
