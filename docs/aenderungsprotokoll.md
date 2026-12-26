@@ -1,6 +1,6 @@
 # Meow Mayhem – Änderungsprotokoll und Übergabe
 
-Stand: 26.12.2026 · Repository: https://github.com/defcon1702/meowmayhem (öffentlich, Branch `main`, Commit `13c881f` plus dieses Dokument)
+Stand: 26.12.2026 · Repository: https://github.com/defcon1702/meowmayhem (öffentlich). Abschnitte 1 bis 5 beschreiben den Stand v0.5.2 auf `main`; Abschnitt 6 die Integration von v0.6.0.
 
 Ausgangspunkt war das Paket `Meow-Mayhem-v0.5.2-Coolify.zip`. Ziel: Repository auf GitHub, Bereitstellung unter `https://meow.mycatisfat.de` über Coolify, Footer mit Eigenwerbung und Rechtslinks.
 
@@ -98,12 +98,51 @@ Ausgangspunkt war das Paket `Meow-Mayhem-v0.5.2-Coolify.zip`. Ziel: Repository a
 18. Feste Obergrenzen: 64 Räume, 256 Verbindungen.
 19. Kein Last- oder Sicherheitstest unter realen Bedingungen.
 
-## 6. Hinweise zum lokalen Git-Setup
+## 6. Integration von v0.6.0 (26.12.2026)
+
+v0.6.0 entstand parallel zu den Abschnitten 2 bis 5 aus demselben ZIP `Meow-Mayhem-v0.5.2-Coolify.zip` und enthielt deshalb keine der dort beschriebenen Korrekturen. Zusammengeführt auf dem Branch `integrate-0.6.0`.
+
+### Zusammenführung
+- Aus v0.6.0 übernommen: fünf Arenen (`src/worlds.js`, `src/world-art.js`), Musik je Arena, Reconnect mit 30 Sekunden Reservierung, Client-Prediction der eigenen Bewegung, `PLAYTEST.md`, `tools/compose_worlds.mjs`.
+- Aus `main` behalten: `ws` 8.23.4 (v0.6.0 brachte wieder 8.20.0 mit), CSP und Sicherheits-Header, Verbindungslimit pro IP, Kompression mit ETag, Footer, `dist/index.html`, `Dockerfile` ohne `COPY tools`.
+- `server/server.mjs`: Stand von `main`, dazu aus v0.6.0 der Heartbeat alle 10 statt 30 Sekunden.
+- `build.mjs`: WebP-Einbettung von `main` plus Weltmusik und Weltbilder. Die zwei neuen Weltbilder liegen als WebP in `assets/game/`.
+- `assets/audio/arena.wav` ist durch `arena.mp3` ("Moonlit Paws") ersetzt, wie in v0.6.0. Punkt 12 aus Abschnitt 5 ist damit anders entschieden; ob die Schleifennaht hörbar ist, gehört in den Playtest.
+- Build: 7,4 MiB mit allen fünf Musikstücken (v0.6.0-Paket: 17,9 MiB). Übertragen 5,8 MB mit Brotli; die Musik ist bereits komprimiert und schrumpft kaum.
+
+### Korrekturen an neuem Code
+1. **Raum-Erschöpfung über die Reconnect-Reservierung.** 64-mal „Raum erstellen, Verbindung trennen“ belegte alle Räume für 30 Sekunden, ohne dass eine Verbindung offen blieb; Verbindungs- und IP-Limit griffen nicht. Jetzt verdrängt ein neuer Raum den ältesten Raum ohne verbundenes Mitglied (`evictOrphan` in `server/rooms.mjs`). Reconnect bleibt im Normalbetrieb unverändert.
+2. **Partikel in den Snapshots.** Der Server simulierte die rein kosmetischen Partikel und schickte sie 30-mal pro Sekunde mit; sie machten 64 % der Datenmenge aus. `puff` ist jetzt wie `sound`, `rumble` und `toast` eine Funktion der Umgebung: im Browser erzeugt sie Partikel, im Server ein Ereignis. Gemessen in einem 60-Sekunden-Match mit vier Katzen: Median 1,9 statt 3,4 kB, p95 2,6 statt 14,2 kB, im Mittel 477 statt 1258 kbit/s je Client.
+3. **Protokoll 3**, weil sich das Snapshot-Format geändert hat. Frontend und Server gemeinsam deployen.
+4. **Tote Tests.** `jsdom` 31.3.0 ist Entwicklungsabhängigkeit; `online-ui`, `pixel-ui` und `world-ui` laufen in `npm run test:all`. Punkt 8 aus Abschnitt 5 ist erledigt.
+5. **CI.** `.github/workflows/ci.yml`: `npm audit`, `npm run test:all` und Docker-Build mit Healthcheck bei jedem Push auf `main` und jedem Pull Request. Punkte 2 und 9 aus Abschnitt 5 sind erledigt.
+
+### Prüfstand nach der Integration
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run test:all` (Node 26) | grün, einschließlich DOM-Tests und echtem WebSocket-Match mit Reconnect |
+| Neue Tests | Verdrängung verwaister Räume; Snapshots ohne Partikel, dafür `puff`-Ereignisse |
+| Online-Match in zwei Headless-Browsern (Brave) unter der CSP | Raum, Arena-Synchronisation, Bewegung, Bombe, Partikel aus Ereignissen, Reconnect nach Neuladen: funktioniert; keine CSP-Meldungen. Einziger Konsolenfehler: 404 für `/favicon.ico` |
+| `npm audit` | 0 Funde |
+| Docker-Build (`node:22-alpine`) | Image baut, Container meldet `healthy`, `/healthz` und `/` antworten, Prozess läuft als `node`; zusätzlich in der CI |
+| Musik hörbar, Schleifennaht, echte Controller, reale Latenz | **nicht geprüft** |
+
+### Weiter offen
+- Prediction ist näherungsweise: Der Client rechnet einen Schritt je gesendeter Eingabe, der Server bewegt je Tick mit der zuletzt empfangenen Richtung. Bei Jitter entstehen harte Korrekturen um einzelne Schritte (rund 1,6 Pixel). Sauber wäre eine Eingabe-Warteschlange je Tick auf dem Server.
+- Fremde Katzen werden ohne Interpolation aus 30 Snapshots pro Sekunde dargestellt.
+- Das Spielfeld geht in jedem Snapshot mit (rund 14 % der Datenmenge), und jeder Snapshot wird je Empfänger neu serialisiert.
+- Ein Gast, der in der Lobby die Verbindung verliert, blockiert den Start bis zu 30 Sekunden. So in v0.6.0 gewollt; der Gastgeber kann niemanden entfernen.
+- Ein Angreifer mit offenen Verbindungen kann weiterhin 12 Räume je IP halten.
+- Versionsnummer steht weiter an mehreren Stellen: `package.json`, `src/index.template.html`, `src/game.js` (`setActiveWorld`), README.
+- Kein `favicon.ico`.
+- Künftige Arbeit beider Agenten direkt am Repository auf Branches, nicht mehr über ZIP-Pakete.
+
+## 7. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 7. Befehle
+## 8. Befehle
 
 ```sh
 npm ci

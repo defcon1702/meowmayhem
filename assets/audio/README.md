@@ -1,2 +1,2 @@
 # Original arena soundtrack
-"Koi & Sakura Rush", 148 BPM, 16 bars, original notes and deterministic synthesis in `tools/compose_arena.mjs`. The WAV is embedded by `node build.mjs`; `npm run compose` recreates it. The game loops it during matches, with a separate music toggle. No samples or external melodies used. To replace it with an authorized track, place `arena.mp3`, `arena.ogg` or `arena.wav` here (in that priority order).
+"Moonlit Paws", 132 BPM, 24 bars, 43.64 seconds, stereo. Original MIDI-note arrangement and deterministic FM-style synthesis in `tools/compose_arena.mjs`. Run `npm run compose` to recreate the loop; FFmpeg optionally encodes MP3, otherwise WAV is retained. The build embeds the track. No external music or samples.

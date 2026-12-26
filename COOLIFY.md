@@ -1,4 +1,4 @@
-# Meow Mayhem v0.5.2 – Coolify Online-Alpha
+# Meow Mayhem v0.6.0 – Coolify Online-Alpha
 
 ## Deploy
 1. Repository: `github.com/defcon1702/meowmayhem` (öffentlich; in Coolify als Public Repository einbinden).
@@ -7,19 +7,25 @@
 4. Healthcheck: `GET /healthz` muss HTTP 200 liefern. `GET /api/info` liefert den Protokollstand und die Anzahl Räume. Auf `/` ist das Spiel erreichbar. Erstelle einen Online-Raum, teile den sechsstelligen Code und teste mit einem zweiten Browser/Gerät.
 5. Aktuell ein Container/eine Instanz betreiben. Räume und laufende Matches liegen im RAM; Neustarts beenden sie. Kein Datenbankvolume erforderlich. Lokale Bestenlisten bleiben im jeweiligen Browser gespeichert.
 
-## Tests lokal (außerhalb eingeschränkter Sandbox)
+## Tests lokal
 ```sh
 npm ci
-npm test
-npm run test:transport
+npm run test:all
 npm start
 ```
 Öffne `http://localhost:3000` in zwei Browserfenstern. Der Server begrenzt WebSocket-Verbindungen auf 12 pro IP und liest die Client-IP aus dem letzten `X-Forwarded-For`-Eintrag des Proxys. Optional `npm run compose` rendert die Originalmusik aus dem Quellcode neu. Für Offline-Spiel muss kein Server laufen: `node build.mjs` und `dist/index.html` öffnen.
 
 ## Architektur und nächste Schritte
-- Browser: Canvas 2D, Eingaben, Rendering, Musik. Offline-Spiel weiter ohne Netzwerk. Online nur serverbestimmte Zustände; Browser sendet Richtung und Aktionswünsche.
+- Browser: Canvas 2D, Eingaben, Rendering, Musik. Offline-Spiel weiter ohne Netzwerk. Online serverautoritativ mit lokaler Prediction der eigenen Bewegung; Browser sendet Richtung und Aktionswünsche.
 - Server: Node.js und ws, geteilte Regeln, 60 Simulationsschritte/s, 30 Snapshots/s, private Räume. Weder Client-Koordinaten noch Client-Sieger werden akzeptiert. Größen- und einfache Ratenlimits vorhanden; noch kein öffentlicher Last-/Sicherheitstest.
-- Vorerst kein öffentliches Matchmaking, keine Konten, kein Reconnect, nur Online-Versus. Kein globaler Score, da ein verlässlicher globaler Score persistente Identität, serverseitig gespeicherte Matchresultate und Schutz vor Missbrauch benötigt.
-- Nächste Ausbaustufe: Latenzmessung/Client-Prediction, Gast-IDs bzw. Accounts, PostgreSQL, serverseitige Match-Ergebnisse, globales Leaderboard. Ggf. Raumverwaltung/Orchestrierung bei höherer Last.
+- Vorerst kein öffentliches Matchmaking, keine Konten, nur Online-Versus, Reconnect innerhalb 30 Sekunden. Kein globaler Score, da ein verlässlicher globaler Score persistente Identität, serverseitig gespeicherte Matchresultate und Schutz vor Missbrauch benötigt.
+- Nächste Ausbaustufe: Latenzmessung/Remote-Interpolation, Gast-IDs bzw. Accounts, PostgreSQL, serverseitige Match-Ergebnisse, globales Leaderboard. Ggf. Raumverwaltung/Orchestrierung bei höherer Last.
 
-Prüfstatus: Regel-, Musik-, Raum- und echter WebSocket-Transporttest lokal erfolgreich (`npm run test:all`). Der Docker-Build wurde lokal noch nicht ausgeführt; er und der Betrieb hinter dem Coolify-Proxy müssen auf dem Zielhost geprüft werden.
+Prüfstatus: Regel-, Musik-, Raum-, Reconnect-, DOM- und echter WebSocket-Transporttest lokal erfolgreich (`npm run test:all`); Online-Match mit zwei Headless-Browsern unter der CSP geprüft. Das Docker-Image baut lokal und der Container meldet `healthy`. Der Betrieb hinter dem Coolify-Proxy (TLS, WebSocket-Upgrade, `X-Forwarded-For`) muss auf dem Zielhost geprüft werden.
+
+## v0.6.0 – Playtest-Checkliste
+- Frontend und Server gemeinsam deployen (Protokoll 3). Kein weiterer Dienst oder DB für diesen MVP notwendig.
+- Zwei unterschiedliche Browser/Tabs öffnen, privaten Raum erstellen/joinen. Host wählt Arena/Zufall. Beide sehen dieselbe Welt und hören den zugehörigen Loop.
+- Zweiten Client während der Runde offline schalten oder neu laden; innerhalb 30 Sekunden derselbe Slot. Nach Ablauf wird der Platz aufgegeben. Der Hostplatz ist ebenfalls reserviert. Neustarts und Deployments beenden laufende Sitzungen.
+- Eindruck von Online-Prediction bei verschiedenen Latenzen, reale Gamepads und visuelle Darstellung sind vor öffentlichen Playtests noch zu prüfen.
+- Lokale Rangliste bleibt browsergebunden. Keine globalen Accounts/Rangliste im MVP.

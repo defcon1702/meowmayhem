@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meow Mayhem · Koi & Sakura</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meow Mayhem · Arena Arcade</title>
 <style>
 @font-face{font-family:MeowPixel;src:url("__FONT__") format("truetype");font-display:swap}
 :root{color-scheme:dark;--dark:#21152c;--black:#150e23;--wine:#592b46;--pink:#ef9cae;--cream:#fff0d4;--gold:#ffce85;--pixel:MeowPixel,monospace}
@@ -32,14 +32,18 @@ button,select,.clock{font-family:MeowPixel,monospace;font-synthesis:none}
 .btn{padding-top:7px;padding-bottom:9px}
 .mode{padding-top:9px;padding-bottom:11px}
 @media(max-width:680px){.play{padding-top:6px;padding-bottom:8px}.btn{padding-top:5px;padding-bottom:7px}.mode{padding-top:4px;padding-bottom:6px}}
+/* Six compact arena preview cards, keyboard and controller accessible. */
+.world-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:6px 0 9px}.world-card{min-width:0;padding:3px 1px 5px;background:#f5c2ac;border:2px solid #b67478;box-shadow:inset 0 -2px #d4918a;color:#663345;font-size:9px;overflow:hidden}.world-card.active{background:#ffdf91;border-color:#913e56;box-shadow:inset 0 -2px #d58e61}.world-card>canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated;margin-bottom:4px}.world-card .pixel-label{--px:1px;max-width:100%}.world-label .pixel-label{--px:1px}.world-label{font-size:10px;color:#895468;text-align:left}.panel.menu-panel{padding:12px 18px}.menu-panel h1{margin:4px 0}.menu-panel .modes,.menu-panel .settings{margin:7px 0}.menu-panel .hint{margin-top:5px}.world-lobby{margin:6px 0}.world-label select{display:block;width:100%;margin:3px 0;background:#ffeecf;color:#673d50;border:3px solid #d59b96;padding:5px;font:inherit}.reconnect-note{color:#8e4056}
+@media(max-width:480px){.world-picker{grid-template-columns:repeat(3,minmax(0,1fr))}.world-card>canvas{aspect-ratio:2/1;max-height:30px;object-fit:contain}}
+@media(max-width:680px){.panel.menu-panel{padding:6px}.world-picker{gap:2px;margin:3px 0 4px}.world-card{font-size:8px;padding:2px 0 3px}.world-card>canvas{margin-bottom:2px}.world-card .pixel-label{--px:1px;max-width:100%}.world-label .pixel-label{--px:1px}.menu-panel .modes,.menu-panel .settings{margin:3px 0}.world-label{font-size:9px}}
 </style></head>
-<body><main class="shell"><div class="top"><div class="logo"><div class="mark"><canvas id="logoCat" width="32" height="32" style="width:32px;height:32px;image-rendering:pixelated"></canvas></div><div><strong>MEOW MAYHEM</strong><small>KOI &amp; SAKURA · v0.5.2</small></div></div><div class="actions"><button id="sound" class="btn" aria-label="Sound umschalten" aria-pressed="true">SOUND AN</button><button id="music" class="btn" aria-label="Musikdatei auswählen" aria-pressed="false">MUSIK LADEN</button><input id="musicFile" type="file" accept="audio/*,.mp3,.ogg,.wav" hidden><button id="rumble" class="btn" aria-label="Rumble und Screen Shake umschalten" aria-pressed="true">RUMBLE AN</button><button id="pause" class="btn">Ⅱ Pause</button><button id="menu" class="btn">Menü</button></div></div>
+<body><main class="shell"><div class="top"><div class="logo"><div class="mark"><canvas id="logoCat" width="32" height="32" style="width:32px;height:32px;image-rendering:pixelated"></canvas></div><div><strong>MEOW MAYHEM</strong><small id="worldTitle">KOI &amp; SAKURA · v0.6.0</small></div></div><div class="actions"><button id="sound" class="btn" aria-label="Sound umschalten" aria-pressed="true">SOUND AN</button><button id="music" class="btn" aria-label="Musikdatei auswählen" aria-pressed="false">MUSIK LADEN</button><input id="musicFile" type="file" accept="audio/*,.mp3,.ogg,.wav" hidden><button id="rumble" class="btn" aria-label="Rumble und Screen Shake umschalten" aria-pressed="true">RUMBLE AN</button><button id="pause" class="btn">Ⅱ Pause</button><button id="menu" class="btn">Menü</button></div></div>
 <div class="stage"><div class="hud" id="hud"></div><div class="game"><canvas id="board" class="board" width="428" height="330" aria-label="Spielarena"></canvas><div id="toast" class="toast" hidden></div><div class="overlay" id="overlay"><div class="panel" id="panel"></div></div></div>
 <div class="foot"><div class="controls"><div><strong>P1</strong> <span class="key">WASD</span> <span class="key">SPACE</span> <span class="key">Q</span> Laser</div><div><strong>P2</strong> <span class="key">↑↓←→</span> <span class="key">ENTER</span> <span class="key">SHIFT</span> Laser</div><div><strong>PAD</strong> Stick/D-Pad · A Knäuel · X Laser</div></div><div class="padstate" id="pads">○ Kein Controller</div></div>
 <div class="legend" id="legend"></div></div>
 <footer class="credit"><span>Vom Macher von <a href="https://mycatisfat.de" target="_blank" rel="noopener">mycatisfat.de</a> &amp; <a href="https://orimora.com" target="_blank" rel="noopener">orimora.com</a></span><span><a href="https://mycatisfat.de/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://mycatisfat.de/datenschutz" target="_blank" rel="noopener">Datenschutz</a></span></footer></main>
 <script>
-const ASSETS={cats:"__CATS__",tiles:"__TILES__",garden:"__GARDEN__",music:"__MUSIC__"};
+const ASSETS={cats:"__CATS__",tiles:"__TILES__",garden:"__GARDEN__",music:"__MUSIC__",worldMusic:__WORLD_MUSIC__,worldImages:__WORLD_IMAGES__};
 </script>
 <script>
 __GAME_JS__

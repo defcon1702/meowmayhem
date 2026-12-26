@@ -25,8 +25,8 @@ function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y
 function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
 // Like the supplied Pfotenknall reference, a just-placed bomb is passable to
 // cats already in its tile, but not after they have left it.
-function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||b.pass?.includes(p.i))}
-function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y))b.pass=b.pass.filter(i=>i!==p.i)}
+function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||(b.pass?.includes(p.i)&&!p.predictionLost?.includes(b.id)))}
+function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y)){if(Array.isArray(p.predictionLost)){if(!p.predictionLost.includes(b.id))p.predictionLost.push(b.id)}else b.pass=b.pass.filter(i=>i!==p.i)}}
 function place(p){if(!p.alive)return false;const {x,y}=cell(p);if(!free(x,y)||bombs.filter(b=>b.owner===p.i).length>=p.cap)return false;bombs.push({id:nextBomb++,x,y,owner:p.i,team:p.team,t:2.55,range:p.range,pass:players.filter(o=>o.alive&&cell(o).x===x&&cell(o).y===y).map(o=>o.i)});sound('place',p.human?1:.5);return true}
 function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.dir];let {x,y}=c;for(let k=0;k<4;k++){if(!free(x+d.x,y+d.y,true))break;x+=d.x;y+=d.y}if(x===c.x&&y===c.y)return;p.laser--;laser={x,y,from:c,team:p.team,t:3.6};sound('laser');toast('Laserpointer!');}
 function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=b.range;k++){const x=b.x+d.x*k,y=b.y+d.y*k;if(!inside(x,y)||board[y][x]===1)break;a.push({x,y});if(board[y][x]===2)break}return a}
@@ -93,7 +93,7 @@ function movement(p,d,dt){
  if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*BASE_SPEED*p.speed);if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
 }
 function drop(x,y){if(Math.random()<.55){let types=['range','speed','cap','fish','laser'];items.push({x,y,type:types[rand(types.length)],age:0})}}
-function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
+function stepParticles(dt){for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0)}
 function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b),chain=[];
  for(let a of path){flames.push({...a,t:.55,owner:b.owner,team:b.team,center:a.x===b.x&&a.y===b.y});puff(a.x,a.y,'#ffb4d2',6);
   if(board[a.y][a.x]===2){board[a.y][a.x]=0;backgroundDirty=true;drop(a.x,a.y);puff(a.x,a.y,'#d7aa69',7)}
@@ -118,7 +118,7 @@ function update(dt,padDirs){
  for(let f of flames)f.t-=dt;flames=flames.filter(f=>f.t>0);
  for(let p of players.filter(p=>p.alive)){let c=cell(p);if(flames.some(f=>f.x===c.x&&f.y===c.y&&(options.mode!=='coop'||f.owner===p.i||f.team!==p.team)))hit(p)}
  for(let i of items)i.age+=dt;if(laser){laser.t-=dt;if(laser.t<=0)laser=null}updateDog(dt);
- for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0);
+ stepParticles(dt);
  let living=players.filter(p=>p.alive),teams=new Set(living.map(p=>p.team));
  if(teams.size<=1){if(!living.length)finish('Unentschieden!');else if(options.mode==='coop')finish(living[0].team===0?'Team Rosa gewinnt!':'Team Blau gewinnt!',living[0].team);else finish(living[0].name+' gewinnt!',living[0].team)}
  else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?'Unentschieden!':options.mode==='coop'?(+a[0][0]===0?'Team Rosa gewinnt!':'Team Blau gewinnt!'):NAMES[+a[0][0]]+' gewinnt!',a[0][1]===a[1][1]?null:+a[0][0])}
