@@ -133,16 +133,23 @@ v0.6.0 entstand parallel zu den Abschnitten 2 bis 5 aus demselben ZIP `Meow-Mayh
 - Das Spielfeld geht in jedem Snapshot mit (rund 14 % der Datenmenge), und jeder Snapshot wird je Empfänger neu serialisiert.
 - Ein Gast, der in der Lobby die Verbindung verliert, blockiert den Start bis zu 30 Sekunden. So in v0.6.0 gewollt; der Gastgeber kann niemanden entfernen.
 - Ein Angreifer mit offenen Verbindungen kann weiterhin 12 Räume je IP halten.
-- Versionsnummer steht weiter an mehreren Stellen: `package.json`, `src/index.template.html`, `src/game.js` (`setActiveWorld`), README.
 - Kein `favicon.ico`.
 - Künftige Arbeit beider Agenten direkt am Repository auf Branches, nicht mehr über ZIP-Pakete.
 
-## 7. Hinweise zum lokalen Git-Setup
+## 7. Versionsnummer und Ordnung (26.12.2026)
+
+- Version 0.6.1. Sie steht nur noch in `package.json`; `build.mjs` ersetzt `__VERSION__` in der Seite und im generierten Server-Modul, `/healthz` meldet sie. Punkt 10 aus Abschnitt 5 ist erledigt. Der zusammengeführte Stand heißt bewusst nicht 0.6.0, weil er sich vom verteilten 0.6.0-Paket unterscheidet (Protokoll 3).
+- Änderungshistorie aus dem README nach `CHANGELOG.md` verschoben, vollständig.
+- `COOLIFY.md`, `PLAYTEST.md` und `Designbrief.md` liegen jetzt in `docs/`.
+- `.dockerignore` schließt `docs`, `tests`, `.github` und den lokalen Paketordner aus.
+- Unverändert: die fünf unbenutzten Konzeptgrafiken in `assets/concepts/` (Punkt 13) und der Inhalt des Designbriefs (Punkt 15).
+
+## 8. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 8. Befehle
+## 9. Befehle
 
 ```sh
 npm ci

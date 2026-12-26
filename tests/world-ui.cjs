@@ -18,7 +18,7 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
 }});
 (async()=>{
  const w=dom.window,d=w.document;await new Promise(r=>setTimeout(r,25));
- assert.ok(w.meowDebug);assert.equal(d.querySelectorAll('[data-world]').length,6);
+ assert.ok(w.meowDebug);assert.ok(d.getElementById('worldTitle').textContent.endsWith('v'+require('../package.json').version));assert.ok(!html.includes('__VERSION__'));assert.equal(d.querySelectorAll('[data-world]').length,6);
  let sources=new Set();
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
    d.querySelector('[data-world="'+id+'"]').click();assert.equal(w.meowDebug.snapshot().world,id);

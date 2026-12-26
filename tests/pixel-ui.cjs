@@ -1,4 +1,4 @@
-// DOM-only regression test. Run with JSDOM_PATH pointing to a local jsdom installation.
+// DOM-only regression test. Uses the jsdom devDependency; JSDOM_PATH overrides the module location.
 const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const {JSDOM}=require(process.env.JSDOM_PATH||'jsdom');
 (async()=>{
