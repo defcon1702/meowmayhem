@@ -1,13 +1,16 @@
-// Online: server-authoritative game state, reconnect token, and local input prediction.
+// Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
 (function(){
  let ws=null,id=null,room=null,slot=0,active=false,seq=0,oldOptions=null,boardKey='',leaving=false;
  let token=null,retryTimer=null,retryDeadline=0,reconnecting=false,pending=[],pred=null,predAcc=0;
+ // Other cats and the dog are drawn INTERP_MS in the past, between two snapshots. Corrections of the own cat fade out over SMOOTH_S.
+ const INTERP_MS=70,SMOOTH_S=.08,CLOCK_DRIFT_MS=.05;
+ let history=[],clock=-Infinity,err={x:0,y:0};
  const hosted=location.protocol==='http:'||location.protocol==='https:',SESSION='meow-mayhem.online-session.v2';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const send=m=>{if(ws?.readyState===WebSocket.OPEN){ws.send(JSON.stringify(m));return true}return false};
  const status=s=>{const el=$('onlineStatus');if(el)el.textContent=s};
  function saveToken(value){token=value;try{if(value)sessionStorage.setItem(SESSION,value);else sessionStorage.removeItem(SESSION)}catch{}}
- function clearPrediction(){pending=[];pred=null;predAcc=0;seq=0}
+ function clearPrediction(){pending=[];pred=null;predAcc=0;seq=0;history=[];clock=-Infinity;err={x:0,y:0}}
  function cancelRetry(){clearTimeout(retryTimer);retryTimer=null;reconnectDeadlineReset()}
  function reconnectDeadlineReset(){retryDeadline=0;reconnecting=false}
  function renderReconnect(){
@@ -49,11 +52,30 @@
  // Use exactly the shared movement and collision logic; do not predict hits/drops.
  function stepPrediction(p,dir){if(p?.alive)movement(p,dir===null?null:DIRS[dir],STEP)}
  function reconcile(ack){
-  const me=players[slot];pending=pending.filter(x=>x.seq>ack);
-  if(!me?.alive){pred=null;pending=[];return}
+  const me=players[slot],before=pred&&{x:pred.x+err.x,y:pred.y+err.y};pending=pending.filter(x=>x.seq>ack);
+  if(!me?.alive){pred=null;pending=[];err={x:0,y:0};return}
   pred={...me,predictionLost:[]};
   for(const p of pending)stepPrediction(pred,p.dir);
+  // Keep the drawn position where it was and let the difference fade; a jump of more than a tile is a real teleport.
+  if(before){const dx=before.x-pred.x,dy=before.y-pred.y;err=Math.abs(dx)+Math.abs(dy)>1?{x:0,y:0}:{x:dx,y:dy}}
  }
+ // Snapshot times come from the server simulation; the least delayed snapshot defines the shared clock, so network jitter does not shake the playback.
+ function record(s){
+  const t=s.sim*1000;clock=Math.max(clock-CLOCK_DRIFT_MS,t-performance.now());
+  const frame={t,cats:s.players.map(p=>position(p)),dog:s.dog?position(s.dog):null};
+  if(history.length&&history.at(-1).t>=t)history[history.length-1]=frame;else history.push(frame);
+  if(history.length>8)history.shift();
+ }
+ function sample(pick){
+  if(!history.length)return null;const t=performance.now()+clock-INTERP_MS;let i=history.length-1;while(i>0&&history[i].t>t)i--;
+  const a=history[i],b=history[Math.min(i+1,history.length-1)],pa=pick(a),pb=pick(b);if(!pa||!pb)return pb||pa;
+  const k=b.t>a.t?Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t))):1;
+  if(Math.abs(pb.x-pa.x)+Math.abs(pb.y-pa.y)>1.5)return k<1?pa:pb;
+  return {x:pa.x+(pb.x-pa.x)*k,y:pa.y+(pb.y-pa.y)*k};
+ }
+ const placed=(p,v)=>v?{...p,x:v.x,y:v.y,tx:v.x,ty:v.y}:p;
+ function view(p){if(!active)return p;if(p.i===slot&&pred&&p.alive)return placed(pred,{x:pred.x+err.x,y:pred.y+err.y});return placed(p,sample(f=>f.cats[p.i]))}
+ function viewDog(d){return active?placed(d,sample(f=>f.dog)):d}
  function message(m){
   if(m.type==='hello'){id=m.id;return}
   if(m.type==='session'){id=m.id;saveToken(m.token);return}
@@ -67,14 +89,14 @@
   }
   if(m.type==='snapshot'&&active){
    const s=m.data,was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);
-   bombs=s.bombs;flames=s.flames;items=s.items;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;
+   bombs=s.bombs;flames=s.flames;items=s.items;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;record(s);
    reconcile(Number.isSafeInteger(m.acks?.[slot])?m.acks[slot]:-1);
    for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.text,ev.seconds);else if(ev.type==='puff')puff(ev.x,ev.y,ev.color,ev.n)}
    if(state==='ended'&&was!=='ended')result(s);renderHUD();
   }
  }
  function tick(dirs,dt=STEP){
-  if(active)stepParticles(Math.min(.1,Math.max(0,dt)));
+  if(active){const step=Math.min(.1,Math.max(0,dt)),k=Math.exp(-step/SMOOTH_S);stepParticles(step);err.x*=k;err.y*=k}
   if(!active||state!=='playing'||ws?.readyState!==WebSocket.OPEN)return;
   const d=dirs[0]||keyboard(0),dir=d?d.n:null,a=actions[0];
   predAcc+=Math.min(.1,Math.max(0,dt));
@@ -85,5 +107,5 @@
  }
  function neutral(){if(active){send({type:'input',seq:++seq,dir:null,bomb:false,laser:false});pending=[];pred=null;predAcc=0;actions.forEach(a=>a.bomb=a.laser=false)}}
  function autoResume(){if(!hosted)return;let saved;try{saved=sessionStorage.getItem(SESSION)}catch{}if(saved&&/^[0-9a-f]{48}$/.test(saved)){oldOptions={...options};token=saved;leaving=false;beginReconnect()}}
- window.meowOnline={open,leave,tick,neutral,autoResume,predicted:p=>pred?.i===p.i&&p.alive?pred:p,restart:()=>{if(room?.host===id)send({type:'start'})},get active(){return active||reconnecting},get connected(){return !!ws||reconnecting||state==='online-menu'||state==='online-lobby'},get slot(){return slot}};
+ window.meowOnline={open,leave,tick,neutral,autoResume,view,viewDog,predicted:p=>pred?.i===p.i&&p.alive?pred:p,restart:()=>{if(room?.host===id)send({type:'start'})},get active(){return active||reconnecting},get connected(){return !!ws||reconnecting||state==='online-menu'||state==='online-lobby'},get slot(){return slot}};
 })();

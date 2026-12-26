@@ -25,3 +25,14 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  const puffs=[];for(let i=0;i<200;i++){time+=1000/60;svc.tick()}for(const m of received.get(p))if(m.type==='snapshot'){assert.equal('particles' in m.data,false);puffs.push(...m.events.filter(e=>e.type==='puff'))}
  assert.ok(puffs.length>0);assert.ok(puffs.every(e=>Number.isInteger(e.x)&&Number.isInteger(e.y)&&typeof e.color==='string'&&e.n>0));
  console.log('PASS cosmetic particles: absent from snapshots, reported as puff events.');}
+
+{const got=[];const svc=createRoomService({now:()=>time,send:(c,m)=>got.push(JSON.parse(JSON.stringify(m)))});const p={};svc.attach(p);svc.receive(p,{type:'create'});svc.receive(p,{type:'config',total:2});svc.receive(p,{type:'start'});
+ const snap=()=>got.findLast(m=>m.type==='snapshot'),tick=n=>{for(let i=0;i<n;i++){time+=1000/60;svc.tick()}},x0=snap().data.players[0].x,per=3.5/60;
+ // Two inputs in one network burst are two simulation steps, not one.
+ svc.receive(p,{type:'input',seq:1,dir:3});svc.receive(p,{type:'input',seq:2,dir:3});svc.receive(p,{type:'input',seq:3,dir:null});
+ tick(1);assert.equal(svc.rooms.values().next().value.acks[0],1);tick(1);assert.equal(snap().acks[0],2);tick(2);assert.equal(snap().acks[0],3);assert.ok(Math.abs(snap().data.players[0].x-x0-2*per)<1e-9);tick(4);assert.ok(Math.abs(snap().data.players[0].x-x0-2*per)<1e-9);
+ // With nothing queued the last direction continues; a late stop ends it.
+ svc.receive(p,{type:'input',seq:4,dir:3});tick(4);assert.ok(Math.abs(snap().data.players[0].x-x0-6*per)<1e-9);assert.equal(snap().acks[0],4);svc.receive(p,{type:'input',seq:5,dir:null});tick(2);assert.ok(Math.abs(snap().data.players[0].x-x0-6*per)<1e-9);
+ // A flood keeps only the newest inputs but never loses the bomb request.
+ for(let s=6;s<16;s++)svc.receive(p,{type:'input',seq:s,dir:null,bomb:s===6});assert.equal(svc.rooms.values().next().value.members[0].queue.length,3);tick(2);assert.equal(snap().acks[0],14);assert.ok(snap().data.bombs.some(b=>b.owner===0));tick(2);assert.equal(snap().acks[0],15);
+ console.log('PASS input queue: one input per tick, burst order kept, direction held when starved, bounded queue, bomb request survives overflow.');}

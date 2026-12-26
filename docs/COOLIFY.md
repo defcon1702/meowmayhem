@@ -16,10 +16,10 @@ npm start
 Öffne `http://localhost:3000` in zwei Browserfenstern. Der Server begrenzt WebSocket-Verbindungen auf 12 pro IP und liest die Client-IP aus dem letzten `X-Forwarded-For`-Eintrag des Proxys. Optional `npm run compose` rendert die Originalmusik aus dem Quellcode neu. Für Offline-Spiel muss kein Server laufen: `node build.mjs` und `dist/index.html` öffnen.
 
 ## Architektur und nächste Schritte
-- Browser: Canvas 2D, Eingaben, Rendering, Musik. Offline-Spiel weiter ohne Netzwerk. Online serverautoritativ mit lokaler Prediction der eigenen Bewegung; Browser sendet Richtung und Aktionswünsche.
-- Server: Node.js und ws, geteilte Regeln, 60 Simulationsschritte/s, 30 Snapshots/s, private Räume. Weder Client-Koordinaten noch Client-Sieger werden akzeptiert. Größen- und einfache Ratenlimits vorhanden; noch kein öffentlicher Last-/Sicherheitstest.
+- Browser: Canvas 2D, Eingaben, Rendering, Musik. Offline-Spiel weiter ohne Netzwerk. Online serverautoritativ mit lokaler Prediction der eigenen Bewegung und Interpolation der übrigen Katzen; Browser sendet Richtung und Aktionswünsche.
+- Server: Node.js und ws, geteilte Regeln, 60 Simulationsschritte/s, eine Eingabe je Schritt aus einer kurzen Warteschlange, 30 Snapshots/s, private Räume. Weder Client-Koordinaten noch Client-Sieger werden akzeptiert. Größen- und einfache Ratenlimits vorhanden; noch kein öffentlicher Last-/Sicherheitstest.
 - Vorerst kein öffentliches Matchmaking, keine Konten, nur Online-Versus, Reconnect innerhalb 30 Sekunden. Kein globaler Score, da ein verlässlicher globaler Score persistente Identität, serverseitig gespeicherte Matchresultate und Schutz vor Missbrauch benötigt.
-- Nächste Ausbaustufe: Latenzmessung/Remote-Interpolation, Gast-IDs bzw. Accounts, PostgreSQL, serverseitige Match-Ergebnisse, globales Leaderboard. Ggf. Raumverwaltung/Orchestrierung bei höherer Last.
+- Nächste Ausbaustufe: Latenzmessung, Gast-IDs bzw. Accounts, PostgreSQL, serverseitige Match-Ergebnisse, globales Leaderboard. Ggf. Raumverwaltung/Orchestrierung bei höherer Last.
 
 Prüfstatus: Regel-, Musik-, Raum-, Reconnect-, DOM- und echter WebSocket-Transporttest lokal erfolgreich (`npm run test:all`); Online-Match mit zwei Headless-Browsern unter der CSP geprüft. Das Docker-Image baut lokal und der Container meldet `healthy`. Der Betrieb hinter dem Coolify-Proxy (TLS, WebSocket-Upgrade, `X-Forwarded-For`) muss auf dem Zielhost geprüft werden.
 
