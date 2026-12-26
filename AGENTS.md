@@ -1,0 +1,21 @@
+# Arbeitsregeln für Agenten
+
+Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
+
+## Ablauf
+- Das Repository ist die einzige Quelle. Keine ZIP-Pakete, keine Arbeit auf Kopien.
+- Jede Änderung auf einem eigenen Branch von `main`, dann Pull Request. `main` wird nur über Pull Requests geändert.
+- Vor dem Pull Request: `npm ci` und `npm run test:all` müssen grün sein. Die CI prüft zusätzlich `npm audit` und den Docker-Build.
+- Neue Funktion heißt neuer Test in `tests/`.
+
+## Regeln im Code
+- Die Version steht nur in `package.json`. Im Quelltext steht `__VERSION__`, der Build setzt sie ein.
+- `src/rules.js` läuft im Browser und im Server. Was nur Darstellung ist (Klang, Partikel, Meldungen), gehört nicht hinein, sondern in Funktionen, die Browser und `server/engine.template.mjs` getrennt bereitstellen.
+- Die Seite bleibt eine einzelne HTML-Datei ohne externe Anfragen. Die Content-Security-Policy in `server/server.mjs` wird nicht gelockert, ohne es im Pull Request zu begründen.
+- Laufzeitgrafiken als WebP nach `assets/game/`, Originale nach `assets/concepts/`.
+- Abhängigkeiten nur mit exakter Version und nur, wenn es ohne nicht geht. Sicherheitsrelevante Stände (`ws`, Header, Limits) nicht zurückdrehen.
+- Ändert sich das Format zwischen Browser und Server, die Protokollnummer in `server/rooms.mjs` und `server/server.mjs` erhöhen.
+
+## Dokumentation
+- Nutzerseitige Änderungen in `CHANGELOG.md`, neueste Version oben.
+- Spezifikationen und Betriebsdoku liegen in `docs/`.
