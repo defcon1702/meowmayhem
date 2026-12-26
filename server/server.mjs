@@ -10,6 +10,16 @@ const CSP="default-src 'self' data: blob:; script-src "+scriptHashes+"; style-sr
 const file=(name,type)=>({body:fs.readFileSync(path.join(root,'dist',name)),type});
 const icon=file('favicon.png','image/png');
 const files={'/favicon.ico':icon,'/favicon.png':icon,'/apple-touch-icon.png':file('apple-touch-icon.png','image/png'),'/og.jpg':file('og.jpg','image/jpeg'),'/robots.txt':{body:Buffer.from('User-agent: *\nAllow: /\n'),type:'text/plain; charset=utf-8'}};
+// Page views are reported to Umami from here. The page stays free of third-party scripts, and no visitor address is passed on.
+const UMAMI_URL=String(process.env.UMAMI_URL||'').replace(/\/+$/,''),UMAMI_WEBSITE_ID=String(process.env.UMAMI_WEBSITE_ID||'');
+let viewSecond=0,viewsThisSecond=0;
+function countView(req){
+ const agent=req.headers['user-agent'];if(!UMAMI_URL||!UMAMI_WEBSITE_ID||!agent||req.method!=='GET')return;
+ const second=Math.floor(Date.now()/1000);if(second!==viewSecond){viewSecond=second;viewsThisSecond=0}if(++viewsThisSecond>50)return;
+ const payload={website:UMAMI_WEBSITE_ID,hostname:String(req.headers.host||'').slice(0,200),url:'/',title:'Meow Mayhem',language:String(req.headers['accept-language']||'').split(',')[0].split(';')[0].trim().replace(/^\*$/,'').slice(0,35),referrer:String(req.headers.referer||'').slice(0,500)};
+ // Umami needs the visitor's User-Agent to recognise browsers and drop bots.
+ fetch(UMAMI_URL+'/api/send',{method:'POST',headers:{'Content-Type':'application/json','User-Agent':String(agent).slice(0,400)},body:JSON.stringify({type:'event',payload}),signal:AbortSignal.timeout(3000)}).catch(()=>{});
+}
 const MAX_PER_IP=12,perIp=new Map();
 // Behind Coolify's proxy the socket address is the proxy; the last X-Forwarded-For entry is the one the proxy itself appended.
 const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'';
@@ -22,6 +32,7 @@ const server=http.createServer((req,res)=>{
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,headers);res.end();return}
  if(u.pathname==='/'||u.pathname==='/index.html'){
   const page={...headers,'Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding','Content-Security-Policy':CSP};
+  countView(req);
   if(req.headers['if-none-match']===etag){res.writeHead(304,page);res.end();return}
   const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?encoded[enc]:html;
   if(enc)page['Content-Encoding']=enc;

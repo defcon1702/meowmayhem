@@ -30,9 +30,11 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
 - `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
 - `src/online.js`: Netzwerkadapter, Reconnect, Prediction der eigenen Katze, Interpolation der übrigen.
+- `src/share.js`: Siegerkarte zum Teilen (Regeln, Speicher, Bild).
 - `src/music.js`: weltabhängige Musik.
 - `server/`: HTTP- und WebSocket-Server, Raumverwaltung.
 - `assets/game/`: WebP-Fassungen der fünf Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build.
+- `assets/share/`: Rahmen und Schriftzug der Siegerkarte. `assets/web/`: Favicon, Touch-Icon und Vorschaubild, die der Server neben der Seite ausliefert.
 - `src/index.template.html`: Layout und eingebettete Asset-Platzhalter.
 - `assets/concepts/`: ursprüngliche generierte Art-Direction- und Atlas-Grafiken (PNG-Originale) einschließlich v0.2-Katzen.
 - `assets/fonts/`: eigene Pixel-Schrift.

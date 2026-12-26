@@ -131,7 +131,6 @@ v0.6.0 entstand parallel zu den Abschnitten 2 bis 5 aus demselben ZIP `Meow-Mayh
 - Das Spielfeld geht in jedem Snapshot mit (rund 14 % der Datenmenge), und jeder Snapshot wird je Empfänger neu serialisiert.
 - Ein Gast, der in der Lobby die Verbindung verliert, blockiert den Start bis zu 30 Sekunden. So in v0.6.0 gewollt; der Gastgeber kann niemanden entfernen.
 - Ein Angreifer mit offenen Verbindungen kann weiterhin 12 Räume je IP halten.
-- Kein `favicon.ico`.
 - Künftige Arbeit beider Agenten direkt am Repository auf Branches, nicht mehr über ZIP-Pakete.
 
 ## 7. Versionsnummer und Ordnung (26.12.2026)
@@ -151,12 +150,36 @@ v0.6.0 entstand parallel zu den Abschnitten 2 bis 5 aus demselben ZIP `Meow-Mayh
 - Geprüft durch Tests (`tests/server.mjs`, `tests/online-ui.cjs`) und ein Match in zwei Headless-Browsern. **Nicht geprüft:** Spielgefühl mit echter Internetverbindung.
 - Weiter offen: Bomben und Treffer werden nicht vorhergesagt; ein gelegtes Wollknäuel erscheint erst mit der Antwort des Servers.
 
-## 9. Hinweise zum lokalen Git-Setup
+## 9. Seite, Sicherheit und Siegerkarte (26.12.2026, v0.7.0)
+
+### Durchsicht der HTML-Seite
+| Bereich | Fund | Stand |
+|---|---|---|
+| Sicherheit | CSP mit `'unsafe-inline'` für Skripte (Punkt 7 aus Abschnitt 5) | behoben: Hashes der zwei Skripte, beim Serverstart berechnet |
+| Sicherheit | Kein HSTS, keine `Permissions-Policy`, kein COOP, kein `form-action` | ergänzt; HSTS nur, wenn der Proxy `X-Forwarded-Proto: https` meldet |
+| Sicherheit | `style-src 'unsafe-inline'` | bleibt: Stile stehen in der Seite und in `style`-Attributen |
+| Sicherheit | `connect-src` erlaubt `ws:` und `wss:` zu jedem Host | bleibt; mit Skript-Hashes nachrangig |
+| Sicherheit | HTTP leitet mit 302 statt 301 auf HTTPS um | offen, Einstellung in Coolify |
+| Teilen | Keine Open-Graph-Angaben, kein Vorschaubild | ergänzt, `/og.jpg` 1200 × 630 |
+| Suche | Keine Beschreibung, kein Canonical, keine strukturierten Daten, `robots.txt` fehlte | ergänzt |
+| Suche | Die Seite ist eine einzige Datei von 7,4 MiB; Inhalt entsteht per JavaScript | bleibt, liegt am Konzept |
+| Symbol | Kein Favicon (404 bei jedem Aufruf) | ergänzt |
+| Barrierefreiheit | Meldungen nicht als Live-Region, Canvas ohne Rolle, kein Hinweis ohne JavaScript, Screen Shake ohne Rücksicht auf reduzierte Bewegung | behoben |
+| Barrierefreiheit | Das Feld über dem Spiel ist kein Dialog mit Fokusführung; Überschriftenstruktur entsteht erst per JavaScript; das Spiel selbst ist ohne Sehen nicht spielbar | offen |
+| Barrierefreiheit | Kontraste und Schriftgrößen (teils 10 Pixel) | **nicht gemessen** |
+
+### Siegerkarte
+Umgesetzt nach `docs/spec-teilen.md` in `src/share.js`. Geprüft durch `tests/share-ui.cjs`, den Test der gebauten Seite und einen Lauf im Headless-Browser, der eine Runde gewinnt und die Karte in drei Formaten erzeugt. Dabei fiel ein Fehler auf, der behoben ist: Unlesbarer Speicherinhalt wurde nicht als leer behandelt. **Nicht geprüft:** der System-Teilen-Dialog auf einem echten Mobilgerät und die Linkvorschau bei den Netzwerken selbst.
+
+### Aufrufzahlen
+Umami ist serverseitig angebunden (`countView` in `server/server.mjs`), nicht als Skript in der Seite: So bleiben die CSP und die Regel „keine externen Anfragen“ unberührt. Gezählt werden GET-Aufrufe der Startseite, auch wiederholte (304). Bots filtert Umami über den weitergereichten User-Agent. Die Datenschutzerklärung sollte die Zählung nennen.
+
+## 10. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 10. Befehle
+## 11. Befehle
 
 ```sh
 npm ci

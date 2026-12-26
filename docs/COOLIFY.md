@@ -3,9 +3,17 @@
 ## Deploy
 1. Repository: `github.com/defcon1702/meowmayhem` (öffentlich; in Coolify als Public Repository einbinden).
 2. In Coolify ein Application-Projekt aus diesem Repository erstellen und **Dockerfile** als Build Pack wählen. Base Directory `/`, Dockerfile `Dockerfile`, Port **3000**. Der Container baut das HTML und den Server automatisch, die Originalmusik ist im Repository enthalten.
-3. Die gewünschte Domain (z. B. `https://meow.mycatisfat.de`) zuweisen und TLS aktivieren. Wenn der Proxy den ursprünglichen Host nicht erhält, `PUBLIC_ORIGIN` exakt auf die öffentliche HTTPS-Origin setzen (ohne abschließenden Slash). WebSocket-Upgrades auf `/ws` müssen durch den Proxy weitergereicht werden. Keine zusätzliche öffentliche Portfreigabe neben dem Proxy.
+3. Die gewünschte Domain (z. B. `https://meow.mycatisfat.de`) zuweisen und TLS aktivieren. Die Adresse für Canonical-Link und Linkvorschau wird beim Build festgelegt (`SITE_URL`, Standard `https://meow.mycatisfat.de`). Wenn der Proxy den ursprünglichen Host nicht erhält, `PUBLIC_ORIGIN` exakt auf die öffentliche HTTPS-Origin setzen (ohne abschließenden Slash). WebSocket-Upgrades auf `/ws` müssen durch den Proxy weitergereicht werden. Keine zusätzliche öffentliche Portfreigabe neben dem Proxy.
 4. Healthcheck: `GET /healthz` muss HTTP 200 liefern. `GET /api/info` liefert Version, Protokollstand und die Anzahl Räume. Auf `/` ist das Spiel erreichbar. Erstelle einen Online-Raum, teile den sechsstelligen Code und teste mit einem zweiten Browser/Gerät.
 5. Aktuell ein Container/eine Instanz betreiben. Räume und laufende Matches liegen im RAM; Neustarts beenden sie. Kein Datenbankvolume erforderlich. Lokale Bestenlisten bleiben im jeweiligen Browser gespeichert.
+
+## Aufrufzahlen (Umami)
+Der Server meldet jeden Aufruf der Startseite an eine Umami-Instanz, wenn beide Umgebungsvariablen gesetzt sind:
+
+- `UMAMI_URL`, z. B. `https://umami.mycatisfat.de`
+- `UMAMI_WEBSITE_ID`, die Kennung der in Umami angelegten Website
+
+Ohne die Variablen wird nichts gemeldet. Übertragen werden Hostname, Pfad `/`, Titel, erste Sprache aus `Accept-Language`, Referrer und der User-Agent; **keine IP-Adresse**. Folge: Die Zahl der Aufrufe stimmt, Besucher- und Länderzahlen in Umami sind nicht aussagekräftig. Die Seite selbst lädt kein Umami-Skript.
 
 ## Tests lokal
 ```sh
