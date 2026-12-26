@@ -1,0 +1,34 @@
+// Built-document smoke test with real DOM, decoded asset metadata, fake Canvas/Audio.
+// No network or browser process required; verifies all five world selections.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {JSDOM}=require(process.env.JSDOM_PATH||'jsdom');
+const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
+let frames=[],draws=0,audio;
+// Runtime art is WebP (VP8X with alpha, plain VP8 without); PNG stays supported for replaced assets.
+function imageSize(b){const tag=b.toString('latin1',12,16);if(b.toString('latin1',0,4)!=='RIFF')return [b.readUInt32BE(16),b.readUInt32BE(20)];if(tag==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(tag==='VP8 ')return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];throw Error('Unsupported image chunk '+tag)}
+const errors=[];
+const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
+ w.console.error=(...args)=>errors.push(args.join(' '));
+ w.requestAnimationFrame=f=>{frames.push(f);return frames.length};
+ w.Image=class{set src(s){const bytes=Buffer.from(s.split(',')[1],'base64');[this.width,this.height]=imageSize(bytes);queueMicrotask(()=>this.onload?.())}};
+ w.HTMLCanvasElement.prototype.getContext=function(){return {drawImage(){draws++},fillRect(){draws++},fillText(){},getImageData(x,y,a,b){const data=new Uint8ClampedArray(a*b*4);data.fill(255);return {data}},putImageData(){},imageSmoothingEnabled:false,fillStyle:'',font:'',textAlign:''}};
+ w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,';
+ w.Audio=class{constructor(){audio=this;this.paused=true;this.events={}}addEventListener(k,f){this.events[k]=f}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};
+ w.navigator.getGamepads=()=>[];
+}});
+(async()=>{
+ const w=dom.window,d=w.document;await new Promise(r=>setTimeout(r,25));
+ assert.ok(w.meowDebug);assert.equal(d.querySelectorAll('[data-world]').length,6);
+ let sources=new Set();
+ for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
+   d.querySelector('[data-world="'+id+'"]').click();assert.equal(w.meowDebug.snapshot().world,id);
+   d.getElementById('start').click();assert.equal(w.meowDebug.snapshot().state,'playing');
+   // First scheduled game + music frame: both remain live at the next frame.
+   for(const f of frames.splice(0))f(w.performance.now());
+   assert.equal(audio.paused,false);sources.add(audio.src);
+   d.getElementById('menu').click();assert.equal(w.meowDebug.snapshot().state,'menu');
+ }
+ assert.equal(sources.size,5);assert.ok(draws>1000);assert.deepEqual(errors,[]);
+ console.log('PASS built HTML: 6 arena options, 5 render paths, 5 unique audio sources, menu/round flow, no runtime errors (mock canvas/audio).');
+ await new Promise(r=>setTimeout(r,5));dom.window.close();
+})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});

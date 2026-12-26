@@ -2,7 +2,7 @@ const vm=require('node:vm');const fs=require('node:fs');const assert=require('no
 const elems=new Map(), stub=()=>({hidden:false,innerHTML:'',textContent:'',getContext:()=>({imageSmoothingEnabled:false}),querySelectorAll:()=>[],add(){},value:'',onclick:null});
 let pads=[];const stored=new Map();const localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)};
 const context=vm.createContext({console,performance:{now:()=>1000},document:{getElementById(id){if(!elems.has(id))elems.set(id,stub());return elems.get(id)},activeElement:{}},navigator:{getGamepads:()=>pads},window:{addEventListener(){},localStorage}, Option:function(){},Math});
-const code=fs.readFileSync(require('node:path').join(__dirname,'../src/rules.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
+const code=fs.readFileSync(require('node:path').join(__dirname,'../src/worlds.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/rules.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
 vm.runInContext(code,context);
 const ev=s=>vm.runInContext(s,context);
 ev("ready=true; soundOn=false; renderHUD=()=>{}; options.mode='coop'; options.cpu=2; start()");
@@ -62,3 +62,10 @@ const fixedRun=(fps)=>ev('start();board=Array.from({length:ROWS},()=>Array(COLS)
 assert.ok(Math.abs(fixedRun(30)-fixedRun(120))<1e-8);assert.ok(Math.abs(fixedRun(60)-3.5)<1e-8);
 ev('rumbleOn=true;rumble({x:0,y:0,range:2})');for(let i=0;i<10;i++){let o=JSON.parse(ev('JSON.stringify(shakeOffset(.01))'));assert.ok(Number.isInteger(o.x)&&Number.isInteger(o.y)&&Math.abs(o.x)<=2&&Math.abs(o.y)<=2)}ev('shakeOffset(.2)');assert.equal(ev('shake'),0);
 console.log('PASS v0.4: immediate stop/reversal, corner glide nearest/alternate lane, solid walls, bomb re-entry blocked, equal 30/60/120 Hz movement, integer shake decay.');
+
+// World selection and prediction share gameplay collision and must not mutate authoritative bombs.
+for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){ev('options.world='+JSON.stringify(id)+';start()');assert.equal(ev('activeWorld'),id)}
+ev('options.world="random";start()');assert.ok(ev('WORLD_IDS.includes(activeWorld)'));let prior=ev('activeWorld');ev('start()');assert.notEqual(ev('activeWorld'),prior);
+ev('board=Array.from({length:ROWS},()=>Array(COLS).fill(0)); players[0].x=0;players[0].y=0; bombs=[{id:100,x:0,y:0,pass:[0]}];let ghost={...players[0],predictionLost:[]};movement(ghost,DIRS[3],.3);movement(ghost,DIRS[1],.3)');
+assert.equal(ev('bombs[0].pass.includes(0)'),true);assert.ok(ev('ghost.predictionLost.includes(100)'));assert.ok(ev('ghost.x>=.5'));
+console.log('PASS world selection, random non-repeat, and prediction without authoritative bomb mutations.');

@@ -25,8 +25,8 @@ function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y
 function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
 // Like the supplied Pfotenknall reference, a just-placed bomb is passable to
 // cats already in its tile, but not after they have left it.
-function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||b.pass?.includes(p.i))}
-function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y))b.pass=b.pass.filter(i=>i!==p.i)}
+function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||(b.pass?.includes(p.i)&&!p.predictionLost?.includes(b.id)))}
+function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y)){if(Array.isArray(p.predictionLost)){if(!p.predictionLost.includes(b.id))p.predictionLost.push(b.id)}else b.pass=b.pass.filter(i=>i!==p.i)}}
 function place(p){if(!p.alive)return false;const {x,y}=cell(p);if(!free(x,y)||bombs.filter(b=>b.owner===p.i).length>=p.cap)return false;bombs.push({id:nextBomb++,x,y,owner:p.i,team:p.team,t:2.55,range:p.range,pass:players.filter(o=>o.alive&&cell(o).x===x&&cell(o).y===y).map(o=>o.i)});sound('place',p.human?1:.5);return true}
 function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.dir];let {x,y}=c;for(let k=0;k<4;k++){if(!free(x+d.x,y+d.y,true))break;x+=d.x;y+=d.y}if(x===c.x&&y===c.y)return;p.laser--;laser={x,y,from:c,team:p.team,t:3.6};sound('laser');toast('Laserpointer!');}
 function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=b.range;k++){const x=b.x+d.x*k,y=b.y+d.y*k;if(!inside(x,y)||board[y][x]===1)break;a.push({x,y});if(board[y][x]===2)break}return a}

@@ -18,6 +18,6 @@
  // A click/keypress also unlocks autoplay if the match began via a gamepad.
  document.addEventListener('pointerdown',()=>{if(available&&enabled&&state==='playing'&&track.paused)sync()});
  document.addEventListener('keydown',()=>{if(available&&enabled&&state==='playing'&&track.paused)sync()});
- let prevState='';const watch=()=>{if(state!==prevState){prevState=state;if(state==='playing')sync();else track.pause()}requestAnimationFrame(watch)};
+ let prevState='',prevWorld='',base=ASSETS.music;const watch=()=>{const id=typeof activeWorld==='string'?activeWorld:'koi-sakura';if(id!==prevWorld){prevWorld=id;const url=ASSETS.worldMusic?.[id]||base;if(url&&url!==source&&!objectURL)setSource(url,true)}if(state!==prevState){prevState=state;if(state==='playing')sync();else track.pause()}requestAnimationFrame(watch)};
  window.addEventListener('pagehide',()=>track.pause());show();requestAnimationFrame(watch);
 })();

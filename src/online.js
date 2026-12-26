@@ -1,21 +1,88 @@
-// Network adapter: the server owns all online game state. Local mode remains standalone.
+// Online: server-authoritative game state, reconnect token, and local input prediction.
 (function(){
- let ws=null,id=null,room=null,slot=0,active=false,seq=0,lastSent=0,lastDir=undefined,oldOptions=null,boardKey='',leaving=false;
- const hosted=location.protocol==='http:'||location.protocol==='https:';
+ let ws=null,id=null,room=null,slot=0,active=false,seq=0,oldOptions=null,boardKey='',leaving=false;
+ let token=null,retryTimer=null,retryDeadline=0,reconnecting=false,pending=[],pred=null,predAcc=0;
+ const hosted=location.protocol==='http:'||location.protocol==='https:',SESSION='meow-mayhem.online-session.v2';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const send=m=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(m))};
+ const send=m=>{if(ws?.readyState===WebSocket.OPEN){ws.send(JSON.stringify(m));return true}return false};
  const status=s=>{const el=$('onlineStatus');if(el)el.textContent=s};
- function connect(action){if(!oldOptions)oldOptions={...options};if(!hosted){status('Online benötigt den Webspace mit Gameserver.');return}if(ws?.readyState===WebSocket.OPEN){send(action);return}if(ws?.readyState===WebSocket.CONNECTING)return;status('Verbinde ...');leaving=false;const url=new URL('/ws',location.href);url.protocol=url.protocol==='https:'?'wss:':'ws:';ws=new WebSocket(url);const current=ws;current.onopen=()=>send(action);current.onmessage=e=>{if(current!==ws)return;try{message(JSON.parse(e.data))}catch(err){console.error('Online message',err)}};current.onerror=()=>status('Gameserver nicht erreichbar.');current.onclose=()=>{if(current!==ws||leaving)return;active=false;ws=null;room=null;restore();state='online-menu';renderEntry('Verbindung getrennt.');};}
- function renderEntry(msg=''){state='online-menu';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">Online Multiplayer</div><h1>Privater Raum</h1><p>Spiele mit bis zu vier Katzen.</p><button class="play" id="createRoom">Raum erstellen</button><div class="join-row"><input id="roomCode" maxlength="6" placeholder="RAUMCODE" aria-label="Raumcode" autocomplete="off" autocapitalize="characters"><button class="btn" id="joinRoom">Beitreten</button></div><p class="hint" id="onlineStatus">'+esc(msg||(!hosted?'Online-Modus benötigt Gameserver.':''))+'</p><button class="btn" id="onlineBack">← Zurück</button>';$('createRoom').onclick=()=>connect({type:'create'});$('joinRoom').onclick=()=>{const code=$('roomCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){status('Bitte 6 Zeichen eingeben.');return}connect({type:'join',code})};$('onlineBack').onclick=leave;}
+ function saveToken(value){token=value;try{if(value)sessionStorage.setItem(SESSION,value);else sessionStorage.removeItem(SESSION)}catch{}}
+ function clearPrediction(){pending=[];pred=null;predAcc=0;seq=0}
+ function cancelRetry(){clearTimeout(retryTimer);retryTimer=null;reconnectDeadlineReset()}
+ function reconnectDeadlineReset(){retryDeadline=0;reconnecting=false}
+ function renderReconnect(){
+  state='reconnecting';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">Verbindung unterbrochen</div><h1>Katze auf Abwegen!</h1><p>Dein Platz bleibt kurz reserviert. Wir verbinden dich erneut.</p><p class="hint" id="onlineStatus">Verbinde …</p><button class="btn" id="onlineBack">Zum Menü</button>';$('onlineBack').onclick=leave;
+ }
+ function retry(){
+  if(leaving||!token)return;
+  if(Date.now()>=retryDeadline){failResume('Sitzung abgelaufen. Bitte einem Raum erneut beitreten.');return}
+  clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(!leaving&&token)connect({type:'resume',token},true)},850);
+ }
+ function beginReconnect(){if(!token){failResume('Verbindung getrennt.');return}if(!reconnecting){retryDeadline=Date.now()+30000;reconnecting=true;pending=[];pred=null;predAcc=0;keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);renderReconnect()}retry()}
+ function failResume(msg){cancelRetry();active=false;clearPrediction();saveToken(null);if(ws){const s=ws;ws=null;s.close()}room=null;restore();renderEntry(msg)}
+ function connect(action,resume=false){
+  if(!oldOptions)oldOptions={...options};if(!hosted){status('Online benötigt den Webspace mit Gameserver.');return}
+  if(ws?.readyState===WebSocket.OPEN){send(action);return}if(ws?.readyState===WebSocket.CONNECTING)return;
+  status('Verbinde …');leaving=false;const url=new URL('/ws',location.href);url.protocol=url.protocol==='https:'?'wss:':'ws:';
+  let current;try{current=new WebSocket(url);ws=current}catch{if(resume)retry();else status('Gameserver nicht erreichbar.');return}
+  current.onopen=()=>{if(current===ws)send(action)};
+  current.onmessage=e=>{if(current!==ws)return;try{message(JSON.parse(e.data))}catch(err){console.error('Online message',err)}};
+  current.onerror=()=>status('Gameserver nicht erreichbar.');
+  current.onclose=()=>{if(current!==ws||leaving)return;ws=null;if(token)beginReconnect();else{active=false;restore();renderEntry('Verbindung getrennt.')}};
+  if(resume){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(current===ws&&reconnecting){ws=null;current.close();retry()}},4000)}
+ }
+ function renderEntry(msg=''){
+  state='online-menu';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">Online Multiplayer</div><h1>Privater Raum</h1><p>Spiele mit bis zu vier Katzen.</p><button class="play" id="createRoom">Raum erstellen</button><div class="join-row"><input id="roomCode" maxlength="6" placeholder="RAUMCODE" aria-label="Raumcode" autocomplete="off" autocapitalize="characters"><button class="btn" id="joinRoom">Beitreten</button></div><p class="hint" id="onlineStatus">'+esc(msg||(!hosted?'Online-Modus benötigt Gameserver.':''))+'</p><button class="btn" id="onlineBack">← Zurück</button>';
+  $('createRoom').onclick=()=>connect({type:'create'});$('joinRoom').onclick=()=>{const code=$('roomCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){status('Bitte 6 Zeichen eingeben.');return}connect({type:'join',code})};$('onlineBack').onclick=leave;
+ }
  function open(){if(!ready)return;oldOptions={...options};renderEntry()}
  function restore(){if(oldOptions)Object.assign(options,oldOptions);oldOptions=null;$('pause').disabled=false;$('pause').textContent='Ⅱ Pause'}
- function leave(){leaving=true;active=false;if(ws){send({type:'leave'});ws.close();ws=null}room=null;restore();actions.forEach(a=>a.bomb=a.laser=false);showMenu()}
- function renderLobby(){if(!room)return;state='online-lobby';$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const rows=Array.from({length:room.total},(_,i)=>'<div class="lobby-slot"><span>'+['Cleo','Leo','Suri','Kiana'][i]+'</span><span>'+(humans[i]?(humans[i].id===id?'DU':'Online'):'CPU')+'</span></div>').join('');$('panel').innerHTML='<div class="eyebrow">Raumcode</div><h1 class="room-code">'+esc(room.code)+'</h1><button class="btn" id="copyCode">Code kopieren</button><div class="lobby-slots">'+rows+'</div>'+(host?'<div class="settings"><label>Katzen<select id="onlineTotal">'+Array.from({length:5-Math.max(2,humans.length)},(_,i)=>{const n=i+Math.max(2,humans.length);return '<option value="'+n+'">'+n+'</option>'}).join('')+'</select></label><label>CPU-Stärke<select id="onlineDifficulty"><option value="easy">Entspannt</option><option value="normal">Normal</option><option value="hard">Wild</option></select></label></div><button class="play" id="onlineStart">▶ Runde starten</button>':'<p>Warte auf den Gastgeber.</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">← Verlassen</button>';
- $('copyCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>status('Code kopiert.')).catch(()=>status('Code: '+room.code));else status('Code: '+room.code)};$('onlineBack').onclick=leave;
- if(host){$('onlineTotal').value=room.total;$('onlineDifficulty').value=room.difficulty;const config=()=>send({type:'config',total:+$('onlineTotal').value,difficulty:$('onlineDifficulty').value});$('onlineTotal').onchange=config;$('onlineDifficulty').onchange=config;$('onlineStart').onclick=()=>send({type:'start'})}}
- function result(s){$('overlay').hidden=false;const host=room?.host===id;$('panel').innerHTML='<div class="eyebrow">Online · Runde beendet</div><h1>'+esc(s.winner)+'</h1><p>Raum '+esc(room?.code||'')+'</p>'+(host?'<button class="play" id="onlineAgain">↻ Revanche</button>':'<p>Warte auf den Gastgeber.</p>')+'<button class="btn" id="onlineBack">← Verlassen</button>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave}
- function message(m){if(m.type==='hello'){id=m.id;return}if(m.type==='error'){status(m.error);return}if(m.type==='room'){room=m;if(!active||state==='online-lobby'||state==='online-menu')renderLobby();else if(state==='ended')result({winner});return}if(m.type==='presence'){if(room)room.host=m.host;return}if(m.type==='start'){slot=m.slot;active=true;seq=0;lastSent=0;lastDir=undefined;boardKey='';keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return}if(m.type==='snapshot'&&active){const s=m.data;const was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}bombs=s.bombs;flames=s.flames;items=s.items;particles=s.particles;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.text,ev.seconds)}if(state==='ended'&&was!=='ended')result(s);renderHUD();}}
- function tick(dirs){if(!active||state!=='playing')return;const d=dirs[0]||keyboard(0),dir=d?d.n:null,a=actions[0],t=performance.now();if(dir!==lastDir||a.bomb||a.laser||t-lastSent>=50){send({type:'input',seq:++seq,dir,bomb:a.bomb,laser:a.laser});lastDir=dir;lastSent=t}actions.forEach(x=>x.bomb=x.laser=false)}
- function neutral(){if(active){send({type:'input',seq:++seq,dir:null,bomb:false,laser:false});lastDir=null;actions.forEach(a=>a.bomb=a.laser=false)}}
- window.meowOnline={open,leave,tick,neutral,restart:()=>{if(room?.host===id)send({type:'start'})},get active(){return active},get connected(){return !!ws||state==='online-menu'||state==='online-lobby'},get slot(){return slot}};
+ function leave(){leaving=true;cancelRetry();active=false;clearPrediction();if(ws){send({type:'leave'});const s=ws;ws=null;s.close()}saveToken(null);room=null;restore();actions.forEach(a=>a.bomb=a.laser=false);showMenu()}
+ function renderLobby(){
+  if(!room)return;state='online-lobby';$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const world=room.world||DEFAULT_WORLD;
+  const rows=Array.from({length:room.total},(_,i)=>'<div class="lobby-slot"><span>'+['Cleo','Leo','Suri','Kiana'][i]+'</span><span>'+(humans[i]?(humans[i].connected===false?'Reconnect':humans[i].id===id?'DU':'Online'):'CPU')+'</span></div>').join('');
+  $('panel').innerHTML='<div class="eyebrow">Raumcode</div><h1 class="room-code">'+esc(room.code)+'</h1><button class="btn" id="copyCode">Code kopieren</button><div class="lobby-slots">'+rows+'</div>'+(host?'<div class="settings"><label>Katzen<select id="onlineTotal">'+Array.from({length:5-Math.max(2,humans.length)},(_,i)=>{const n=i+Math.max(2,humans.length);return '<option value="'+n+'">'+n+'</option>'}).join('')+'</select></label><label>CPU-Stärke<select id="onlineDifficulty"><option value="easy">Entspannt</option><option value="normal">Normal</option><option value="hard">Wild</option></select></label></div><label class="world-label">Arena<select id="onlineWorld">'+worldSelectOptions(world)+'</select></label><button class="play" id="onlineStart">▶ Runde starten</button>':'<p>Arena: '+esc(world==='random'?'Zufall':WORLDS[world]?.name||'Garten')+'</p><p>Warte auf den Gastgeber.</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">← Verlassen</button>';
+  $('copyCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>status('Code kopiert.')).catch(()=>status('Code: '+room.code));else status('Code: '+room.code)};$('onlineBack').onclick=leave;
+  if(host){$('onlineTotal').value=room.total;$('onlineDifficulty').value=room.difficulty;$('onlineWorld').value=world;const config=()=>send({type:'config',total:+$('onlineTotal').value,difficulty:$('onlineDifficulty').value,world:$('onlineWorld').value});$('onlineTotal').onchange=config;$('onlineDifficulty').onchange=config;$('onlineWorld').onchange=config;$('onlineStart').onclick=()=>send({type:'start'});$('onlineStart').disabled=humans.some(p=>p.connected===false)}
+ }
+ function result(s){$('overlay').hidden=false;const host=room?.host===id;$('panel').innerHTML='<div class="eyebrow">Online · Runde beendet</div><h1>'+esc(s.winner)+'</h1><p>Raum '+esc(room?.code||'')+'</p>'+(host?'<button class="play" id="onlineAgain">↻ Revanche</button>':'<p>Warte auf den Gastgeber.</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">← Verlassen</button>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave}
+ // Use exactly the shared movement and collision logic; do not predict hits/drops.
+ function stepPrediction(p,dir){if(p?.alive)movement(p,dir===null?null:DIRS[dir],STEP)}
+ function reconcile(ack){
+  const me=players[slot];pending=pending.filter(x=>x.seq>ack);
+  if(!me?.alive){pred=null;pending=[];return}
+  pred={...me,predictionLost:[]};
+  for(const p of pending)stepPrediction(pred,p.dir);
+ }
+ function message(m){
+  if(m.type==='hello'){id=m.id;return}
+  if(m.type==='session'){id=m.id;saveToken(m.token);return}
+  if(m.type==='resumed'){id=m.id;cancelRetry();return}
+  if(m.type==='resume_failed'){failResume(m.error);return}
+  if(m.type==='error'){status(m.error);return}
+  if(m.type==='room'){room=m;if(m.status==='lobby'||!active&&state!=='reconnecting')renderLobby();else if(state==='ended')result({winner});else if(state==='playing'&&m.humans.some(p=>p.connected===false))toast('Mitspieler verbindet sich erneut …',2);return}
+  if(m.type==='presence'){if(room)room.host=m.host;return}
+  if(m.type==='start'){
+   slot=m.slot;active=true;clearPrediction();boardKey='';keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return
+  }
+  if(m.type==='snapshot'&&active){
+   const s=m.data,was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);
+   bombs=s.bombs;flames=s.flames;items=s.items;particles=s.particles;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;
+   reconcile(Number.isSafeInteger(m.acks?.[slot])?m.acks[slot]:-1);
+   for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.text,ev.seconds)}
+   if(state==='ended'&&was!=='ended')result(s);renderHUD();
+  }
+ }
+ function tick(dirs,dt=STEP){
+  if(!active||state!=='playing'||ws?.readyState!==WebSocket.OPEN)return;
+  const d=dirs[0]||keyboard(0),dir=d?d.n:null,a=actions[0];
+  predAcc+=Math.min(.1,Math.max(0,dt));
+  while(predAcc+1e-9>=STEP){predAcc=Math.max(0,predAcc-STEP);const input={type:'input',seq:++seq,dir,bomb:a.bomb,laser:a.laser};if(!send(input))break;
+   pending.push({seq:input.seq,dir});if(pending.length>120)pending.shift();if(!pred&&players[slot]?.alive)pred={...players[slot],predictionLost:[]};stepPrediction(pred,dir);a.bomb=a.laser=false;
+  }
+  if(actions[1])actions[1].bomb=actions[1].laser=false;
+ }
+ function neutral(){if(active){send({type:'input',seq:++seq,dir:null,bomb:false,laser:false});pending=[];pred=null;predAcc=0;actions.forEach(a=>a.bomb=a.laser=false)}}
+ function autoResume(){if(!hosted)return;let saved;try{saved=sessionStorage.getItem(SESSION)}catch{}if(saved&&/^[0-9a-f]{48}$/.test(saved)){oldOptions={...options};token=saved;leaving=false;beginReconnect()}}
+ window.meowOnline={open,leave,tick,neutral,autoResume,predicted:p=>pred?.i===p.i&&p.alive?pred:p,restart:()=>{if(room?.host===id)send({type:'start'})},get active(){return active||reconnecting},get connected(){return !!ws||reconnecting||state==='online-menu'||state==='online-lobby'},get slot(){return slot}};
 })();

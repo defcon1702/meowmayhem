@@ -18,14 +18,14 @@ const server=http.createServer((req,res)=>{
   const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?encoded[enc]:html;
   if(enc)page['Content-Encoding']=enc;
   res.writeHead(200,{...page,'Content-Type':'text/html; charset=utf-8','Content-Length':body.length});res.end(req.method==='HEAD'?undefined:body);
- }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,protocol:1,rooms:service.rooms.size}))}
+ }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,protocol:2,rooms:service.rooms.size}))}
  else{res.writeHead(404,headers);res.end('Not found')}
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});
 server.on('upgrade',(req,socket,head)=>{let allow=false;try{const u=new URL(req.url,'http://localhost');const origin=req.headers.origin;const host=req.headers.host;allow=u.pathname==='/ws'&&(!origin||new URL(origin).host===host||origin===process.env.PUBLIC_ORIGIN)}catch{}if(!allow){socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');return}const ip=clientIp(req);if((perIp.get(ip)||0)>=MAX_PER_IP){socket.end('HTTP/1.1 429 Too Many Requests\r\n\r\n');return}wss.handleUpgrade(req,socket,head,c=>{c.ip=ip;wss.emit('connection',c,req)})});
 wss.on('connection',c=>{perIp.set(c.ip,(perIp.get(c.ip)||0)+1);c.on('close',()=>{const n=(perIp.get(c.ip)||1)-1;if(n>0)perIp.set(c.ip,n);else perIp.delete(c.ip)});if(!service.attach(c)){c.close(1013,'Server busy');return}c.alive=true;c.on('pong',()=>c.alive=true);c.on('error',()=>{});c.on('message',(buf,binary)=>{if(binary)return;try{service.receive(c,JSON.parse(buf.toString()))}catch{}});c.on('close',()=>service.detach(c))});
 let last=performance.now(),acc=0;const ticker=setInterval(()=>{const t=performance.now();acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){service.tick();acc-=1000/60}},8);
-const heartbeat=setInterval(()=>{for(const c of wss.clients){if(!c.alive)c.terminate();else{c.alive=false;c.ping()}}},30000);
+const heartbeat=setInterval(()=>{for(const c of wss.clients){if(!c.alive)c.terminate();else{c.alive=false;c.ping()}}},10000);
 const port=Number(process.env.PORT)||3000;server.listen(port,'0.0.0.0',()=>console.log('Meow Mayhem listening on '+port));
 function close(){clearInterval(ticker);clearInterval(heartbeat);for(const c of wss.clients)c.terminate();wss.close();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref()}
 process.on('SIGTERM',close);process.on('SIGINT',close);
