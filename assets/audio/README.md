@@ -1,0 +1,2 @@
+# Original arena soundtrack
+"Koi & Sakura Rush", 148 BPM, 16 bars, original notes and deterministic synthesis in `tools/compose_arena.mjs`. The WAV is embedded by `node build.mjs`; `npm run compose` recreates it. The game loops it during matches, with a separate music toggle. No samples or external melodies used. To replace it with an authorized track, place `arena.mp3`, `arena.ogg` or `arena.wav` here (in that priority order).

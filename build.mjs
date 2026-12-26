@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+// Runtime art is the WebP copy in assets/game (cwebp -q 92 -alpha_q 100 of the PNG originals in assets/concepts).
+const data=p=>'data:image/webp;base64,'+fs.readFileSync(path.join(root,'assets/game',p)).toString('base64');
+const font='data:font/ttf;base64,'+fs.readFileSync(path.join(root,'assets/fonts/meow-pixel.ttf')).toString('base64');
+const musicFile=['mp3','ogg','wav'].map(ext=>({ext,p:path.join(root,'assets/audio/arena.'+ext)})).find(f=>fs.existsSync(f.p));
+const music=musicFile?'data:audio/'+({mp3:'mpeg',ogg:'ogg',wav:'wav'}[musicFile.ext])+';base64,'+fs.readFileSync(musicFile.p).toString('base64'):'';
+const html=read('src/index.template.html').replace('__FONT__',font).replace('__CATS__',data('cat-cast-directions-v4.webp')).replace('__TILES__',data('garden-atlas-concept.webp')).replace('__GARDEN__',data('koi-sakura.webp')).replace('__MUSIC__',music).replace('__GAME_JS__',()=>read('src/rules.js')+'\n'+read('src/game.js')+'\n'+read('src/online.js')+'\n'+read('src/music.js')+'\n'+read('src/pixel-ui.js'));
+fs.mkdirSync(path.join(root,'dist'),{recursive:true});fs.writeFileSync(path.join(root,'dist/index.html'),html);
+fs.writeFileSync(path.join(root,'server/engine.generated.mjs'),read('server/engine.template.mjs').replace('__RULES__',()=>read('src/rules.js').replace(/^'use strict';\n/,'')));
+console.log('Build ready:', Math.round(Buffer.byteLength(html)/1024)+' KiB');

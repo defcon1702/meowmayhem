@@ -1,0 +1,25 @@
+# Meow Mayhem v0.5.2 – Coolify Online-Alpha
+
+## Deploy
+1. Repository: `github.com/defcon1702/meowmayhem` (privat; Coolify braucht dafür die GitHub-App oder einen Deploy Key).
+2. In Coolify ein Application-Projekt aus diesem Repository erstellen und **Dockerfile** als Build Pack wählen. Base Directory `/`, Dockerfile `Dockerfile`, Port **3000**. Der Container baut das HTML und den Server automatisch, die Originalmusik ist im Repository enthalten.
+3. Die gewünschte Domain (z. B. `https://meow.mycatisfat.de`) zuweisen und TLS aktivieren. Wenn der Proxy den ursprünglichen Host nicht erhält, `PUBLIC_ORIGIN` exakt auf die öffentliche HTTPS-Origin setzen (ohne abschließenden Slash). WebSocket-Upgrades auf `/ws` müssen durch den Proxy weitergereicht werden. Keine zusätzliche öffentliche Portfreigabe neben dem Proxy.
+4. Healthcheck: `GET /healthz` muss HTTP 200 liefern. `GET /api/info` liefert den Protokollstand und die Anzahl Räume. Auf `/` ist das Spiel erreichbar. Erstelle einen Online-Raum, teile den sechsstelligen Code und teste mit einem zweiten Browser/Gerät.
+5. Aktuell ein Container/eine Instanz betreiben. Räume und laufende Matches liegen im RAM; Neustarts beenden sie. Kein Datenbankvolume erforderlich. Lokale Bestenlisten bleiben im jeweiligen Browser gespeichert.
+
+## Tests lokal (außerhalb eingeschränkter Sandbox)
+```sh
+npm ci
+npm test
+npm run test:transport
+npm start
+```
+Öffne `http://localhost:3000` in zwei Browserfenstern. Der Server begrenzt WebSocket-Verbindungen auf 12 pro IP und liest die Client-IP aus dem letzten `X-Forwarded-For`-Eintrag des Proxys. Optional `npm run compose` rendert die Originalmusik aus dem Quellcode neu. Für Offline-Spiel muss kein Server laufen: `node build.mjs` und `dist/index.html` öffnen.
+
+## Architektur und nächste Schritte
+- Browser: Canvas 2D, Eingaben, Rendering, Musik. Offline-Spiel weiter ohne Netzwerk. Online nur serverbestimmte Zustände; Browser sendet Richtung und Aktionswünsche.
+- Server: Node.js und ws, geteilte Regeln, 60 Simulationsschritte/s, 30 Snapshots/s, private Räume. Weder Client-Koordinaten noch Client-Sieger werden akzeptiert. Größen- und einfache Ratenlimits vorhanden; noch kein öffentlicher Last-/Sicherheitstest.
+- Vorerst kein öffentliches Matchmaking, keine Konten, kein Reconnect, nur Online-Versus. Kein globaler Score, da ein verlässlicher globaler Score persistente Identität, serverseitig gespeicherte Matchresultate und Schutz vor Missbrauch benötigt.
+- Nächste Ausbaustufe: Latenzmessung/Client-Prediction, Gast-IDs bzw. Accounts, PostgreSQL, serverseitige Match-Ergebnisse, globales Leaderboard. Ggf. Raumverwaltung/Orchestrierung bei höherer Last.
+
+Prüfstatus: Regel-, Musik-, Raum- und echter WebSocket-Transporttest lokal erfolgreich (`npm run test:all`). Der Docker-Build wurde lokal noch nicht ausgeführt; er und der Betrieb hinter dem Coolify-Proxy müssen auf dem Zielhost geprüft werden.

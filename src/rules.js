@@ -1,0 +1,125 @@
+'use strict';
+// Shared game rules. Used by the browser and the server engine generated at build time.
+const COLS=13,ROWS=9,TILE=28,OX=32,OY=44,W=428,H=330;
+const DIRS=[{x:0,y:1,n:0},{x:-1,y:0,n:1},{x:0,y:-1,n:2},{x:1,y:0,n:3}];
+const NAMES=['Cleo','Leo','Suri','Kiana'], COLORS=['#ff98ba','#ffd383','#7dd9e9','#d8b0fb'];
+const STARTS=[[0,0],[12,8],[12,0],[0,8]];
+const rand=(n)=>Math.floor(Math.random()*n), key=(x,y)=>x+','+y;
+const inside=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
+const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const BASE_SPEED=3.5, STEP=1/60;
+function makeBoard(live=true){
+ backgroundDirty=true;
+ board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
+  if(x%2===1&&y%2===1)return 1;
+  const near=STARTS.some(([sx,sy])=>Math.abs(sx-x)+Math.abs(sy-y)<=1);
+  if(near)return 0;
+  if(live)return Math.random()<.54?2:0;
+  return ((x*7+y*13)%11)<5?2:0;
+ }));
+}
+function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,cap:1,range:2,speed:1,laser:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
+function free(x,y,ignoreBomb=false){return inside(x,y)&&board[y][x]===0&&(ignoreBomb||!bombs.some(b=>b.x===x&&b.y===y))}
+function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y:p.y+(p.ty-p.y)*p.progress}}
+function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
+// Like the supplied Pfotenknall reference, a just-placed bomb is passable to
+// cats already in its tile, but not after they have left it.
+function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||b.pass?.includes(p.i))}
+function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y))b.pass=b.pass.filter(i=>i!==p.i)}
+function place(p){if(!p.alive)return false;const {x,y}=cell(p);if(!free(x,y)||bombs.filter(b=>b.owner===p.i).length>=p.cap)return false;bombs.push({id:nextBomb++,x,y,owner:p.i,team:p.team,t:2.55,range:p.range,pass:players.filter(o=>o.alive&&cell(o).x===x&&cell(o).y===y).map(o=>o.i)});sound('place',p.human?1:.5);return true}
+function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.dir];let {x,y}=c;for(let k=0;k<4;k++){if(!free(x+d.x,y+d.y,true))break;x+=d.x;y+=d.y}if(x===c.x&&y===c.y)return;p.laser--;laser={x,y,from:c,team:p.team,t:3.6};sound('laser');toast('Laserpointer!');}
+function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=b.range;k++){const x=b.x+d.x*k,y=b.y+d.y*k;if(!inside(x,y)||board[y][x]===1)break;a.push({x,y});if(board[y][x]===2)break}return a}
+function dangerMap(extra=null){
+ const map=new Map();const all=extra?[...bombs,extra]:bombs;
+ let times=all.map(b=>b.t),paths=all.map(blastCells);
+ for(let pass=0;pass<all.length;pass++)for(let i=0;i<all.length;i++)for(let j=0;j<all.length;j++)if(i!==j&&times[i]<times[j]&&paths[i].some(c=>c.x===all[j].x&&c.y===all[j].y))times[j]=times[i];
+ all.forEach((b,i)=>paths[i].forEach(c=>{let k=key(c.x,c.y);map.set(k,Math.min(map.get(k)??Infinity,times[i]))}));
+ flames.forEach(f=>map.set(key(f.x,f.y),0));return map
+}
+function search(p,criterion,map,extra=null,max=8){
+ const c=cell(p),step=1/(BASE_SPEED*p.speed);let q=[{...c,path:[],depth:0}],seen=new Set([key(c.x,c.y)]);
+ while(q.length){let a=q.shift();if(criterion(a))return a.path;if(a.depth>=max)continue;
+ for(let d of DIRS){const x=a.x+d.x,y=a.y+d.y,k=key(x,y);if(seen.has(k)||!free(x,y)||extra&&(x===extra.x&&y===extra.y))continue;const t=map.get(k)??Infinity,arrival=(a.depth+1)*step;if(t<=arrival+.18&&t+.6>=arrival)continue;seen.add(k);q.push({x,y,path:[...a.path,d],depth:a.depth+1})}}
+ return null
+}
+function cpu(p,dt){p.decision-=dt;if(p.progress<1)return null;if(p.decision>0)return null;
+ const difficulty=options.difficulty,pad=difficulty==='hard'?.02:difficulty==='easy'?.22:.09, c=cell(p),m=dangerMap(),risk=m.get(key(c.x,c.y));
+ p.decision=pad+Math.random()*.045;
+ if(risk!==undefined){const escape=search(p,a=>!m.has(key(a.x,a.y)),m,null,9);if(escape?.length)return escape[0];}
+ const enemies=players.filter(o=>o.alive&&o.team!==p.team);
+ if(laser&&laser.team!==p.team&&(risk===undefined||risk>1.3)&&Math.random()<(difficulty==='hard'?.55:.93)){const route=search(p,a=>a.x===laser.x&&a.y===laser.y,m,null,12);if(route?.length)return route[0];if(route?.length===0)return null;}
+ if(p.laser&&enemies.some(o=>dist(c,cell(o))<4)&&Math.random()<.2)castLaser(p);
+ const available=bombs.filter(b=>b.owner===p.i).length<p.cap;
+ if(available&&free(c.x,c.y)){
+  const hypothetical={x:c.x,y:c.y,t:2.55,range:p.range,owner:p.i,team:p.team},path=blastCells(hypothetical);
+  const hitsCrate=path.some(a=>board[a.y][a.x]===2),hitsEnemy=path.some(a=>enemies.some(o=>dist(a,cell(o))===0));
+  if((hitsCrate||hitsEnemy)&&Math.random()<(difficulty==='easy'?.66:.9)){
+   let future=dangerMap(hypothetical),escape=search(p,a=>!future.has(key(a.x,a.y)),future,hypothetical,8);
+   if(escape?.length&&escape.length/(BASE_SPEED*p.speed)<2.1&&place(p))return escape[0]
+  }
+ }
+ if(!risk&&items.length){let route=search(p,a=>items.some(i=>i.x===a.x&&i.y===a.y),m,null,8);if(route?.length)return route[0]}
+ const nearCrate=a=>DIRS.some(d=>inside(a.x+d.x,a.y+d.y)&&board[a.y+d.y][a.x+d.x]===2);
+ let route=search(p,a=>a.depth>0&&(nearCrate(a)||enemies.some(o=>dist(a,cell(o))<=2)),m,null,10);
+ if(route?.length)return route[0];
+ let choices=DIRS.filter(d=>free(c.x+d.x,c.y+d.y)&&!m.has(key(c.x+d.x,c.y+d.y)));
+ return choices.length?choices[rand(choices.length)]:null
+}
+// Adapted lane alignment and continuous coordinate movement from user-supplied Pfotenknall v4.
+// First choose the nearest open perpendicular lane (or the next one), glide to
+// its centre using the same movement budget, then spend the remaining distance forward.
+function glide(p,d,distance){
+ const a=d.x?'x':'y',b=d.x?'y':'x',sign=d.x||d.y,P=(m,n)=>d.x?pass(p,m,n):pass(p,n,m);
+ const current=Math.round(p[a]);let lane=Math.round(p[b]);const off=p[b]-lane;
+ if(Math.abs(off)>1e-3){
+  const alt=off>0?lane+1:lane-1,ok=n=>P(current+sign,n)&&P(current,n),target=ok(lane)?lane:ok(alt)?alt:null;
+  if(target===null)return;
+  const delta=target-p[b],step=Math.min(distance,Math.abs(delta));p[b]+=Math.sign(delta)*step;distance-=step;
+  if(Math.abs(p[b]-target)<1e-3)p[b]=target;else return;lane=target;
+ }
+ let n=p[a]+sign*distance;
+ if(!P(current+sign,lane)){if(sign>0?p[a]<=current:p[a]>=current){if(sign>0?n>current:n<current)n=current}else n=p[a]}
+ p[a]=clamp(n,0,(a==='x'?COLS:ROWS)-1);
+}
+function movement(p,d,dt){
+ if(p.human){p.moving=false;if(!d||dt<=0)return;const ox=p.x,oy=p.y;p.dir=d.n;
+  // Substep even batched diagnostic calls so no tile or bomb can be skipped.
+  let left=BASE_SPEED*p.speed*dt;while(left>1e-7){const step=Math.min(left,.15);glide(p,d,step);prunePass(p);left-=step}
+  p.tx=p.x;p.ty=p.y;p.progress=1;const travelled=Math.abs(p.x-ox)+Math.abs(p.y-oy);p.moving=travelled>1e-7;p.walk+=travelled;return;
+ }
+ // CPU path-finding continues to use grid waypoints and the original AI decisions.
+ if(p.progress<1){p.progress=Math.min(1,p.progress+dt*BASE_SPEED*p.speed);prunePass(p);if(p.progress>=1){p.x=p.tx;p.y=p.ty}return}
+ if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*BASE_SPEED*p.speed);if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
+}
+function drop(x,y){if(Math.random()<.55){let types=['range','speed','cap','fish','laser'];items.push({x,y,type:types[rand(types.length)],age:0})}}
+function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
+function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b),chain=[];
+ for(let a of path){flames.push({...a,t:.55,owner:b.owner,team:b.team,center:a.x===b.x&&a.y===b.y});puff(a.x,a.y,'#ffb4d2',6);
+  if(board[a.y][a.x]===2){board[a.y][a.x]=0;backgroundDirty=true;drop(a.x,a.y);puff(a.x,a.y,'#d7aa69',7)}
+  bombs.forEach(q=>{if(q.x===a.x&&q.y===a.y&&!chain.includes(q))chain.push(q)})
+ }sound('burst');rumble(b);chain.forEach(explode)
+}
+function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;toast(p.name+' hat genug Wollchaos!',1.2)}}
+function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast(p.name+' · '+({range:'Reichweite +',cap:'Knäuel +',speed:'Zoomies!',fish:'Fischsnack',laser:'Laserpointer geladen'})[a.type],1)}
+function updateDog(dt){
+ if(!dog&&sim>=dogAt){dog={x:0,y:0,tx:0,ty:0,progress:1,warning:2.5,ttl:13,route:0,dir:3};toast('Wuff! Ein Hund ist unterwegs!',2.5);sound('bark');dogAt=sim+45}
+ if(!dog)return;dog.warning-=dt;if(dog.warning>0)return;dog.ttl-=dt;if(dog.ttl<=0){dog=null;return}
+ // Follow the outer ring; stay blocked by crates and turn around if necessary.
+ const corners=[[12,0],[12,8],[0,8],[0,0]], target=corners[dog.route%4];
+ if(dog.progress<1){dog.progress=Math.min(1,dog.progress+dt*3.4);if(dog.progress>=1){dog.x=dog.tx;dog.y=dog.ty}}
+ else{if(dog.x===target[0]&&dog.y===target[1])dog.route++;let [tx,ty]=corners[dog.route%4],dx=Math.sign(tx-dog.x),dy=dx?0:Math.sign(ty-dog.y);if(free(dog.x+dx,dog.y+dy,true)){dog.tx=dog.x+dx;dog.ty=dog.y+dy;dog.dir=dx>0?3:dx<0?1:dy>0?0:2;dog.progress=0}else{let d=DIRS.filter(a=>free(dog.x+a.x,dog.y+a.y,true));if(d.length){let a=d[rand(d.length)];dog.tx=dog.x+a.x;dog.ty=dog.y+a.y;dog.progress=0}}}
+ for(let p of players.filter(p=>p.alive)){const c=cell(p),d=cell(dog);if(c.x===d.x&&c.y===d.y&&p.inv<=0){let a=DIRS.find(a=>free(c.x+a.x,c.y+a.y));if(a){p.x=p.tx=c.x+a.x;p.y=p.ty=c.y+a.y;p.progress=1;p.moving=false;prunePass(p)}p.inv=.8;puff(c.x,c.y,'#fff1c6',7);sound('bark')}}
+}
+function update(dt,padDirs){
+ sim+=dt;remaining=Math.max(0,remaining-dt);
+ for(let p of players){if(!p.alive)continue;p.inv=Math.max(0,p.inv-dt);let d=p.human?(padDirs[p.i]||keyboard(p.i)):cpu(p,dt);if(p.human){if(actions[p.i].bomb)place(p);if(actions[p.i].laser)castLaser(p);actions[p.i].bomb=actions[p.i].laser=false}movement(p,d,dt);pickup(p)}
+ for(let b of [...bombs]){b.t-=dt;if(b.t<=0)explode(b)}
+ for(let f of flames)f.t-=dt;flames=flames.filter(f=>f.t>0);
+ for(let p of players.filter(p=>p.alive)){let c=cell(p);if(flames.some(f=>f.x===c.x&&f.y===c.y&&(options.mode!=='coop'||f.owner===p.i||f.team!==p.team)))hit(p)}
+ for(let i of items)i.age+=dt;if(laser){laser.t-=dt;if(laser.t<=0)laser=null}updateDog(dt);
+ for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0);
+ let living=players.filter(p=>p.alive),teams=new Set(living.map(p=>p.team));
+ if(teams.size<=1){if(!living.length)finish('Unentschieden!');else if(options.mode==='coop')finish(living[0].team===0?'Team Rosa gewinnt!':'Team Blau gewinnt!',living[0].team);else finish(living[0].name+' gewinnt!',living[0].team)}
+ else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?'Unentschieden!':options.mode==='coop'?(+a[0][0]===0?'Team Rosa gewinnt!':'Team Blau gewinnt!'):NAMES[+a[0][0]]+' gewinnt!',a[0][1]===a[1][1]?null:+a[0][0])}
+}

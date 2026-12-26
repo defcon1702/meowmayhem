@@ -1,0 +1,20 @@
+{
+  "name": "meow-mayhem",
+  "version": "0.5.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server/server.mjs",
+    "test": "node build.mjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
+    "test:all": "npm test && node tests/transport.mjs",
+    "test:transport": "node tests/transport.mjs",
+    "compose": "node tools/compose_arena.mjs"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
