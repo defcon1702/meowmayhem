@@ -1,0 +1,52 @@
+{
+  "frames": {
+    "koi-sakura": {
+      "path": "frames/frame-koi-sakura.png",
+      "width": 96,
+      "height": 96,
+      "slice": 32,
+      "bytes": 1422
+    },
+    "living-room": {
+      "path": "frames/frame-living-room.png",
+      "width": 96,
+      "height": 96,
+      "slice": 32,
+      "bytes": 1680
+    },
+    "midnight-matsuri": {
+      "path": "frames/frame-midnight-matsuri.png",
+      "width": 96,
+      "height": 96,
+      "slice": 32,
+      "bytes": 1446
+    },
+    "mochi-workshop": {
+      "path": "frames/frame-mochi-workshop.png",
+      "width": 96,
+      "height": 96,
+      "slice": 32,
+      "bytes": 1487
+    },
+    "vet-clinic": {
+      "path": "frames/frame-vet-clinic.png",
+      "width": 96,
+      "height": 96,
+      "slice": 32,
+      "bytes": 1283
+    }
+  },
+  "logo": {
+    "path": "logo-meow-mayhem.png",
+    "width": 176,
+    "height": 72,
+    "bytes": 1049
+  },
+  "rendering": {
+    "pixelArt": true,
+    "imageSmoothingEnabled": false,
+    "edgeMode": "tile",
+    "center": "transparent"
+  },
+  "totalPngBytes": 8367
+}

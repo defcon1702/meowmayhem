@@ -4,21 +4,30 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const html=fs.readFileSync(path.join(root,'dist','index.html'));
 const etag='"'+createHash('sha1').update(html).digest('base64url')+'"';
 const encoded={br:zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:html.length}}),gzip:zlib.gzipSync(html,{level:9})};
+// Only the page's own inline scripts may run: their hashes replace 'unsafe-inline'. The JSON-LD block is data and needs none.
+const scriptHashes=[...html.toString().matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ');
+const CSP="default-src 'self' data: blob:; script-src "+scriptHashes+"; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+const file=(name,type)=>({body:fs.readFileSync(path.join(root,'dist',name)),type});
+const icon=file('favicon.png','image/png');
+const files={'/favicon.ico':icon,'/favicon.png':icon,'/apple-touch-icon.png':file('apple-touch-icon.png','image/png'),'/og.jpg':file('og.jpg','image/jpeg'),'/robots.txt':{body:Buffer.from('User-agent: *\nAllow: /\n'),type:'text/plain; charset=utf-8'}};
 const MAX_PER_IP=12,perIp=new Map();
 // Behind Coolify's proxy the socket address is the proxy; the last X-Forwarded-For entry is the one the proxy itself appended.
 const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'';
 const service=createRoomService({send:(c,msg)=>{if(c.readyState===WebSocket.OPEN&&c.bufferedAmount<512*1024)c.send(JSON.stringify(msg))}});
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
- const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','Cache-Control':'no-store'};
+ const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','Cache-Control':'no-store'};
+ // The proxy terminates TLS; only then is the promise to stay on HTTPS true.
+ if(req.headers['x-forwarded-proto']==='https')headers['Strict-Transport-Security']='max-age=31536000';
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,headers);res.end();return}
  if(u.pathname==='/'||u.pathname==='/index.html'){
-  const page={...headers,'Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding','Content-Security-Policy':"default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"};
+  const page={...headers,'Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding','Content-Security-Policy':CSP};
   if(req.headers['if-none-match']===etag){res.writeHead(304,page);res.end();return}
   const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?encoded[enc]:html;
   if(enc)page['Content-Encoding']=enc;
   res.writeHead(200,{...page,'Content-Type':'text/html; charset=utf-8','Content-Length':body.length});res.end(req.method==='HEAD'?undefined:body);
  }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,version:VERSION,protocol:3,rooms:service.rooms.size}))}
+ else if(Object.hasOwn(files,u.pathname)){const f=files[u.pathname];res.writeHead(200,{...headers,'Cache-Control':'public, max-age=86400','Content-Type':f.type,'Content-Length':f.body.length});res.end(req.method==='HEAD'?undefined:f.body)}
  else{res.writeHead(404,headers);res.end('Not found')}
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});

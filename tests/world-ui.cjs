@@ -18,6 +18,7 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
 }});
 (async()=>{
  const w=dom.window,d=w.document;await new Promise(r=>setTimeout(r,25));
+ const meta=n=>d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content||'';assert.ok(meta('description').length>80&&meta('description').length<=160);assert.match(meta('og:image'),/^https:\/\/[^/]+\/og\.jpg$/);assert.match(d.querySelector('link[rel=canonical]').href,/^https:\/\//);assert.match(d.querySelector('link[rel=icon]').href,/^data:image\/png/);assert.equal(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent)['@type'],'VideoGame');assert.ok(!html.includes('__SITE_URL__')&&!html.includes('__FAVICON__'));assert.equal(d.getElementById('toast').getAttribute('aria-live'),'polite');
  assert.ok(w.meowDebug);assert.ok(d.getElementById('worldTitle').textContent.endsWith('v'+require('../package.json').version));assert.ok(!html.includes('__VERSION__'));assert.equal(d.querySelectorAll('[data-world]').length,6);
  let sources=new Set();
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
