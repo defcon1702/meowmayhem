@@ -87,3 +87,6 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework. Einzige Laufzeitabhängigkeit
 
 ## Status / Einschränkungen
 Erste Arena, Online nur private Versus-Räume ohne Reconnect und Client-Prediction, CPU nicht abschließend balanciert. Browseransicht und echte Gamepad-Hardware wurden in dieser Umgebung nicht erneut praktisch verifiziert; die Logik und simulierte Controller-Eingaben samt Vibration wurden separat getestet.
+
+## Lizenz
+[MIT](LICENSE)

@@ -77,7 +77,7 @@ Ausgangspunkt war das Paket `Meow-Mayhem-v0.5.2-Coolify.zip`. Ziel: Repository a
 1. **Deployment fehlt.** Schritte in Coolify: Application aus Public Repository, Branch `main`, Build Pack Dockerfile, Port 3000, Domain `https://meow.mycatisfat.de`. Der Proxy muss WebSocket-Upgrades auf `/ws` durchreichen. Danach `/healthz` prüfen und einen Online-Raum mit zwei Geräten testen.
 2. **Docker-Build ungeprüft.** Das Image verwendet `node:22-alpine`; lokal lief alles nur unter Node 26.
 3. **DNS:** `meow.mycatisfat.de` löst auf 91.98.166.153 auf (wie `mycatisfat.de`). Ein HTTPS-Aufruf lieferte zum Prüfzeitpunkt keine Antwort, weil noch keine Anwendung zugewiesen ist.
-4. **Keine Lizenz im öffentlichen Repository.** Ohne `LICENSE` gilt „alle Rechte vorbehalten“. Entscheidung offen, auch mit Blick auf die generierten Grafiken in `assets/concepts/`.
+4. **Lizenz:** erledigt, MIT (`LICENSE`, Copyright Sebastian Berger). Sie gilt für das gesamte Repository einschließlich der Grafiken, der Musik und der Schrift.
 5. **Datenschutz:** Die Erklärung von mycatisfat.de sollte die Subdomain abdecken. Der Gameserver verarbeitet IP-Adressen (Verbindungslimit, nur im Arbeitsspeicher), die Rangliste liegt im `localStorage`.
 
 ### Technische Schulden
