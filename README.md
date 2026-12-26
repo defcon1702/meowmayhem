@@ -1,8 +1,36 @@
-# Meow Mayhem
+<p align="center">
+  <a href="https://meow.mycatisfat.de"><img src="assets/web/og.jpg" alt="Meow Mayhem: Wollknäuel-Chaos für bis zu vier Katzen" width="820"></a>
+</p>
 
-Kleines 16-Bit-Arcade-Arenaspiel für den Browser: bis zu vier Katzen, Wollknäuel statt Bomben. Fünf Arenen, Solo, lokaler Koop/Versus und private Online-Räume.
+<h1 align="center">Meow Mayhem</h1>
 
-**Spielen:** https://meow.mycatisfat.de
+<p align="center">
+  Arcade-Arenaspiel im 16-Bit-Stil für den Browser. Bis zu vier Katzen, Wollknäuel statt Bomben.<br>
+  <a href="https://meow.mycatisfat.de"><strong>Jetzt spielen: meow.mycatisfat.de</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/defcon1702/meowmayhem/actions/workflows/ci.yml"><img src="https://github.com/defcon1702/meowmayhem/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-f4c95d" alt="Lizenz: MIT"></a>
+</p>
+
+Vier Katzen, ein Spielfeld voller Kisten und ein Vorrat an Wollknäueln. Wer als Letzte auf den Pfoten steht, gewinnt. Das Spiel läuft ohne Installation und ohne Konto im Browser, mit Tastatur oder Controller.
+
+- **Fünf Arenen** mit eigener Grafik und eigener Musik: Koi & Sakura, Wohnzimmer, Tierarzt, Midnight Matsuri, Mochi Workshop.
+- **Solo, Koop und Versus** an einem Gerät, gegen ein bis drei CPU-Katzen in drei Schwierigkeitsgraden.
+- **Online** in privaten Räumen mit Raumcode, bis zu vier Spieler. Der Server rechnet das Spiel, der Browser sagt die eigene Katze voraus.
+- **Eine einzige HTML-Datei:** Grafik, Musik und Schrift sind eingebettet. Die Seite lädt nichts von fremden Servern und läuft auch offline.
+- **Siegerkarte:** Nach besonderen Siegen zeichnet das Spiel ein Bild zum Teilen, im Hochformat, als Story oder im Querformat.
+
+<p align="center">
+  <img src="docs/media/arena-koi-sakura.png" alt="Spielszene in der Arena Koi & Sakura" width="49%">
+  <img src="docs/media/arena-midnight-matsuri.png" alt="Spielszene in der Arena Midnight Matsuri" width="49%">
+</p>
+<p align="center">
+  <img src="docs/media/siegerkarte.png" alt="Siegerkarte nach dem ersten Sieg" width="60%">
+</p>
+
+## Lokal starten
 
 ```sh
 npm ci
@@ -10,7 +38,7 @@ npm run test:all   # Build + Logik-, Musik-, Raum-, UI- und WebSocket-Tests
 npm start          # http://localhost:3000
 ```
 
-`node build.mjs` erzeugt `dist/index.html`. Die Datei enthält alle Grafiken, Musik und die Pixel-Schrift und läuft offline auch ohne Server (dann ohne Online-Modus). Deployment: [docs/COOLIFY.md](docs/COOLIFY.md) · Änderungen: [CHANGELOG.md](CHANGELOG.md) · Playtest: [docs/PLAYTEST.md](docs/PLAYTEST.md)
+`node build.mjs` erzeugt `dist/index.html`. Die Datei läuft auch ohne Server, dann ohne Online-Modus. Deployment: [docs/COOLIFY.md](docs/COOLIFY.md) · Änderungen: [CHANGELOG.md](CHANGELOG.md) · Playtest: [docs/PLAYTEST.md](docs/PLAYTEST.md) · Regeln für Mitarbeit: [AGENTS.md](AGENTS.md)
 
 ## Bedienung
 - P1: WASD, Leertaste für Wollknäuel, Q für Laserpointer.
@@ -30,9 +58,11 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
 - `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
 - `src/online.js`: Netzwerkadapter, Reconnect, Prediction der eigenen Katze, Interpolation der übrigen.
+- `src/share.js`: Siegerkarte zum Teilen (Regeln, Speicher, Bild).
 - `src/music.js`: weltabhängige Musik.
 - `server/`: HTTP- und WebSocket-Server, Raumverwaltung.
 - `assets/game/`: WebP-Fassungen der fünf Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build.
+- `assets/share/`: Rahmen und Schriftzug der Siegerkarte. `assets/web/`: Favicon, Touch-Icon und Vorschaubild, die der Server neben der Seite ausliefert.
 - `src/index.template.html`: Layout und eingebettete Asset-Platzhalter.
 - `assets/concepts/`: ursprüngliche generierte Art-Direction- und Atlas-Grafiken (PNG-Originale) einschließlich v0.2-Katzen.
 - `assets/fonts/`: eigene Pixel-Schrift.

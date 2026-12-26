@@ -48,7 +48,7 @@
   $('copyCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>status('Code kopiert.')).catch(()=>status('Code: '+room.code));else status('Code: '+room.code)};$('onlineBack').onclick=leave;
   if(host){$('onlineTotal').value=room.total;$('onlineDifficulty').value=room.difficulty;$('onlineWorld').value=world;const config=()=>send({type:'config',total:+$('onlineTotal').value,difficulty:$('onlineDifficulty').value,world:$('onlineWorld').value});$('onlineTotal').onchange=config;$('onlineDifficulty').onchange=config;$('onlineWorld').onchange=config;$('onlineStart').onclick=()=>send({type:'start'});$('onlineStart').disabled=humans.some(p=>p.connected===false)}
  }
- function result(s){$('overlay').hidden=false;const host=room?.host===id;$('panel').innerHTML='<div class="eyebrow">Online · Runde beendet</div><h1>'+esc(s.winner)+'</h1><p>Raum '+esc(room?.code||'')+'</p>'+(host?'<button class="play" id="onlineAgain">↻ Revanche</button>':'<p>Warte auf den Gastgeber.</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">← Verlassen</button>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave}
+ function result(s){$('overlay').hidden=false;const host=room?.host===id,share=window.meowShare?.markup()||{teaser:'',button:''};$('panel').innerHTML='<div class="eyebrow">Online · Runde beendet</div><h1>'+esc(s.winner)+'</h1><p>Raum '+esc(room?.code||'')+'</p>'+(host?'<button class="play" id="onlineAgain">↻ Revanche</button>':'<p>Warte auf den Gastgeber.</p>')+share.teaser+'<p class="hint" id="onlineStatus"></p><div class="result-actions">'+share.button+'<button class="btn" id="onlineBack">← Verlassen</button></div>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave;window.meowShare?.bind(()=>result({winner}))}
  // Use exactly the shared movement and collision logic; do not predict hits/drops.
  function stepPrediction(p,dir){if(p?.alive)movement(p,dir===null?null:DIRS[dir],STEP)}
  function reconcile(ack){
@@ -85,14 +85,14 @@
   if(m.type==='room'){room=m;if(m.status==='lobby'||!active&&state!=='reconnecting')renderLobby();else if(state==='ended')result({winner});else if(state==='playing'&&m.humans.some(p=>p.connected===false))toast('Mitspieler verbindet sich erneut …',2);return}
   if(m.type==='presence'){if(room)room.host=m.host;return}
   if(m.type==='start'){
-   slot=m.slot;active=true;clearPrediction();boardKey='';particles=[];keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return
+   slot=m.slot;active=true;clearPrediction();boardKey='';particles=[];window.meowShare?.clear();keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return
   }
   if(m.type==='snapshot'&&active){
    const s=m.data,was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);
    bombs=s.bombs;flames=s.flames;items=s.items;laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;record(s);
    reconcile(Number.isSafeInteger(m.acks?.[slot])?m.acks[slot]:-1);
    for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.text,ev.seconds);else if(ev.type==='puff')puff(ev.x,ev.y,ev.color,ev.n)}
-   if(state==='ended'&&was!=='ended')result(s);renderHUD();
+   if(state==='ended'&&was!=='ended'){window.meowShare?.record({mode:'versus',online:true,world:activeWorld,difficulty:room?.difficulty,players:s.players,winningTeam:s.winningTeam,text:s.winner,local:[slot]});result(s)}renderHUD();
   }
  }
  function tick(dirs,dt=STEP){

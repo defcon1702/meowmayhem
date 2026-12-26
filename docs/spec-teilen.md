@@ -1,8 +1,8 @@
 # Spezifikation: Siegerkarte zum Teilen
 
-Status: Entwurf zur Umsetzung · Stand 26.12.2026 · Auftraggeber: Sebastian · Umsetzung: Sol
+Status: Stufe 1 umgesetzt in v0.7.0 (`src/share.js`) · Stand 26.12.2026 · Auftraggeber: Sebastian · Grafiken und Texte: Sol · Code: Claude
 
-Arbeitsregeln stehen in [`AGENTS.md`](../AGENTS.md). Diese Spezifikation beschreibt, was gebaut wird und woran es gemessen wird. Wo sie eine Entscheidung offen lässt, steht sie unter „Offene Fragen“; bitte nicht stillschweigend entscheiden.
+Arbeitsregeln stehen in [`AGENTS.md`](../AGENTS.md). Diese Spezifikation beschreibt, was gebaut ist und woran es gemessen wird. Abweichungen vom ersten Entwurf stehen in Abschnitt 11.
 
 ## 1. Ziel
 
@@ -23,9 +23,11 @@ Das Angebot darf nie zwischen Runde und Revanche stehen. Wer weiterspielen will,
 Im Ergebnisbildschirm, sowohl offline (`renderResult` in `src/game.js`) als auch online (`result` in `src/online.js`).
 
 - **Immer:** ein kleiner Button „Teilen“ neben „Rangliste“ und „Zum Menü“, aber nur, wenn ein Mensch an diesem Gerät gewonnen hat (Abschnitt 4.1). Ein Klick öffnet die Siegerkarte.
-- **Hervorgehoben:** Trifft ein Anlass aus Abschnitt 4.2 zu und lässt der Deckel aus Abschnitt 4.3 es zu, steht die Siegerkarte schon aufgeklappt im Ergebnisbildschirm, unterhalb von „Revanche“.
+- **Hervorgehoben:** Trifft ein Anlass aus Abschnitt 4.2 zu und lässt der Deckel aus Abschnitt 4.3 es zu, steht statt des kleinen Buttons eine goldene Zeile unter „Revanche“: „★ Makellos! Siegerkarte ansehen“.
 
-„Revanche“ bleibt in beiden Fällen der erste und größte Button und behält den Fokus. Controller: A startet weiterhin die Revanche, die Karte bekommt eine eigene Taste (Vorschlag: Y; X ist die Rangliste).
+In beiden Fällen öffnet ein Klick die Siegerkarte als eigene Ansicht im selben Feld, mit „← Zurück“ zum Ergebnis. So bleibt der Ergebnisbildschirm so kurz wie vorher.
+
+„Revanche“ bleibt in beiden Fällen der erste und größte Button und behält den Fokus. Controller: A startet weiterhin die Revanche, Y öffnet die Karte, X die Rangliste; in der Karte schließen A, B oder Start. Tastatur: Escape schließt.
 
 ## 4. Ablauf und Regeln
 
@@ -44,28 +46,29 @@ Gewinnt eine CPU oder endet die Runde unentschieden, gibt es weder Button noch K
 
 Jeder Anlass hat eine Kennung und eine Zeile Text für das Bild. Treffen mehrere zu, gewinnt der oberste.
 
-| Kennung | Anlass | Bedingung |
+| Kennung | Text im Bild | Bedingung |
 |---|---|---|
-| `first-win` | Erster Sieg überhaupt | Im Speicher (4.4) ist noch kein Sieg vermerkt |
-| `streak-3` | Drei Siege in Folge | Der Siegzähler in Folge erreicht 3, 5 oder 10 |
-| `flawless` | Makellos | Die Siegerkatze beendet die Runde mit 3 Herzen |
-| `last-heart` | Auf der letzten Pfote | Die Siegerkatze beendet die Runde mit 1 Herz |
-| `wild` | Sieg auf „Wild“ | Schwierigkeit `hard` und mindestens eine CPU in der Runde |
-| `full-house` | Sieg im vollen Online-Raum | Online, vier Menschen im Raum |
-| `new-arena` | Erster Sieg in dieser Arena | Die Arena steht noch nicht in der Liste der gewonnenen Arenen |
+| `first-win` | Erster Sieg! | Im Speicher (4.4) ist noch kein Sieg vermerkt |
+| `streak` | Siegesserie! | Der Siegzähler in Folge erreicht 3, 5 oder 10 |
+| `flawless` | Makellos! | Alle eigenen Siegerkatzen beenden die Runde mit 3 Herzen |
+| `last-heart` | Auf der letzten Pfote! | Die beste eigene Siegerkatze hat noch 1 Herz |
+| `wild` | Wild gewonnen! | Schwierigkeit `hard` und mindestens eine CPU in der Runde |
+| `full-house` | Volle Bude! | Online, vier Menschen im Raum |
+| `new-arena` | Arena erobert! | Die Arena steht noch nicht in der Liste der gewonnenen Arenen |
+
+Ohne Anlass ist der Text der Runde die Überschrift („Cleo gewinnt!“).
 
 Die Bedingungen müssen sich offline und online aus dem ableiten lassen, was der Browser am Rundenende ohnehin kennt (Spielerliste mit Herzen, Modus, Schwierigkeit, Arena, Raum). `src/rules.js` und das Snapshot-Format werden dafür nicht geändert.
 
 ### 4.3 Deckel
 
-Die hervorgehobene Karte erscheint nur, wenn alle Punkte gelten:
+Die hervorgehobene Zeile erscheint nur, wenn alle Punkte gelten:
 
-1. Sie wurde in dieser Sitzung (seit dem Laden der Seite) noch nicht hervorgehoben gezeigt.
-2. Sie wurde nicht nach der unmittelbar vorigen Runde gezeigt.
-3. „Nicht mehr anbieten“ wurde nie gewählt.
-4. Seit der letzten hervorgehobenen Karte sind mindestens 24 Stunden vergangen. Ausnahme: `first-win`.
+1. Sie wurde in dieser Sitzung (seit dem Laden der Seite) noch nicht gezeigt.
+2. „Nicht mehr anbieten“ wurde nie gewählt.
+3. Seit der letzten hervorgehobenen Zeile sind mindestens 24 Stunden vergangen. Ausnahme: `first-win`.
 
-Der kleine Button „Teilen“ ist von dem Deckel nicht betroffen. „Nicht mehr anbieten“ steht als unauffälliger Link in der Karte und schaltet nur das Hervorheben ab.
+Der kleine Button „Teilen“ ist von dem Deckel nicht betroffen. „Nicht mehr anbieten“ steht als unauffälliger Link in der Karte, wenn sie hervorgehoben angeboten wurde, und schaltet nur das Hervorheben ab.
 
 ### 4.4 Speicher
 
@@ -93,11 +96,12 @@ Die Karte zeigt eine Vorschau im Hochformat. Darunter wählt man das Format; Sta
 
 ### 5.2 Inhalt
 
-- Hintergrund: die Arena der Runde, aus den vorhandenen Weltgrafiken und Paletten (`src/world-art.js`, `ASSETS`).
+- Hintergrund: die Arena genau so, wie die Runde sie hinterlassen hat (der gezeichnete Spielfeldhintergrund), abgedunkelt.
+- Rahmen der Arena aus `assets/share/frames/`, als Neun-Felder-Rahmen gekachelt, nie gestreckt.
 - Siegerkatze groß, aus den vorhandenen Sprites. Im Koop beide Katzen des Teams.
-- Schriftzug „MEOW MAYHEM“ und die Textzeile des Anlasses (ohne Anlass: „Cleo gewinnt!“ bzw. der Text der Runde).
+- Schriftzug aus `assets/share/logo-meow-mayhem.png`, die Textzeile des Anlasses und darunter der Text der Runde.
 - Eine Zeile Fakten: Arena, Modus, verbleibende Herzen.
-- Adresse `meow.mycatisfat.de` gut lesbar am unteren Rand.
+- Fußzeile `#MeowMayhem · meow.mycatisfat.de`. Keine weitere Adresse.
 
 Nicht ins Bild: Raumcode, Sitzungsdaten, Uhrzeit, Namen von Menschen.
 
@@ -107,9 +111,9 @@ Nicht ins Bild: Raumcode, Sitzungsdaten, Uhrzeit, Namen von Menschen.
 - Gezeichnet wird auf ein eigenes, nicht sichtbares Canvas in Zielgröße, erst wenn die Karte geöffnet wird. Der Spiel-Canvas und die Bildrate des Spiels bleiben unberührt.
 - Ausgabe als PNG über `canvas.toBlob`. Dateiname `meow-mayhem-<arena>-<katze>.png`.
 
-### 5.4 Neue Grafiken
+### 5.4 Grafiken
 
-Erwünscht, aber begrenzt: ein Rahmen oder Schmuckelement je Arena und ein Schriftzug. Zusammen höchstens 300 kB zusätzlich im Build (heute 7,4 MiB). Ablage wie in `AGENTS.md` beschrieben. Ohne neue Grafiken muss das Bild trotzdem vollständig sein.
+Rahmen je Arena (96 × 96, Segmente zu 32) und Schriftzug (176 × 72) von Sol liegen in `assets/share/`, zusammen 8,4 kB. Sie bleiben PNG, weil sie winzig und verlustfrei sind, und werden vom Build eingebettet. Die Katzen kommen aus dem vorhandenen Charakterbogen, für die Karte in 96 statt 26 Pixeln Höhe ausgeschnitten.
 
 ## 6. Wege zum Teilen
 
@@ -118,9 +122,7 @@ In dieser Reihenfolge in der Karte:
 1. **Teilen** (nur wenn verfügbar): Web Share API mit Datei. Vorher mit `navigator.canShare({files:[…]})` prüfen; fehlt die Unterstützung, wird der Button nicht gezeigt. Auf Mobilgeräten öffnet das den Teilen-Dialog des Systems und erreicht damit auch Instagram und TikTok.
 2. **Bild speichern:** Download des PNG. Das ist der Hauptweg am Desktop.
 3. **Link kopieren:** kopiert `https://meow.mycatisfat.de` in die Zwischenablage, mit sichtbarer Bestätigung und Ausweichtext, falls die Zwischenablage gesperrt ist (Muster: „Code kopieren“ in `src/online.js`).
-4. **Facebook** und **LinkedIn** (zweite Ausbaustufe, Abschnitt 9): einfache Links auf die Teilen-Seite des Netzwerks mit der Adresse des Spiels, `target="_blank"`, `rel="noopener noreferrer"`. Diese Links übertragen nur die Adresse, nicht das Bild.
-
-Die Adressen der Teilen-Seiten und das Verhalten der Web Share API sind vor der Umsetzung gegen die aktuelle Dokumentation der Anbieter und gegen MDN zu prüfen. Nichts aus dem Gedächtnis übernehmen.
+Buttons für Facebook und LinkedIn gibt es nicht; siehe Abschnitt 9.
 
 Für Instagram und TikTok steht in der Karte ein Satz: „Für Instagram und TikTok: Bild speichern und in der App hochladen.“
 
@@ -153,12 +155,20 @@ Die Umsetzung ist fertig, wenn:
 
 ## 9. Ausbaustufen
 
-1. **Stufe 1:** Karte, Bild in drei Formaten, Speichern, Link kopieren, Web Share, Anlässe und Deckel.
-2. **Stufe 2, eigener Pull Request:** Links zu Facebook und LinkedIn. Damit deren Vorschau ein Bild zeigt, braucht die Seite Open-Graph-Angaben und der Server eine Route für ein festes Vorschaubild. Das ändert `server/server.mjs` und ist getrennt zu prüfen.
+1. **Stufe 1, umgesetzt:** Karte, Bild in drei Formaten, Speichern, Link kopieren, Web Share, Anlässe und Deckel.
+2. **Stufe 2, offen:** Buttons für Facebook und LinkedIn. Die Voraussetzung auf unserer Seite ist seit v0.7.0 da (Open-Graph-Angaben und `/og.jpg`). Offen ist der Weg auf der Seite der Netzwerke: Facebooks dokumentierter Teilen-Dialog verlangt eine registrierte App-Kennung, der ältere Link ohne Kennung ist nicht mehr dokumentiert; für LinkedIns Teilen-Adresse ließ sich keine aktuelle offizielle Beschreibung finden (Recherche vom 26.12.2026). Bis das geklärt ist, deckt „Link kopieren“ beide ab.
 
-## 10. Offene Fragen an Sebastian
+## 10. Entschieden
 
-- Textzeilen je Anlass und ob ein Hashtag ins Bild soll.
-- Ob 24 Stunden Abstand passen oder das Angebot seltener kommen soll.
-- Ob Stufe 2 gewünscht ist, bevor Stufe 1 im Playtest war.
-- Ob der Footer-Hinweis auf mycatisfat.de auch ins Bild soll.
+- Textzeilen je Anlass wie in 4.2, Hashtag `#MeowMayhem`.
+- Fußzeile nur `meow.mycatisfat.de`, kein Hinweis auf weitere Seiten.
+- Abstand zwischen zwei hervorgehobenen Angeboten: 24 Stunden.
+
+Offen bleibt, ob Stufe 2 gewünscht ist und ob dafür eine Facebook-App registriert werden soll.
+
+## 11. Abweichungen vom ersten Entwurf
+
+- Die Karte klappt nicht im Ergebnisbildschirm auf, sondern öffnet sich als eigene Ansicht. Das Feld über dem Spiel ist zu klein für Ergebnis und Vorschau zugleich.
+- Die Regel „nicht nach der unmittelbar vorigen Runde“ ist entfallen, weil „einmal je Sitzung“ sie einschließt.
+- Der Hintergrund ist das tatsächliche Spielfeld der Runde statt eines Weltbilds; so sehen alle fünf Arenen gleich behandelt aus, auch die zwei ohne Weltbild.
+- Der Build ist durch Karte, Grafiken, Symbol und Seitenangaben zusammen um rund 33 kB gewachsen.

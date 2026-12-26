@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.7.0 (Siegerkarte, Linkvorschau, Sicherheit)
+- **Siegerkarte:** Nach einem eigenen Sieg lässt sich ein Bild mit Siegerkatze, Arena und Ergebnis speichern oder teilen, in Hochformat, Story und Querformat. Nach besonderen Runden (erster Sieg, Siegesserie, makellos, letzte Pfote, „Wild“, voller Online-Raum, neue Arena) wird sie hervorgehoben angeboten, höchstens einmal je Sitzung und alle 24 Stunden, abschaltbar. Alles entsteht im Browser; Rahmen und Schriftzug von Sol. Spezifikation: `docs/spec-teilen.md`.
+- **Linkvorschau und Suche:** Beschreibung, Canonical, Open-Graph- und Twitter-Angaben, strukturierte Daten, Vorschaubild `/og.jpg`, `robots.txt`.
+- **Symbol:** Favicon und Touch-Icon mit Cleo.
+- **Aufrufzahlen:** Der Server meldet Seitenaufrufe an Umami, wenn `UMAMI_URL` und `UMAMI_WEBSITE_ID` gesetzt sind. Kein Skript in der Seite, keine IP-Adresse wird weitergegeben.
+- **Sicherheit:** Die Content-Security-Policy erlaubt Skripte nur noch über ihre Hashes statt `'unsafe-inline'`. Neu: HSTS hinter dem TLS-Proxy, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `form-action 'none'`.
+- **Barrierefreiheit:** Meldungen werden vorgelesen, das Spielfeld ist als Bild ausgezeichnet, Hinweis ohne JavaScript, Screen Shake und Rumble starten ausgeschaltet, wenn das System weniger Bewegung wünscht.
+
 ## v0.6.2 (Netcode)
 - Der Server verarbeitet je Simulationsschritt genau eine Eingabe aus einer Warteschlange von höchstens drei. Vorher galt die zuletzt empfangene Richtung; trafen zwei Eingaben im selben Schritt ein, ging eine Bewegung verloren und die eigene Katze wurde sichtbar korrigiert. Gemessen mit bis zu 33 ms Jitter über 43 Sekunden: 2 statt 570 Korrekturen.
 - Wartet keine Eingabe, läuft die Katze in der letzten Richtung weiter. Läuft die Warteschlange über, entfällt die älteste Bewegung, nie ein Wollknäuel oder Laser.

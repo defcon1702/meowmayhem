@@ -11,13 +11,15 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  w.console.error=(...args)=>errors.push(args.join(' '));
  w.requestAnimationFrame=f=>{frames.push(f);return frames.length};
  w.Image=class{set src(s){const bytes=Buffer.from(s.split(',')[1],'base64');[this.width,this.height]=imageSize(bytes);queueMicrotask(()=>this.onload?.())}};
- w.HTMLCanvasElement.prototype.getContext=function(){return {drawImage(){draws++},fillRect(){draws++},fillText(){},getImageData(x,y,a,b){const data=new Uint8ClampedArray(a*b*4);data.fill(255);return {data}},putImageData(){},imageSmoothingEnabled:false,fillStyle:'',font:'',textAlign:''}};
+ w.HTMLCanvasElement.prototype.getContext=function(){return {drawImage(){draws++},fillRect(){draws++},fillText(){},measureText:t=>({width:t.length*8}),getImageData(x,y,a,b){const data=new Uint8ClampedArray(a*b*4);data.fill(255);return {data}},putImageData(){},imageSmoothingEnabled:false,fillStyle:'',font:'',textAlign:''}};
  w.HTMLCanvasElement.prototype.toDataURL=()=> 'data:image/png;base64,';
  w.Audio=class{constructor(){audio=this;this.paused=true;this.events={}}addEventListener(k,f){this.events[k]=f}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};
  w.navigator.getGamepads=()=>[];
+ w.HTMLCanvasElement.prototype.toBlob=function(cb){cb(new w.Blob(['png'],{type:'image/png'}))};
 }});
 (async()=>{
  const w=dom.window,d=w.document;await new Promise(r=>setTimeout(r,25));
+ const meta=n=>d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content||'';assert.ok(meta('description').length>80&&meta('description').length<=160);assert.match(meta('og:image'),/^https:\/\/[^/]+\/og\.jpg$/);assert.match(d.querySelector('link[rel=canonical]').href,/^https:\/\//);assert.match(d.querySelector('link[rel=icon]').href,/^data:image\/png/);assert.equal(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent)['@type'],'VideoGame');assert.ok(!html.includes('__SITE_URL__')&&!html.includes('__FAVICON__'));assert.equal(d.getElementById('toast').getAttribute('aria-live'),'polite');
  assert.ok(w.meowDebug);assert.ok(d.getElementById('worldTitle').textContent.endsWith('v'+require('../package.json').version));assert.ok(!html.includes('__VERSION__'));assert.equal(d.querySelectorAll('[data-world]').length,6);
  let sources=new Set();
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
@@ -28,6 +30,9 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
    assert.equal(audio.paused,false);sources.add(audio.src);
    d.getElementById('menu').click();assert.equal(w.meowDebug.snapshot().state,'menu');
  }
+ d.querySelector('[data-world="koi-sakura"]').click();d.querySelector('[data-mode="solo"]').click();d.getElementById('start').click();for(const p of w.meowDebug.snapshot().players)if(!p.human)w.meowDebug.setHP(p.i,0);w.meowDebug.advance(.1);assert.equal(w.meowDebug.snapshot().state,'ended');
+ assert.match(d.getElementById('shareOpen').textContent,/Erster Sieg!/);assert.ok(d.getElementById('again'));d.getElementById('shareOpen').click();assert.equal(w.meowDebug.snapshot().state,'share');await new Promise(r=>setTimeout(r,25));assert.equal(d.querySelector('#sharePreview canvas').width,1080);
+ d.getElementById('shareBack').click();assert.equal(w.meowDebug.snapshot().state,'ended');assert.ok(d.getElementById('shareOpen'));d.getElementById('again').click();assert.equal(w.meowDebug.snapshot().state,'playing');assert.equal(w.meowShare.available,false);d.getElementById('menu').click();
  assert.equal(sources.size,5);assert.ok(draws>1000);assert.deepEqual(errors,[]);
  console.log('PASS built HTML: 6 arena options, 5 render paths, 5 unique audio sources, menu/round flow, no runtime errors (mock canvas/audio).');
  await new Promise(r=>setTimeout(r,5));dom.window.close();
