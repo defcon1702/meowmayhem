@@ -33,6 +33,8 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  d.querySelector('[data-world="koi-sakura"]').click();d.querySelector('[data-mode="solo"]').click();d.getElementById('start').click();for(const p of w.meowDebug.snapshot().players)if(!p.human)w.meowDebug.setHP(p.i,0);w.meowDebug.advance(.1);assert.equal(w.meowDebug.snapshot().state,'ended');
  assert.match(d.getElementById('shareOpen').textContent,/Erster Sieg!/);assert.ok(d.getElementById('again'));d.getElementById('shareOpen').click();assert.equal(w.meowDebug.snapshot().state,'share');await new Promise(r=>setTimeout(r,25));assert.equal(d.querySelector('#sharePreview canvas').width,1080);
  d.getElementById('shareBack').click();assert.equal(w.meowDebug.snapshot().state,'ended');assert.ok(d.getElementById('shareOpen'));d.getElementById('again').click();assert.equal(w.meowDebug.snapshot().state,'playing');assert.equal(w.meowShare.available,false);d.getElementById('menu').click();
+ // The garden painting is repainted once on load so its mock-up clock is gone.
+ {const clean=w.withoutPaintedClock({width:1448,height:1086});assert.equal(clean.tagName,'CANVAS');assert.equal(clean.width,1448);assert.equal(clean.height,1086)}
  // Player cards: portrait block first, role tag on it, then name, hearts and power-ups.
  w.meowDebug.setMode('coop');w.meowDebug.start();w.meowDebug.advance(.2);await new Promise(r=>setTimeout(r,160));w.meowDebug.advance(.02);
  const cards=[...d.querySelectorAll('#hud .player')];assert.equal(cards.length,4);

@@ -46,6 +46,7 @@ function sprite(image,rect,threshold=165,maxSize=32){
 function catRect(c,d){const xx=[0,385,725,1045,1456].map(v=>Math.round(v*imgs.cats.width/1456)),yy=[0,305,550,801,1088].map(v=>Math.round(v*imgs.cats.height/1088));return [xx[c],yy[d],xx[c+1]-xx[c],yy[d+1]-yy[d]]}
 async function loadArt(){
  [imgs.cats,imgs.tiles,imgs.garden]=await Promise.all([load(ASSETS.cats),load(ASSETS.tiles),load(ASSETS.garden)]);
+ imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
  for(let c=0;c<4;c++){cats[c]=[];for(let d=0;d<4;d++)cats[c][d]=sprite(imgs.cats,catRect(c,d),190,26);}
  const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
@@ -138,6 +139,9 @@ function drawCat(p,x,y){
  ctx.drawImage(img,0,h-paw,mid,paw,sx,sy+h-paw-(motion&&phase===0?1:0),mid,paw);
  ctx.drawImage(img,mid,h-paw,w-mid,paw,sx+mid,sy+h-paw-(motion&&phase===1?1:0),w-mid,paw);
 }
+// The garden painting carries a mock-up clock on its roof. Cover it with the roof next to it; the real clock lives in the HUD.
+function withoutPaintedClock(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');if(!x)return img;x.imageSmoothingEnabled=false;x.drawImage(img,0,0);
+ x.drawImage(img,432,112,194,40,626,112,194,40);x.drawImage(img,636,162,174,10,636,152,174,10);return c}
 function drawFrame(){if(activeWorld!==DEFAULT_WORLD){drawAlternateWorld(ctx,activeWorld,board,imgs.worlds?.[activeWorld],art);return}ctx.fillStyle='#422a47';ctx.fillRect(0,0,W,H);const g=imgs.garden;
  ctx.drawImage(g,0,119,1448,106,0,0,W,OY);
  ctx.drawImage(g,0,998,1448,88,0,OY+ROWS*TILE,W,H-(OY+ROWS*TILE));
