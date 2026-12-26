@@ -11,7 +11,7 @@ and software-synthesized instruments. No external samples or melodies.
 | Mochi Workshop | mochi-workshop.mp3 | Sugar Sprint | 136 | 42.35 s |
 
 Koi & Sakura: the existing v0.5.3 track remains at assets/audio/arena.mp3
-("Moonlit Paws"). The four tracks are embedded by the v0.6.0 build and selected from the active arena. The existing music toggle remains independent of sound effects.
+("Moonlit Paws"). The four tracks are embedded by the build and selected from the active arena. The existing music toggle remains independent of sound effects.
 
 Regeneration: run `node tools/compose_worlds.mjs` from the repository.
 The script uses Node.js alone to synthesize WAV files and optionally FFmpeg

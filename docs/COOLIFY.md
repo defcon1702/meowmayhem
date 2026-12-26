@@ -1,10 +1,10 @@
-# Meow Mayhem v0.6.0 – Coolify Online-Alpha
+# Meow Mayhem – Deployment mit Coolify
 
 ## Deploy
 1. Repository: `github.com/defcon1702/meowmayhem` (öffentlich; in Coolify als Public Repository einbinden).
 2. In Coolify ein Application-Projekt aus diesem Repository erstellen und **Dockerfile** als Build Pack wählen. Base Directory `/`, Dockerfile `Dockerfile`, Port **3000**. Der Container baut das HTML und den Server automatisch, die Originalmusik ist im Repository enthalten.
 3. Die gewünschte Domain (z. B. `https://meow.mycatisfat.de`) zuweisen und TLS aktivieren. Wenn der Proxy den ursprünglichen Host nicht erhält, `PUBLIC_ORIGIN` exakt auf die öffentliche HTTPS-Origin setzen (ohne abschließenden Slash). WebSocket-Upgrades auf `/ws` müssen durch den Proxy weitergereicht werden. Keine zusätzliche öffentliche Portfreigabe neben dem Proxy.
-4. Healthcheck: `GET /healthz` muss HTTP 200 liefern. `GET /api/info` liefert den Protokollstand und die Anzahl Räume. Auf `/` ist das Spiel erreichbar. Erstelle einen Online-Raum, teile den sechsstelligen Code und teste mit einem zweiten Browser/Gerät.
+4. Healthcheck: `GET /healthz` muss HTTP 200 liefern. `GET /api/info` liefert Version, Protokollstand und die Anzahl Räume. Auf `/` ist das Spiel erreichbar. Erstelle einen Online-Raum, teile den sechsstelligen Code und teste mit einem zweiten Browser/Gerät.
 5. Aktuell ein Container/eine Instanz betreiben. Räume und laufende Matches liegen im RAM; Neustarts beenden sie. Kein Datenbankvolume erforderlich. Lokale Bestenlisten bleiben im jeweiligen Browser gespeichert.
 
 ## Tests lokal
@@ -23,7 +23,7 @@ npm start
 
 Prüfstatus: Regel-, Musik-, Raum-, Reconnect-, DOM- und echter WebSocket-Transporttest lokal erfolgreich (`npm run test:all`); Online-Match mit zwei Headless-Browsern unter der CSP geprüft. Das Docker-Image baut lokal und der Container meldet `healthy`. Der Betrieb hinter dem Coolify-Proxy (TLS, WebSocket-Upgrade, `X-Forwarded-For`) muss auf dem Zielhost geprüft werden.
 
-## v0.6.0 – Playtest-Checkliste
+## Playtest-Checkliste
 - Frontend und Server gemeinsam deployen (Protokoll 3). Kein weiterer Dienst oder DB für diesen MVP notwendig.
 - Zwei unterschiedliche Browser/Tabs öffnen, privaten Raum erstellen/joinen. Host wählt Arena/Zufall. Beide sehen dieselbe Welt und hören den zugehörigen Loop.
 - Zweiten Client während der Runde offline schalten oder neu laden; innerhalb 30 Sekunden derselbe Slot. Nach Ablauf wird der Platz aufgegeben. Der Hostplatz ist ebenfalls reserviert. Neustarts und Deployments beenden laufende Sitzungen.

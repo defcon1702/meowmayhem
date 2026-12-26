@@ -24,7 +24,7 @@ function renderRanking(){
 }
 const SHAKE_TIME=.25, SHAKE_PIXELS=2;
 let activeWorld=DEFAULT_WORLD;
-function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;backgroundDirty=true}const el=$('worldTitle');if(el&&el._world!==next){el._world=next;el.textContent=WORLDS[activeWorld].name.toUpperCase()+' · v0.6.0';}}
+function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;backgroundDirty=true}const el=$('worldTitle');if(el&&el._world!==next){el._world=next;el.textContent=WORLDS[activeWorld].name.toUpperCase()+' · v__VERSION__';}}
 function worldPicker(value){return '<div class="world-label">Arena · D-Pad ↑↓</div><div class="world-picker">'+[...WORLD_IDS,'random'].map(id=>'<button class="world-card '+(id===value?'active':'')+'" data-world="'+id+'" aria-pressed="'+(id===value)+'" aria-label="'+(id==='random'?'Zufall':WORLDS[id].name)+'"><canvas width="60" height="40" data-preview="'+id+'"></canvas><span>'+ (id==='random'?'Zufall':WORLDS[id].short)+'</span></button>').join('')+'</div>'}
 function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
 function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showMenu()}

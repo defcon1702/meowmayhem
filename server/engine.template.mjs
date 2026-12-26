@@ -1,6 +1,7 @@
 // Generated from src/rules.js by build.mjs. Never edit engine.generated.mjs manually.
 __WORLDS__
 export {WORLD_IDS,validWorld,resolveWorld,DEFAULT_WORLD};
+export const VERSION='__VERSION__';
 export function createEngine(humanCount,total=4,difficulty='normal',world=DEFAULT_WORLD){
 __RULES__
 world=resolveWorld(world);

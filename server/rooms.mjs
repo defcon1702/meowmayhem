@@ -1,5 +1,6 @@
 import {randomBytes} from 'node:crypto';
-import {createEngine,validWorld,resolveWorld,DEFAULT_WORLD} from './engine.generated.mjs';
+import {createEngine,validWorld,resolveWorld,DEFAULT_WORLD,VERSION} from './engine.generated.mjs';
+export {VERSION};
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NAMES=['Cleo','Leo','Suri','Kiana'];
 const MAX_ROOMS=64,MAX_CLIENTS=256,IDLE=20*60*1000;
 export const RECONNECT_MS=30000;
