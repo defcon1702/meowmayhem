@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.7.2 (Arena ohne aufgemalte Uhr)
+- **Koi & Sakura:** Die im Arenabild aufgemalte Uhr „02:30“ über dem Tor ist weg. Dort ist jetzt das Dach durchgezogen; die echte Uhr steht in der Kopfleiste. Gilt auch für die Arenavorschau im Menü und die Siegerkarte.
+
 ## v0.7.1 (Spielerkarten)
 - **Spielerkarten:** Das Katzenbild füllt die ganze Kartenhöhe. Daneben stehen Name, groß die Herzen und darunter die Power-ups als kleine Marken. Die Rolle (P1, CPU, DU) sitzt als Etikett auf dem Bild. Größen richten sich nach der Breite der Leiste; in der schmalsten Ansicht entfallen „RUNDE“, das CPU-Etikett und die Teamfarbe als Wort.
 
