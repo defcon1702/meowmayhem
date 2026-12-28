@@ -99,3 +99,33 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  ev('dog=null;bombs=[]');
  console.log('PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog.');
 }
+
+// Ghosts: a cat that is out walks the rim and throws fur balls; a hit stuns for a moment. Off by option.
+{const near=(a,b)=>Math.abs(a-b)<1e-9,pos=s=>JSON.parse(ev('JSON.stringify(ringPos('+s+'))'));
+ const open='options.mode="solo";options.cpu=3;options.difficulty="normal";options.ghosts=true;start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];furballs=[];dog=null;dogAt=999;for(const p of players){p.human=p.i===0;p.decision=99}';
+ assert.equal(ev('RING'),48);assert.deepEqual(pos(0),{x:-1,y:-1});assert.deepEqual(pos(14),{x:13,y:-1});assert.deepEqual(pos(24),{x:13,y:9});assert.deepEqual(pos(38),{x:-1,y:9});assert.deepEqual(pos(47),{x:-1,y:0});assert.deepEqual(pos(48),pos(0));
+ // Out of hearts: the ghost appears on the rim next to where the cat stood.
+ ev(open+'players[0].x=players[0].tx=3;players[0].y=players[0].ty=0;players[0].hp=1;hit(players[0])');assert.equal(ev('players[0].alive'),false);assert.equal(ev('players[0].ghost.s'),4);assert.deepEqual(pos(4),{x:3,y:-1});
+ // Along the rim: left and right on the top edge, nothing towards the arena, around the corner with the fitting key.
+ ev('ghostMove(players[0].ghost,DIRS[3],.2)');assert.ok(near(ev('players[0].ghost.s'),5));ev('ghostMove(players[0].ghost,DIRS[1],.4)');assert.ok(near(ev('players[0].ghost.s'),3));ev('ghostMove(players[0].ghost,DIRS[0],.2)');assert.ok(near(ev('players[0].ghost.s'),3));
+ ev('players[0].ghost.s=14;ghostMove(players[0].ghost,DIRS[0],.2)');assert.ok(near(ev('players[0].ghost.s'),15));ev('players[0].ghost.s=0;ghostMove(players[0].ghost,DIRS[0],.2)');assert.ok(near(ev('players[0].ghost.s'),47));
+ // No throw from a corner or while the paw is still tired.
+ ev('players[0].ghost.s=14;players[0].ghost.cool=0');assert.equal(ev('throwFur(players[0])'),false);ev('players[0].ghost.s=4;players[0].ghost.cool=1');assert.equal(ev('throwFur(players[0])'),false);
+ // A fur ball flies down its lane over obstacles, stuns the first cat within five tiles and is gone.
+ ev('players[0].ghost.cool=0;board[1][3]=1;players[1].x=players[1].tx=3;players[1].y=players[1].ty=2;players[2].x=players[2].tx=3;players[2].y=players[2].ty=4;players[3].x=players[3].tx=9;players[3].y=players[3].ty=8');assert.equal(ev('throwFur(players[0])'),true);assert.equal(ev('players[0].ghost.cool'),4);assert.equal(ev('JSON.stringify([furballs[0].x,furballs[0].y,furballs[0].dx,furballs[0].dy])'),'[3,-1,0,1]');
+ ev('for(let i=0;i<60;i++)updateGhosts(STEP,[])');assert.ok(ev('players[1].stun>0&&players[1].stunFree>players[1].stun'));assert.equal(ev('players[2].stun'),0);assert.equal(ev('furballs.length'),0);
+ // Stunned: no step and no yarn ball; afterwards three seconds of peace.
+ ev('players[1].human=true;players[1].stun=.7;players[1].stunFree=3.7;actions[1].bomb=true;for(let i=0;i<30;i++)update(STEP,[null,DIRS[3]])');assert.equal(ev('players[1].x'),3);assert.equal(ev('bombs.length'),0);ev('for(let i=0;i<20;i++)update(STEP,[null,DIRS[3]])');assert.ok(ev('players[1].x>3'));
+ ev('players[1].x=players[1].tx=3;players[0].ghost.cool=0;throwFur(players[0]);for(let i=0;i<60;i++)updateGhosts(STEP,[])');assert.equal(ev('players[1].stun'),0);assert.ok(ev('players[2].stun>0'),'the ball passes the immune cat and meets the next one');
+ // Out of reach beyond five tiles.
+ ev('for(const p of players){p.stun=p.stunFree=0}players[1].y=players[1].ty=6;players[2].y=players[2].ty=7;players[0].ghost.cool=0;throwFur(players[0]);for(let i=0;i<90;i++)updateGhosts(STEP,[])');assert.equal(ev('players[1].stun+players[2].stun'),0);assert.equal(ev('furballs.length'),0);
+ // Co-op: no stun for the partner. Ghosts do not count as living: the round ends as before.
+ ev('options.mode="coop";players[1].team=players[0].team;players[1].y=players[1].ty=2;players[0].ghost.cool=0;throwFur(players[0]);for(let i=0;i<60;i++)updateGhosts(STEP,[])');assert.equal(ev('players[1].stun'),0);ev('options.mode="solo"');
+ ev(open+'for(const p of players.slice(1)){p.hp=1;hit(p)}update(STEP,[])');assert.equal(ev('state'),'ended');
+ // CPU ghosts act on "hard" only: walk in line with a cat and throw.
+ ev(open+'players[1].hp=1;players[1].x=players[1].tx=6;players[1].y=players[1].ty=0;hit(players[1]);players[1].ghost.cool=0;players[0].x=players[0].tx=2;players[0].y=players[0].ty=1;players[2].x=players[2].tx=12;players[2].y=players[2].ty=8;players[3].x=players[3].tx=12;players[3].y=players[3].ty=8;for(let i=0;i<90;i++)updateGhosts(STEP,[])');assert.equal(ev('players[0].stun'),0);assert.equal(ev('players[1].ghost.s'),7);
+ ev('options.difficulty="hard";for(let i=0;i<90;i++)updateGhosts(STEP,[])');assert.ok(ev('players[0].stunFree>0'));ev('options.difficulty="normal"');
+ // Switched off: nobody becomes a ghost.
+ ev(open+'options.ghosts=false;players[0].hp=1;hit(players[0])');assert.equal(ev('players[0].ghost'),null);ev('options.ghosts=true;options.mode="coop";options.cpu=2');
+ console.log('PASS ghosts: rim walk, corners, fur ball lane and range, stun and immunity, co-op partner, CPU on hard only, switch.');
+}

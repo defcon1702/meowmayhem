@@ -21,7 +21,7 @@ function makeBoard(live=true){
   return ((x*7+y*13)%11)<5?2:0;
  }));
 }
-function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,cap:1,range:2,speed:1,laser:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
+function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
 function free(x,y,ignoreBomb=false){return inside(x,y)&&board[y][x]===0&&(ignoreBomb||!bombs.some(b=>b.x===x&&b.y===y))}
 function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y:p.y+(p.ty-p.y)*p.progress}}
 function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
@@ -102,7 +102,7 @@ function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);co
   for(const q of bombs)if(q.x===a.x&&q.y===a.y)q.t=Math.min(q.t,CHAIN_DELAY)
  }sound('burst');rumble(b)
 }
-function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;toast({k:'toast.out',name:p.name},1.2)}}
+function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;if(options.ghosts)makeGhost(p);toast({k:'toast.out',name:p.name},1.2)}}
 function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
 // Rolling yarn. b.x,b.y is always the cell the ball counts in (blocking, blast, chain); while it rolls, b.slide runs from 0 to 1 on the way into that cell.
 const ROLL_SPEED=6,DOG_SPEED=3.4;
@@ -132,9 +132,39 @@ function updateDog(dt){
   if(ahead&&dogCan(dog.x+dx,dog.y+dy,ahead))dogGo(ahead);else{const ways=DIRS.filter(d=>dogCan(dog.x+d.x,dog.y+d.y,d));if(ways.length)dogGo(ways[rand(ways.length)])}}
  for(let p of players.filter(p=>p.alive)){const c=cell(p),d=cell(dog);if(c.x===d.x&&c.y===d.y&&p.inv<=0){let a=DIRS.find(a=>free(c.x+a.x,c.y+a.y));if(a){p.x=p.tx=c.x+a.x;p.y=p.ty=c.y+a.y;p.progress=1;p.moving=false;prunePass(p)}p.inv=.8;puff(c.x,c.y,'#fff1c6',7);sound('bark')}}
 }
+// Ghosts (only with options.ghosts): a cat that is out walks the rim around the arena and throws fur balls into it.
+// A fur ball flies along its row or column over everything and stuns the first living cat it meets. Ghosts never win and never return.
+const RING=2*(COLS+2)+2*ROWS,GHOST_SPEED=5,FUR_SPEED=9,FUR_RANGE=5,FUR_COOLDOWN=4,STUN=.7,STUN_FREE=3;
+// Rim position s runs clockwise from the top left corner, one unit per tile.
+function ringPos(s){s=((s%RING)+RING)%RING;const a=COLS+1,b=a+ROWS+1,c=b+COLS+1;return s<=a?{x:s-1,y:-1}:s<=b?{x:COLS,y:s-a-1}:s<=c?{x:COLS-(s-b),y:ROWS}:{x:-1,y:ROWS-(s-c)}}
+function makeGhost(p){const c=cell(p);let best=0,far=Infinity;for(let s=0;s<RING;s++){const q=ringPos(s),d=Math.abs(q.x-c.x)+Math.abs(q.y-c.y);if(d<far){far=d;best=s}}p.ghost={s:best,cool:1.5}}
+function ghostMove(g,d,dt){const step=GHOST_SPEED*dt,here=ringPos(g.s),f=ringPos(g.s+step),b=ringPos(g.s-step),df=(f.x-here.x)*d.x+(f.y-here.y)*d.y,db=(b.x-here.x)*d.x+(b.y-here.y)*d.y;if(df>1e-9&&df>=db)g.s=(g.s+step)%RING;else if(db>1e-9)g.s=(g.s-step+RING)%RING}
+// Where a throw from rim position s starts and which way it flies; nothing from the four corners.
+function ghostAim(s){const q=ringPos(Math.round(s)),x=Math.round(q.x),y=Math.round(q.y),inX=x>=0&&x<COLS,inY=y>=0&&y<ROWS;if(inX===inY)return null;return inX?{x,y,dx:0,dy:y<0?1:-1}:{x,y,dx:x<0?1:-1,dy:0}}
+function throwFur(p){const g=p.ghost,a=ghostAim(g.s);if(g.cool>0||!a)return false;g.cool=FUR_COOLDOWN;furballs.push({...a,go:0,owner:p.i,team:p.team});sound('throw');return true}
+// CPU ghosts play on "hard" only: walk to the rim cell in line with a cat in reach and throw.
+function cpuGhost(p,dt){
+ const g=p.ghost,foes=players.filter(o=>o.alive&&o.team!==p.team).map(cell);let best=null;
+ for(let s=0;s<RING;s++){const a=ghostAim(s);if(!a||!foes.some(c=>{const k=a.dx?(c.y===a.y?(c.x-a.x)*a.dx:0):(c.x===a.x?(c.y-a.y)*a.dy:0);return k>=1&&k<=FUR_RANGE}))continue;const way=Math.min((s-g.s+RING)%RING,(g.s-s+RING)%RING);if(!best||way<best.way)best={s,way}}
+ if(!best)return;if(best.way<.3){throwFur(p);return}
+ g.s=(g.s+((best.s-g.s+RING)%RING<=RING/2?1:-1)*Math.min(best.way,GHOST_SPEED*dt)+RING)%RING;
+}
+function updateGhosts(dt,padDirs){
+ for(const p of players){const g=p.ghost;if(!g||p.alive)continue;g.cool=Math.max(0,g.cool-dt);
+  if(p.human){const d=padDirs[p.i]||keyboard(p.i);if(d)ghostMove(g,d,dt);if(actions[p.i].bomb)throwFur(p);actions[p.i].bomb=actions[p.i].laser=false}
+  else if(options.difficulty==='hard')cpuGhost(p,dt)}
+ for(const f of furballs){f.go+=FUR_SPEED*dt;const x=Math.round(f.x+f.dx*f.go),y=Math.round(f.y+f.dy*f.go);if(!inside(x,y))continue;
+  const p=players.find(p=>{if(!p.alive||p.stunFree>0||options.mode==='coop'&&p.team===f.team)return false;const c=cell(p);return c.x===x&&c.y===y});
+  if(p){p.stun=STUN;p.stunFree=STUN+STUN_FREE;f.go=Infinity;puff(x,y,'#e9d2b0',8);sound('stun')}}
+ furballs=furballs.filter(f=>f.go<FUR_RANGE+.5);
+}
 function update(dt,padDirs){
  sim+=dt;remaining=Math.max(0,remaining-dt);
- for(let p of players){if(!p.alive)continue;p.inv=Math.max(0,p.inv-dt);let d=p.human?(padDirs[p.i]||keyboard(p.i)):cpu(p,dt);if(p.human){if(actions[p.i].bomb)place(p);if(actions[p.i].laser)castLaser(p);actions[p.i].bomb=actions[p.i].laser=false}movement(p,d,dt);pickup(p)}
+ for(let p of players){if(!p.alive)continue;p.inv=Math.max(0,p.inv-dt);p.stun=Math.max(0,(p.stun||0)-dt);p.stunFree=Math.max(0,(p.stunFree||0)-dt);
+  // A stunned cat stands still and can do nothing; waves still hit it.
+  if(p.stun>0){if(p.human){actions[p.i].bomb=actions[p.i].laser=false;p.moving=false}continue}
+  let d=p.human?(padDirs[p.i]||keyboard(p.i)):cpu(p,dt);if(p.human){if(actions[p.i].bomb)place(p);if(actions[p.i].laser)castLaser(p);actions[p.i].bomb=actions[p.i].laser=false}movement(p,d,dt);pickup(p)}
+ updateGhosts(dt,padDirs);
  updateRolling(dt);
  for(let b of [...bombs]){if(!bombs.includes(b))continue;b.t-=dt;if(b.t<=0)explode(b)}
  for(let f of flames)f.t-=dt;flames=flames.filter(f=>f.t>0);

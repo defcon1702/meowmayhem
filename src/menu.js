@@ -19,10 +19,10 @@ function showMenu(){
 }
 function showSetup(){
  resetBoard();state='setup';if(options.world!=='random')setActiveWorld(options.world);
- show('<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'" aria-pressed="'+(options.mode===m)+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div><button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions"><button class="btn" id="back">'+t('btn.back')+'</button></div>');
+ show('<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'" aria-pressed="'+(options.mode===m)+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label><label>'+t('menu.ghosts')+'<select id="ghosts"><option value="on">'+t('set.on')+'</option><option value="off">'+t('set.off')+'</option></select></label></div><button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions"><button class="btn" id="back">'+t('btn.back')+'</button></div>');
  const panel=$('panel');bindWorldPicker(panel,chooseWorld);panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
  const c=$('cpu');for(let i=cpuMin();i<=cpuMax();i++)c.add(new Option(String(i),String(i)));c.value=String(options.cpu);c.onchange=()=>{options.cpu=+c.value;modeCounts[options.mode]=options.cpu};
- $('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('start').onclick=start;$('back').onclick=showMenu;
+ $('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('ghosts').value=options.ghosts?'on':'off';$('ghosts').onchange=e=>options.ghosts=e.target.value==='on';$('start').onclick=start;$('back').onclick=showMenu;
 }
 
 function openHelp(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;helpReturn=from;if(from==='match')matchMenu='help';else state='help';renderHelp()}
@@ -34,7 +34,7 @@ function renderHelp(){
  const body=helpTab==='controls'
   ?'<div class="help-grid"><span></span><strong>P1</strong><strong>P2</strong><strong>PAD</strong>'+row(t('help.move'),KEY_ACTIONS.slice(0,4),t('help.stick'))+row(t('set.key.bomb'),['bomb'],'A / B')+row(t('set.key.laser'),['laser'],'X / Y')+'<strong>'+t('pause.eyebrow')+'</strong><span class="help-keys"><span class="key">ESC</span></span><span class="help-keys"><span class="key">ESC</span></span>'+pad('START')+'</div><p class="help-text">'+t('help.pad')+'</p>'
   :helpTab==='extras'?'<div class="help-list">'+[['ball','cap'],['range','range'],['fish','fish'],['speed','speed'],['laser','laser']].map(([icon,id])=>'<div class="help-item"><img src="'+art[icon].toDataURL()+'" alt=""><div><strong>'+t('legend.'+icon)+'</strong><p class="help-text">'+t('help.extra.'+id)+'</p></div></div>').join('')+'</div>'
-  :'<div class="help-list">'+['goal','time','coop','dog'].map(id=>'<p class="help-text">'+t('help.rule.'+id)+'</p>').join('')+'</div>';
+  :'<div class="help-list">'+['goal','time','coop','dog','ghost'].map(id=>'<p class="help-text">'+t('help.rule.'+id)+'</p>').join('')+'</div>';
  show('<h1>'+t('help.title')+'</h1>'+tabRow(HELP_TABS,helpTab,'help.tab.')+'<div class="help-body">'+body+'</div><button class="play" id="helpBack">'+t('btn.back')+'</button>');
  $('panel').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{helpTab=b.dataset.tab;renderHelp()});$('helpBack').onclick=closeHelp;
 }
