@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.11.0 (32er-Raster)
+- **Neue Katzen:** Cleo, Leo, Suri und Kiana sind nach den Originalen sauber in 32 × 32 Pixel übertragen: geschlossene Kontur, wenige feste Farben, gerade Gesichter. Gilt für Arena, Spielerkarten und Siegerkarte.
+- **Bisherige Katzen als Reserve:** Unter Einstellungen, Anzeige, „Katzen“ lässt sich jederzeit umschalten, auch mitten in der Runde. Die Wahl gilt nur auf dem eigenen Gerät.
+- **Größeres Raster:** Ein Feld misst jetzt 32 statt 28 Pixel, die Arena 480 × 360 statt 428 × 330. Regeln, Tempo und Reichweiten sind unverändert.
+
 ## v0.10.1 (Kartenauswahl)
 - **Arenen erkennbar:** Die Karten unter „Spielen“ sind deutlich größer und zeigen statt der ganzen Arena einen Ausschnitt mit dem Thema: Koi-Teich, Sofa, Empfang, Festbude, Mochi-Küche. „Zufall“ zeigt einen Streifen aus jeder Arena. Die Größe richtet sich nach dem Fenster.
 

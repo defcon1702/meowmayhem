@@ -72,7 +72,8 @@
   x.fillStyle='#21162e99';x.fillRect(0,0,f.w,f.h);
   x.drawImage(images.logo,Math.round(f.logo.cx-images.logo.width*f.logo.scale/2),f.logo.y,images.logo.width*f.logo.scale,images.logo.height*f.logo.scale);
   // Cats stand side by side on one line.
-  const sprites=last.cats.map(i=>sprite(imgs.cats,catRect(i,0),190,96)),k=f.cat.scale,gap=8*k,total=sprites.reduce((a,s)=>a+s.width*k,0)+gap*(sprites.length-1),floor=Math.round(f.cat.cy+Math.max(...sprites.map(s=>s.height))*k/2);let cx=Math.round(f.cat.cx-total/2);
+  // The grid cats are enlarged by whole pixels to the size of the previous artwork (96 px).
+  const grid=settings.look==='grid',sprites=last.cats.map(i=>grid?cats[i][0]:sprite(imgs.cats,catRect(i,0),190,96)),k=f.cat.scale*(grid?3:1),gap=8*f.cat.scale,total=sprites.reduce((a,s)=>a+s.width*k,0)+gap*(sprites.length-1),floor=Math.round(f.cat.cy+Math.max(...sprites.map(s=>s.height))*k/2);let cx=Math.round(f.cat.cx-total/2);
   for(const s of sprites){x.drawImage(s,cx,floor-s.height*k,s.width*k,s.height*k);cx+=s.width*k+gap}
   const t=f.text;if(t.plate){x.fillStyle='#150e23cc';x.fillRect(...t.plate)}
   x.textAlign='center';x.textBaseline='top';let y=t.y;
