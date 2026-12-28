@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.23.0 (Großes Knäuel)
+- **Neues Sammelstück Großes Knäuel:** Das nächste gelegte Wollknäuel reicht die ganze Reihe und Spalte entlang, bis zur ersten Kiste oder Wand. Es gilt einmal je Sammelstück, höchstens zwei lassen sich aufsparen; in der Kopfleiste steht dafür ein „G“ mit der Anzahl.
+- Das große Knäuel ist sichtbar größer und sprüht Funken, damit alle rechtzeitig weglaufen können.
+- CPU-Katzen rechnen ihren Fluchtweg mit der vollen Reichweite.
+- Online braucht die neue Seite (Protokoll 10).
+
 ## v0.22.0 (Katzenminze)
 - **Neues Sammelstück Katzenminze, ein Fluch:** Acht Sekunden lang ist die Katze entweder langsam oder legt von selbst Wollknäuel, sobald sie kann. Welche Wirkung es wird, zeigt sich erst nach dem Aufsammeln.
 - **Springt über:** Stehen zwei Katzen auf demselben Feld, wandert der Fluch mit der Restzeit zur anderen, auch zum Koop-Partner, höchstens einmal je Sekunde.

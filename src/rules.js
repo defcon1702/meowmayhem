@@ -11,6 +11,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const BASE_SPEED=3.5, STEP=1/60;
 // Catnip curse: lasts CURSE_TIME seconds and either slows the cat or makes it lay yarn on its own.
 const CURSE_TIME=8,CURSE_SLOW=.6,CURSE_HOP=1;
+// Big yarn: the next ball a cat lays reaches down the whole lane, once per pickup.
+const MEGA_RANGE=COLS-1,MEGA_MAX=2;
+function reach(p){return p.mega>0?MEGA_RANGE:p.range}
 function pace(p){return BASE_SPEED*p.speed*(p.curse==='slow'?CURSE_SLOW:1)}
 // A yarn wave sets off the balls it reaches one after the other, so a chain can be seen and read.
 const CHAIN_DELAY=.1;
@@ -24,7 +27,7 @@ function makeBoard(live=true){
   return ((x*7+y*13)%11)<5?2:0;
  }));
 }
-function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,kick:false,curse:'',curseT:0,curseHop:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
+function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,kick:false,mega:0,curse:'',curseT:0,curseHop:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
 function free(x,y,ignoreBomb=false){return inside(x,y)&&board[y][x]===0&&(ignoreBomb||!bombs.some(b=>b.x===x&&b.y===y))}
 function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y:p.y+(p.ty-p.y)*p.progress}}
 function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
@@ -32,7 +35,7 @@ function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)
 // cats already in its tile, but not after they have left it.
 function pass(p,x,y){return inside(x,y)&&board[y][x]===0&&bombs.every(b=>b.x!==x||b.y!==y||(b.pass?.includes(p.i)&&!p.predictionLost?.includes(b.id)))}
 function prunePass(p){const c=cell(p);for(const b of bombs)if(b.pass?.includes(p.i)&&(c.x!==b.x||c.y!==b.y)){if(Array.isArray(p.predictionLost)){if(!p.predictionLost.includes(b.id))p.predictionLost.push(b.id)}else b.pass=b.pass.filter(i=>i!==p.i)}}
-function place(p){if(!p.alive)return false;const {x,y}=cell(p);if(!free(x,y)||bombs.filter(b=>b.owner===p.i).length>=p.cap)return false;bombs.push({id:nextBomb++,x,y,owner:p.i,team:p.team,t:2.55,range:p.range,pass:players.filter(o=>o.alive&&cell(o).x===x&&cell(o).y===y).map(o=>o.i)});sound('place',p.human?1:.5);return true}
+function place(p){if(!p.alive)return false;const {x,y}=cell(p);if(!free(x,y)||bombs.filter(b=>b.owner===p.i).length>=p.cap)return false;const mega=p.mega>0;bombs.push({id:nextBomb++,x,y,owner:p.i,team:p.team,t:2.55,range:reach(p),mega,pass:players.filter(o=>o.alive&&cell(o).x===x&&cell(o).y===y).map(o=>o.i)});if(mega)p.mega--;sound(mega?'mega':'place',p.human?1:.5);return true}
 function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.dir];let {x,y}=c;for(let k=0;k<4;k++){if(!free(x+d.x,y+d.y,true))break;x+=d.x;y+=d.y}if(x===c.x&&y===c.y)return;p.laser--;laser={x,y,from:c,team:p.team,t:3.6};sound('laser');toast({k:'toast.laser'});}
 function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=b.range;k++){const x=b.x+d.x*k,y=b.y+d.y*k;if(!inside(x,y)||board[y][x]===1)break;a.push({x,y});if(board[y][x]===2)break}return a}
 function dangerMap(extra=null){
@@ -60,7 +63,7 @@ function cpu(p,dt){p.decision-=dt;if(p.progress<1)return null;if(p.decision>0)re
  if(p.laser&&enemies.some(o=>dist(c,cell(o))<4)&&Math.random()<.2)castLaser(p);
  const available=bombs.filter(b=>b.owner===p.i).length<p.cap;
  if(available&&free(c.x,c.y)){
-  const hypothetical={x:c.x,y:c.y,t:2.55,range:p.range,owner:p.i,team:p.team},path=blastCells(hypothetical);
+  const hypothetical={x:c.x,y:c.y,t:2.55,range:reach(p),owner:p.i,team:p.team},path=blastCells(hypothetical);
   const hitsCrate=path.some(a=>board[a.y][a.x]===2),hitsEnemy=path.some(a=>enemies.some(o=>dist(a,cell(o))===0));
   if((hitsCrate||hitsEnemy)&&Math.random()<(difficulty==='easy'?.66:.9)){
    let future=dangerMap(hypothetical),escape=search(p,a=>!future.has(key(a.x,a.y)),future,hypothetical,8);
@@ -103,7 +106,7 @@ function movement(p,d,dt){
  if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y)&&!kick(p,d))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*pace(p));if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
 }
 // What a crate leaves behind, by weight. A crate drops something in 55 % of the cases.
-const DROPS={range:20,cap:20,speed:15,fish:12,laser:12,kick:6,catnip:9};
+const DROPS={range:20,cap:20,speed:15,fish:12,laser:12,kick:6,catnip:9,mega:6};
 function drop(x,y){if(Math.random()>=.55)return;const list=Object.entries(DROPS);let r=Math.random()*list.reduce((s,[,w])=>s+w,0);for(const [type,w] of list){r-=w;if(r<0){items.push({x,y,type,age:0});return}}}
 function stepParticles(dt){for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0)}
 function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b);
@@ -113,7 +116,7 @@ function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);co
  }sound('burst');rumble(b)
 }
 function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;if(options.ghosts)makeGhost(p);toast({k:'toast.out',name:p.name},1.2)}}
-function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);if(a.type==='kick')p.kick=true;if(a.type==='catnip'){p.curse=Math.random()<.5?'drop':'slow';p.curseT=CURSE_TIME;sound('curse')}sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
+function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);if(a.type==='kick')p.kick=true;if(a.type==='mega')p.mega=Math.min(MEGA_MAX,p.mega+1);if(a.type==='catnip'){p.curse=Math.random()<.5?'drop':'slow';p.curseT=CURSE_TIME;sound('curse')}sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
 // Rolling yarn. b.x,b.y is always the cell the ball counts in (blocking, blast, chain); while it rolls, b.slide runs from 0 to 1 on the way into that cell.
 const ROLL_SPEED=6,DOG_SPEED=3.4;
 function rollFree(x,y){return free(x,y)&&!items.some(i=>i.x===x&&i.y===y)&&!players.some(p=>{if(!p.alive)return false;const c=cell(p);return c.x===x&&c.y===y})&&!(dog&&dog.warning<=0&&(dog.x===x&&dog.y===y||dog.tx===x&&dog.ty===y))}

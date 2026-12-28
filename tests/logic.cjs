@@ -148,6 +148,22 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  console.log('PASS catnip: both curses, duration, renewal, jump with cooldown, survives a hit, CPU by difficulty.');
 }
 
+// Big yarn: one pickup, one ball that reaches down the whole lane; walls and the first crate still stop the wave.
+{const open="options.mode='coop';options.cpu=2;"+'start();board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>x%2===1&&y%2===1?1:0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.decision=1e9});';
+ ev(open+'for(let i=0;i<3;i++){items.push({x:0,y:0,type:"mega",age:1});pickup(players[0])}');assert.equal(ev('players[0].mega'),2,'at most two in stock');assert.equal(ev('reach(players[0])'),12);assert.equal(ev('reach(players[1])'),2);
+ ev('players[0].x=players[0].tx=4;players[0].cap=2;place(players[0])');assert.equal(ev('bombs[0].mega'),true);assert.equal(ev('bombs[0].range'),12);assert.equal(ev('players[0].mega'),1);
+ assert.equal(ev('blastCells(bombs[0]).length'),13+8,'whole row and column');
+ ev('board[0][7]=2;board[3][4]=2');assert.equal(ev('blastCells(bombs[0]).length'),1+4+3+3,'stopped by the first crate each way');
+ // The stock is used up one ball at a time; after that balls are normal again.
+ ev('bombs=[];players[0].mega=1;place(players[0]);players[0].x=players[0].tx=6;place(players[0])');assert.equal(ev('JSON.stringify(bombs.map(b=>[b.mega,b.range]))'),'[[true,12],[false,2]]');
+ // A refused ball does not use it up.
+ ev('bombs=[];players[0].mega=1;players[0].cap=0;place(players[0])');assert.equal(ev('players[0].mega'),1);
+ // The CPU plans its escape with the long reach: where a normal ball leaves a safe end of the lane, the big one does not, so it is not laid.
+ const lane=m=>ev(open+'for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)board[y][x]=y===0&&x<7?0:1;board[0][6]=2;players[1].x=players[1].tx=12;players[1].y=players[1].ty=8;{const p=players[0];p.x=p.tx=4;p.mega='+m+';p.decision=0;const r=Math.random;Math.random=()=>0;cpu(p,1);Math.random=r}bombs.length');
+ assert.equal(lane(0),1,'normal ball: the far end is safe');assert.equal(lane(1),0,'big ball: nowhere to go');
+ console.log('PASS big yarn: stock of two, full lane, crates and walls stop it, used once, kept when refused, CPU escape planning.');
+}
+
 // Ghosts: a cat that is out walks the rim and throws fur balls; a hit stuns for a moment. Off by option.
 {const near=(a,b)=>Math.abs(a-b)<1e-9,pos=s=>JSON.parse(ev('JSON.stringify(ringPos('+s+'))'));
  const open='options.mode="solo";options.cpu=3;options.difficulty="normal";options.ghosts=true;start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];furballs=[];dog=null;dogAt=999;for(const p of players){p.human=p.i===0;p.decision=99}';
