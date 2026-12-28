@@ -19,6 +19,12 @@ Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
 - Kein sichtbarer Text fest im Code. Texte stehen deutsch und englisch in `src/i18n.js` und werden mit `t('schlüssel')` geholt. `src/rules.js` und der Server schicken nie Sätze, nur Meldungen wie `{k:'win.cat',name:'Cleo'}` oder Fehlercodes. `tests/i18n.cjs` prüft, dass beide Sprachen vollständig sind.
 - Titel, Beschreibung und Vorschauangaben je Sprache stehen in `PAGES` in `build.mjs`; der Build erzeugt `dist/index.html` und `dist/en/index.html`.
 
+## Grafik und Klang aus Code
+- Grafik, Schrift und Klang entstehen immer zuerst aus den Generatoren im Repository, nicht aus einzeln gezeichneten oder extern erzeugten Dateien. Vor der Arbeit an einem Asset prüfen, ob es dafür schon einen Generator gibt, und ihn verwenden.
+- Vorhanden: `src/world-art.js` (Böden, Hindernisse und Einrichtung der Arenen), `tools/compose_arena.mjs` und `tools/compose_worlds.mjs` (Musik), `sound()` in `src/game.js` (Effekte), `tools/make_font.py` (Pixelschrift). Geplant: ein Charaktergenerator für die Katzen und der Ausbau der Synth-Skripte.
+- Fehlt einem Generator etwas, wird er erweitert. Ihn ersetzen oder mit fertigen Bildern umgehen nur nach ausdrücklicher Freigabe durch Sebastian; der Pull Request begründet es.
+- Gemalte Vorlagen in `assets/concepts/` bleiben in Gebrauch, bis ein Generator sie ablöst.
+
 ## Dokumentation
 - Nutzerseitige Änderungen in `CHANGELOG.md`, neueste Version oben.
 - Spezifikationen und Betriebsdoku liegen in `docs/`.
