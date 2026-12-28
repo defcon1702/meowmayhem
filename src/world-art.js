@@ -85,6 +85,12 @@ function roomFrame(c,id,p){
   for(let x=34;x<W-30;x+=26){block(c,x,floor+3,24,24,'#699ba6','#bce0d4','#486e7c','#edf7e2',8)}
  }
 }
+// Cat flap set into the floor: frame, swinging door with a paw print, two hinges. Sits inside the tile with air around it.
+function flapArt(c,px,py,p){
+ const r=(a,b,w,h,col)=>pixelRect(c,px+a,py+b,w,h,col);
+ r(6,7,20,19,'#2a151240');r(5,5,22,20,p.shadow);r(6,6,20,18,p.trim);r(8,8,16,15,p.shadow);r(9,9,14,13,'#3b2a3f');r(9,9,14,2,'#5a4560');
+ r(10,11,12,11,p.light);r(10,20,12,2,p.line);r(11,8,3,2,p.trim);r(18,8,3,2,p.trim);paw(c,px+11,py+12,p.shadow);
+}
 function drawAlternateWorld(c,id,grid,img,art){
  const p=ARENA_PALETTES[id];if(!p)return;c.imageSmoothingEnabled=false;
  const r=(x,y,w,h,col)=>pixelRect(c,x,y,w,h,col);
@@ -108,6 +114,7 @@ function drawAlternateWorld(c,id,grid,img,art){
   }
   r(px,py+TILE-1,TILE,1,p.line);r(px+TILE-1,py,1,TILE,p.line);
  }
+ for(const f of worldFlaps(id))flapArt(c,OX+f.x*TILE,OY+f.y*TILE,p);
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(grid[y][x])obstacle(c,id,grid[y][x],OX+x*TILE+2,OY+y*TILE+3,x+y*3);
 }
 // Arena cards show a cut-out with the theme, not the whole arena. Values are the top left corner of a 3:2 window:

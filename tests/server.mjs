@@ -55,3 +55,13 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  svc.receive(q,{type:'config',ghosts:false});assert.equal(of(p,'room').ghosts,true,'only the host decides');svc.receive(p,{type:'config',ghosts:'no'});assert.equal(of(p,'room').ghosts,true);svc.receive(p,{type:'config',ghosts:false});assert.equal(of(q,'room').ghosts,false);
  svc.receive(p,{type:'config',total:2});svc.receive(p,{type:'start'});const s=of(q,'snapshot').data;assert.deepEqual(s.furballs,[]);assert.equal(s.players[0].ghost,null);assert.equal(s.players[0].stun,0);
  console.log('PASS ghosts online: host setting, default on, snapshot fields.');}
+// New pickups and cat flaps on the server: player fields in the snapshot, flaps free of crates, a cat sent onto a flap arrives on the far tile.
+{const fields=createEngine(1,2).snapshot().players[0];for(const k of ['kick','mega','curse','curseT','flap'])assert.ok(k in fields,k);
+ for(let n=0;n<20;n++){const b=createEngine(1,2,'normal','living-room').snapshot().board;assert.equal(b[4][2]+b[4][10],0)}
+ let through=false;for(let n=0;n<200&&!through;n++){const e=createEngine(1,2,'normal','mochi-workshop'),s=e.snapshot();
+  // Mochi workshop: flaps at [4,2] and [8,6]. The human starts at [0,0]; take a round in which the way along the top row and down to the flap is free of crates.
+  if(s.board[0][2]||s.board[0][3]||s.board[0][4]||s.board[1][4])continue;
+  const go=(dir,steps)=>{for(let i=0;i<steps;i++){e.input(0,{dir});e.step()}};go(3,75);go(0,45);const p=e.snapshot().players[0];
+  through=p.alive&&Math.round(p.x)===8&&p.y>=6}
+ assert.ok(through,'a cat walked through the flap on the server');
+ console.log('PASS extras online: snapshot fields, flaps without crates, a trip through the flap.');}

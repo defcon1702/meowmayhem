@@ -23,8 +23,8 @@ function renderRanking(){
  $('panel').querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>{rankMode=b.dataset.rank;renderRanking()});$('rank-back').onclick=closeRanking;
 }
 const SHAKE_TIME=.25, SHAKE_PIXELS=2;
-let activeWorld=DEFAULT_WORLD;
-function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;backgroundDirty=true}}
+let activeWorld=DEFAULT_WORLD,flaps=worldFlaps(activeWorld);
+function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;flaps=worldFlaps(next);backgroundDirty=true}}
 function worldPicker(value){return '<div class="world-label">'+t('menu.arena')+'</div><div class="world-picker">'+[...WORLD_IDS,'random'].map(id=>'<button class="world-card '+(id===value?'active':'')+'" data-world="'+id+'" aria-pressed="'+(id===value)+'" aria-label="'+worldName(id)+'"><canvas width="'+PREVIEW_W+'" height="'+PREVIEW_H+'" data-preview="'+id+'"></canvas><span>'+(id==='random'?t('world.random'):worldShort(id))+'</span></button>').join('')+'</div>'}
 function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
 function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showSetup()}
@@ -122,6 +122,7 @@ function sound(kind,level=1){
   else if(kind==='laser'){tone(1250,330,.18,'square',.09);tone(560,200,.15,'triangle',.10)}
   else if(kind==='throw'){tone(520,900,.09,'triangle',.14)}
   else if(kind==='stun'){tone(880,440,.12,'square',.08);tone(660,330,.16,'triangle',.16,.05)}
+  else if(kind==='flap'){tone(300,520,.05,'square',.08);tone(520,300,.07,'triangle',.16,.05)}
   else if(kind==='mega'){tone(220,110,.14,'triangle',.26);tone(880,1320,.12,'square',.07,.03)}
   else if(kind==='curse'){tone(620,310,.16,'square',.08);tone(466,233,.2,'triangle',.16,.07)}
   else if(kind==='kick'){tone(260,150,.06,'triangle',.22);tone(640,420,.05,'square',.07,.015)}
