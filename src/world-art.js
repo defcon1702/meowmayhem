@@ -104,11 +104,21 @@ function drawAlternateWorld(c,id,grid,img,art){
  }
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(grid[y][x])obstacle(c,id,grid[y][x],OX+x*TILE,OY+y*TILE-1,x+y*3);
 }
-function drawWorldPreview(canvas,id){
- const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
- if(id==='random'){pixelRect(c,0,0,60,40,'#56364f');for(let i=0;i<5;i++)pixelRect(c,i*12,33,12,7,WORLDS[WORLD_IDS[i]].color);c.fillStyle='#ffdc91';c.font='bold 27px monospace';c.textAlign='center';c.fillText('?',30,28);return}
- const scene=id===DEFAULT_WORLD?imgs.garden:imgs.worlds?.[id];if(scene){c.drawImage(scene,0,119,scene.width,scene.height-119,0,0,60,40);return}
+// Arena cards show a cut-out with the theme, not the whole arena. Values are the top left corner of a 3:2 window:
+// in painting pixels (432 x 288) for the painted arenas, in game pixels (144 x 96) for the ones drawn above.
+const PREVIEW_W=432,PREVIEW_H=288,PREVIEW_CROP={'koi-sakura':[0,385],'living-room':[143,0],'vet-clinic':[142,0],'midnight-matsuri':[0,330],'mochi-workshop':[196,120]};
+function worldPreviewArt(id){
+ const scene=id===DEFAULT_WORLD?imgs.garden:imgs.worlds?.[id],[x,y]=PREVIEW_CROP[id];if(scene)return [scene,x,y,PREVIEW_W,PREVIEW_H];
  const temp=document.createElement('canvas');temp.width=W;temp.height=H;
  const grid=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>x%2&&y%2?1:(x+y*3)%5===0?2:0));
- drawAlternateWorld(temp.getContext('2d'),id,grid,null,art);c.drawImage(temp,0,0,W,H,0,0,60,40);
+ drawAlternateWorld(temp.getContext('2d'),id,grid,null,art);return [temp,x,y,PREVIEW_W/3,PREVIEW_H/3];
+}
+function drawWorldPreview(canvas,id){
+ const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+ if(id!=='random'){c.drawImage(...worldPreviewArt(id),0,0,PREVIEW_W,PREVIEW_H);return}
+ // Random: a strip of every arena behind the question mark.
+ const strip=Math.ceil(PREVIEW_W/WORLD_IDS.length);
+ WORLD_IDS.forEach((w,i)=>{const [img,x,y,sw,sh]=worldPreviewArt(w),part=strip/PREVIEW_W*sw;c.drawImage(img,x+(sw-part)*(w==='living-room'||w==='vet-clinic'?.5:.12),y,part,sh,i*strip,0,strip,PREVIEW_H)});
+ pixelRect(c,0,0,PREVIEW_W,PREVIEW_H,'#2a163a8c');c.font='192px MeowPixel, monospace';c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='#3a1d3c';c.fillText('?',PREVIEW_W/2+12,PREVIEW_H/2+12);c.fillStyle='#ffdc91';c.fillText('?',PREVIEW_W/2,PREVIEW_H/2);
 }
