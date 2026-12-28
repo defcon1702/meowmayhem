@@ -1,11 +1,11 @@
 const vm=require('node:vm');const fs=require('node:fs');const assert=require('node:assert/strict');
-const elems=new Map(), stub=()=>({hidden:false,innerHTML:'',textContent:'',getContext:()=>({imageSmoothingEnabled:false}),querySelectorAll:()=>[],add(){},value:'',onclick:null});
+const elems=new Map(), stub=()=>({hidden:false,innerHTML:'',textContent:'',getContext:()=>({imageSmoothingEnabled:false}),querySelectorAll:()=>[],add(){},value:'',onclick:null,setAttribute(){},style:{}});
 let pads=[];const stored=new Map();const localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)};
 const context=vm.createContext({console,performance:{now:()=>1000},document:{getElementById(id){if(!elems.has(id))elems.set(id,stub());return elems.get(id)},activeElement:{}},navigator:{getGamepads:()=>pads},window:{addEventListener(){},localStorage}, Option:function(){},Math});
-const code=fs.readFileSync(require('node:path').join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/worlds.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/rules.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
+const code=fs.readFileSync(require('node:path').join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/settings.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/worlds.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/rules.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/settings-panel.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
 vm.runInContext(code,context);
 const ev=s=>vm.runInContext(s,context);
-ev("ready=true; soundOn=false; renderHUD=()=>{}; options.mode='coop'; options.cpu=2; start()");
+ev("ready=true; settings.sound.on=false; renderHUD=()=>{}; options.mode='coop'; options.cpu=2; start()");
 assert.equal(ev('players.length'),4);
 assert.deepEqual(JSON.parse(ev('JSON.stringify(players.map(p=>p.name))')),['Cleo','Leo','Suri','Kiana']);
 assert.equal(ev('players[0].team'),ev('players[1].team'));assert.notEqual(ev('players[0].team'),ev('players[2].team'));
@@ -29,8 +29,8 @@ assert.ok(Math.abs(ev('players[0].x')-2.1)<1e-8);assert.ok(ev('players[0].moving
 ev('movement(players[0],DIRS[1],.01)');assert.ok(Math.abs(ev('players[0].x')-2.065)<1e-8);assert.equal(ev('players[0].dir'),1);
 assert.equal(ev('cpuMax()'),3);ev('options.mode="coop";options.cpu=2;start()');assert.equal(ev('cpuMax()'),2);assert.equal(ev('players.length'),4);
 let effects=[];pads=[0,1].map(index=>({index,connected:true,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false})),vibrationActuator:{playEffect:(kind,opts)=>{effects.push({index,kind,opts});return Promise.resolve()}}}));
-ev('rumbleOn=true;rumble({x:0,y:0,range:2})');assert.ok(ev('shake>0'));assert.equal(effects.length,2);assert.ok(effects[0].opts.strongMagnitude>effects[1].opts.strongMagnitude);
-ev('rumbleOn=false;shake=0;rumble({x:0,y:0,range:2})');assert.equal(ev('shake'),0);assert.equal(effects.length,2);
+ev('settings.rumble=settings.shake=true;rumble({x:0,y:0,range:2})');assert.ok(ev('shake>0'));assert.equal(effects.length,2);assert.ok(effects[0].opts.strongMagnitude>effects[1].opts.strongMagnitude);
+ev('settings.rumble=settings.shake=false;shake=0;rumble({x:0,y:0,range:2})');assert.equal(ev('shake'),0);assert.equal(effects.length,2);
 ev('backgroundDirty=false;makeBoard(false)');assert.equal(ev('backgroundDirty'),true);
 console.log('PASS v0.2: continuous movement, immediate reversal, max four, proximity haptics, screen shake, toggle and render-cache invalidation.');
 console.log('PASS: movement, capacity, blast chains, destruction, friendly fire, laser, pause, CPU movement/destruction, solo/coop/versus, simulated two gamepads, round result.');
@@ -60,7 +60,7 @@ ev('players[0].x=players[0].tx=0;players[0].y=players[0].ty=0;board[0][2]=2;move
 ev('board[0][2]=0;players[0].x=players[0].tx=0;players[0].y=players[0].ty=0;place(players[0]);movement(players[0],DIRS[3],.3)');assert.equal(ev('bombs[0].pass.includes(0)'),false);assert.ok(ev('players[0].x>=1'));ev('movement(players[0],DIRS[1],.3)');assert.ok(Math.abs(ev('players[0].x')-1)<1e-8);
 const fixedRun=(fps)=>ev('start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));for(let i=0;i<'+fps+';i++)runFixedSteps(1/'+fps+', [DIRS[3],null]);position(players[0]).x');
 assert.ok(Math.abs(fixedRun(30)-fixedRun(120))<1e-8);assert.ok(Math.abs(fixedRun(60)-3.5)<1e-8);
-ev('rumbleOn=true;rumble({x:0,y:0,range:2})');for(let i=0;i<10;i++){let o=JSON.parse(ev('JSON.stringify(shakeOffset(.01))'));assert.ok(Number.isInteger(o.x)&&Number.isInteger(o.y)&&Math.abs(o.x)<=2&&Math.abs(o.y)<=2)}ev('shakeOffset(.2)');assert.equal(ev('shake'),0);
+ev('settings.rumble=settings.shake=true;rumble({x:0,y:0,range:2})');for(let i=0;i<10;i++){let o=JSON.parse(ev('JSON.stringify(shakeOffset(.01))'));assert.ok(Number.isInteger(o.x)&&Number.isInteger(o.y)&&Math.abs(o.x)<=2&&Math.abs(o.y)<=2)}ev('shakeOffset(.2)');assert.equal(ev('shake'),0);
 console.log('PASS v0.4: immediate stop/reversal, corner glide nearest/alternate lane, solid walls, bomb re-entry blocked, equal 30/60/120 Hz movement, integer shake decay.');
 
 // World selection and prediction share gameplay collision and must not mutate authoritative bombs.

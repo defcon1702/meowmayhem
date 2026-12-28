@@ -4,6 +4,7 @@
 - [ ] `npm ci`, `npm test`, `npm run test:transport` erfolgreich.
 - [ ] Docker/Coolify-Healthcheck liefert 200; HTTPS und WebSocket funktionieren.
 - [ ] Alle fünf Arenen aus dem Hauptmenü wählen, starten, Revanche, Zufall.
+- [ ] Einstellungen aus Menü und Pause: Lautstärke Musik/Effekte, Tasten neu belegen, Gamepad fest zuordnen, ausschalten und mitten in der Runde trennen. Auf dem iPhone: Schalter statt Regler bei der Musik.
 - [ ] Sound, Musik und Rumble separat schalten; Weltmusik passt zur Arena.
 - [ ] Solo (1–3 CPUs), lokaler Koop und lokaler Versus mit Tastatur/Controllern.
 - [ ] Zwei Browser in einem privaten Raum: Host wählt Arena, beide sehen dieselbe Welt.

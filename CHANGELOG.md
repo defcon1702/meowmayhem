@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.9.0 (Einstellungen)
+- **Einstellungen:** Neuer Bildschirm mit Audio, Steuerung und Anzeige, erreichbar aus dem Menü und aus der Pause. „Zurück“ führt dorthin, wo man herkam. Alles bleibt im Browser gespeichert.
+- **Lautstärke:** Musik und Effekte haben eigene Regler. Auf dem Einstellungsbildschirm spielt die Musik weiter, damit man sie hört. Auf Geräten, die die Lautstärke von Webseiten nicht regeln lassen, steht bei der Musik ein Schalter.
+- **Tastaturbelegung:** Alle sechs Tasten je Spieler sind frei belegbar. Ist eine Taste schon vergeben, tauschen die beiden Aktionen. Escape bleibt immer Pause; Strg, Alt, Cmd, Tab und die F-Tasten gehören dem Browser.
+- **Gamepads:** Lassen sich ausschalten oder je Spieler fest zuordnen. Trennt sich ein benutztes Gamepad, pausiert die lokale Runde.
+- **Behoben:** Fiel das Gamepad von Spieler 1 aus, steuerte das zweite Gamepad plötzlich Spieler 1.
+- **Vibration und Bildwackeln** haben getrennte Schalter.
+
 ## v0.8.0 (Deutsch und Englisch)
 - **Zwei Sprachen:** Das Spiel gibt es auf Deutsch und Englisch. Die Sprache folgt dem Browser und lässt sich im Menü umschalten; die Wahl bleibt gespeichert. Übersetzt sind Menü, Kopfleiste, Meldungen, Online-Räume, Rangliste und Siegerkarte.
 - **Englische Seite:** Unter `/en/` steht dieselbe Seite mit englischem Titel, englischer Beschreibung und eigenem Vorschaubild für geteilte Links. Beide Seiten verweisen per `hreflang` aufeinander.

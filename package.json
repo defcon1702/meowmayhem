@@ -1,13 +1,13 @@
 {
   "name": "meow-mayhem",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "start": "node server/server.mjs",
-    "test": "node build.mjs && node tests/i18n.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
+    "test": "node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
     "test:all": "npm test && npm run test:ui && node tests/transport.mjs",
     "test:transport": "node tests/transport.mjs",
     "compose": "node tools/compose_arena.mjs",

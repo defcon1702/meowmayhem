@@ -183,12 +183,19 @@ Umami ist serverseitig angebunden (`countView` in `server/server.mjs`), nicht al
 - **Bewusst nicht übersetzt:** Katzennamen, „Ready, set, meow!“, Impressum und Datenschutz (die Links führen auf deutsche Seiten), die Dokumentation im Repository.
 - **Nicht geprüft:** Die englischen Texte hat kein Muttersprachler gelesen.
 
-## 11. Hinweise zum lokalen Git-Setup
+## 11. Einstellungen (0.9.0)
+
+- **Aufbau:** `src/settings.js` hält Daten, Speicherung (`meow-mayhem.settings.v1`) und Tastenlogik ohne Darstellung, `src/settings-panel.js` den Bildschirm. Wer auf Änderungen reagieren muss (Musik, Effekte, Kopfleiste), meldet sich mit `onSettings()` an.
+- **Lautstärke:** Stufe 7 von 10 entspricht der bisherigen Mischung, die Kurve ist quadratisch.
+- **Gamepads:** Jeder Spieler behält seinen Platz, bis das Menü geöffnet wird. Ein getrenntes Gamepad gibt seinen Platz nur an ein bisher freies weiter. Fehlt ein fest gewähltes Gamepad, gilt solange die Tastatur.
+- **Nicht geprüft:** echte Gamepads, iPhone (Lautstärke), Firefox und Safari.
+
+## 12. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 12. Befehle
+## 13. Befehle
 
 ```sh
 npm ci

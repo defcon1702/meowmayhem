@@ -29,9 +29,10 @@ function worldPicker(value){return '<div class="world-label">'+t('menu.arena')+'
 function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
 function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showMenu()}
 let accumulator=0, shakeFrame=null;
-let state='menu', players=[], board=[], bombs=[], flames=[], items=[], particles=[], laser=null, dog=null, dogAt=45, remaining=150, sim=0, toastUntil=0, winner='', nextBomb=1, soundOn=true, last=performance.now();
-let previousPads=[], audioCtx=null, hudAt=0, hudMarkup='', ready=false, backgroundDirty=true, frameCache=null, shake=0, shakeStrength=0, rumbleOn=true, lastBurst=-Infinity;
+let state='menu', players=[], board=[], bombs=[], flames=[], items=[], particles=[], laser=null, dog=null, dogAt=45, remaining=150, sim=0, toastUntil=0, winner='', nextBomb=1, last=performance.now();
+let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null, hudAt=0, hudMarkup='', ready=false, backgroundDirty=true, frameCache=null, shake=0, shakeStrength=0, lastBurst=-Infinity;
 let masterGain=null;
+const SOUND_GAIN=.24;
 const keys=new Set(), keyOrder=[], actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
 const imgs={}, cats=[], art={};
 const load=(url)=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
@@ -64,19 +65,19 @@ function cpuMin(){return options.mode==='versus'?0:1}
 function cpuMax(){return 4-humans()}
 function setMode(mode){modeCounts[options.mode]=options.cpu;options.mode=mode;options.cpu=clamp(modeCounts[mode],cpuMin(),cpuMax());showMenu()}
 function showMenu(){
- accumulator=0;shake=0;shakeStrength=0;state='menu';$('overlay').hidden=false;$('pause').textContent=t('btn.pause');
+ accumulator=0;shake=0;shakeStrength=0;padSlots.fill(null);capturing=null;state='menu';$('overlay').hidden=false;$('pause').textContent=t('btn.pause');
  const panel=$('panel');panel.classList?.add('menu-panel');if(options.world!=='random')setActiveWorld(options.world);
- panel.innerHTML='<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div><button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions menu-actions"><button class="btn" id="leaderboard">'+t('rank.title')+'</button><button class="btn" id="onlinePlay">'+t('mode.online')+'</button><button class="btn" id="lang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div><p class="hint">'+t('menu.hint')+'</p>';
- bindWorldPicker(panel,chooseWorld);panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));const c=$('cpu');for(let i=cpuMin();i<=cpuMax();i++)c.add(new Option(String(i),String(i)));c.value=String(options.cpu);c.onchange=()=>{options.cpu=+c.value;modeCounts[options.mode]=options.cpu};$('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('start').onclick=start;$('leaderboard').onclick=openRanking;$('onlinePlay').onclick=()=>window.meowOnline?.open();$('lang').onclick=()=>setLang(LANG==='de'?'en':'de');
+ panel.innerHTML='<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div><button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions menu-actions"><button class="btn" id="leaderboard">'+t('rank.title')+'</button><button class="btn" id="onlinePlay">'+t('mode.online')+'</button><button class="btn" id="settings">'+t('set.title')+'</button><button class="btn" id="lang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div><p class="hint">'+t('menu.hint')+'</p>';
+ bindWorldPicker(panel,chooseWorld);panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));const c=$('cpu');for(let i=cpuMin();i<=cpuMax();i++)c.add(new Option(String(i),String(i)));c.value=String(options.cpu);c.onchange=()=>{options.cpu=+c.value;modeCounts[options.mode]=options.cpu};$('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('start').onclick=start;$('leaderboard').onclick=openRanking;$('settings').onclick=openSettings;$('onlinePlay').onclick=()=>window.meowOnline?.open();$('lang').onclick=()=>setLang(LANG==='de'?'en':'de');
  players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));bombs=[];flames=[];items=[];particles=[];dog=null;laser=null;remaining=150;makeBoard(false);renderHUD(true);
 }
 // Original procedural effects from v0.1, remixed with short layered retro waveforms.
 function sound(kind,level=1){
- if(!soundOn)return;
+ if(!settings.sound.on)return;
  try{
   audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
   if(audioCtx.state==='suspended')audioCtx.resume();
-  if(!masterGain){masterGain=audioCtx.createGain();masterGain.gain.value=.24;const limiter=audioCtx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=5;masterGain.connect(limiter);limiter.connect(audioCtx.destination)}
+  if(!masterGain){masterGain=audioCtx.createGain();masterGain.gain.value=SOUND_GAIN*volume('sound');const limiter=audioCtx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=5;masterGain.connect(limiter);limiter.connect(audioCtx.destination)}
   const t=audioCtx.currentTime;
   const tone=(freq,end,dur,type='square',amp=.13,delay=0)=>{
    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),at=t+delay;o.type=type;o.frequency.setValueAtTime(freq,at);o.frequency.exponentialRampToValueAtTime(Math.max(30,end),at+dur);g.gain.setValueAtTime(.001,at);g.gain.linearRampToValueAtTime(amp*level,at+.008);g.gain.exponentialRampToValueAtTime(.001,at+dur);o.connect(g);g.connect(masterGain);o.start(at);o.stop(at+dur+.01);
@@ -98,41 +99,79 @@ function sound(kind,level=1){
  }catch(e){}
 }
 function rumble(b){
- if(!rumbleOn)return;shake=SHAKE_TIME;shakeStrength=SHAKE_PIXELS;
- const pp=pads();
- for(let i=0;i<Math.min(window.meowOnline?.active?1:humans(),pp.length);i++){const p=players[window.meowOnline?.active?window.meowOnline.slot:i];if(!p?.alive)continue;const proximity=1-clamp(dist(cell(p),b)/9,0,1),strength=.18+.65*proximity,duration=110+Math.round(100*proximity);
-  try{const a=pp[i].vibrationActuator;if(a?.playEffect)Promise.resolve(a.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:strength,weakMagnitude:Math.min(1,strength*.8+.15)})).catch(()=>{});else if(pp[i].hapticActuators?.[0]?.pulse)Promise.resolve(pp[i].hapticActuators[0].pulse(strength,duration)).catch(()=>{});}catch(e){}
- }
+ if(settings.shake){shake=SHAKE_TIME;shakeStrength=SHAKE_PIXELS}
+ if(!settings.rumble)return;
+ playerPads(pads()).forEach((pad,i)=>{const p=players[window.meowOnline?.active?window.meowOnline.slot:i];if(!pad||!p?.alive)return;const proximity=1-clamp(dist(cell(p),b)/9,0,1),strength=.18+.65*proximity,duration=110+Math.round(100*proximity);
+  try{const a=pad.vibrationActuator;if(a?.playEffect)Promise.resolve(a.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:strength,weakMagnitude:Math.min(1,strength*.8+.15)})).catch(()=>{});else if(pad.hapticActuators?.[0]?.pulse)Promise.resolve(pad.hapticActuators[0].pulse(strength,duration)).catch(()=>{});}catch(e){}
+ });
 }
-function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));accumulator=0;players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();bombs=[];flames=[];items=[];particles=[];laser=null;dog=null;dogAt=45;sim=0;remaining=150;nextBomb=1;shake=0;shakeStrength=0;state='playing';$('overlay').hidden=true;$('pause').textContent=t('btn.pause');actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
+function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));accumulator=0;players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();bombs=[];flames=[];items=[];particles=[];laser=null;dog=null;dogAt=45;sim=0;remaining=150;nextBomb=1;shake=0;shakeStrength=0;padUsed.fill(false);state='playing';$('overlay').hidden=true;$('pause').textContent=t('btn.pause');actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
 // Particles are cosmetic and exist only in the browser; the server engine reports a puff as an event.
 function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
 function toast(s,seconds=1.8){$('toast').textContent=say(s);$('toast').hidden=false;toastUntil=performance.now()+seconds*1000}
-function pause(){if(window.meowOnline?.active){keys.clear();keyOrder.length=0;window.meowOnline.neutral();return}if(state==='playing'){accumulator=0;state='paused';keys.clear();keyOrder.length=0;$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('pause.eyebrow')+'</div><h1>'+t('pause.title')+'</h1><p>'+t('pause.text')+'</p><button class="play" id="resume">'+t('pause.resume')+'</button><button class="btn" id="back" style="margin-top:12px">'+t('btn.toMenu')+'</button>';$('resume').onclick=pause;$('back').onclick=showMenu;$('pause').textContent=t('btn.resume');}else if(state==='paused'){accumulator=0;state='playing';$('overlay').hidden=true;$('pause').textContent=t('btn.pause');actions.forEach(a=>a.bomb=a.laser=false)}}
+function renderPause(lost=''){$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('pause.eyebrow')+'</div><h1>'+t('pause.title')+'</h1><p>'+(lost?t('pause.padLost',{p:lost}):t('pause.text'))+'</p><button class="play" id="resume">'+t('pause.resume')+'</button><div class="result-actions"><button class="btn" id="settings">'+t('set.title')+'</button><button class="btn" id="back">'+t('btn.toMenu')+'</button></div>';$('resume').onclick=pause;$('settings').onclick=openSettings;$('back').onclick=showMenu;$('pause').textContent=t('btn.resume')}
+function pause(lost){if(window.meowOnline?.active){keys.clear();keyOrder.length=0;window.meowOnline.neutral();return}if(state==='settings'){closeSettings();return}if(state==='playing'){accumulator=0;state='paused';keys.clear();keyOrder.length=0;renderPause(typeof lost==='string'?lost:'')}else if(state==='paused'){accumulator=0;state='playing';$('overlay').hidden=true;$('pause').textContent=t('btn.pause');actions.forEach(a=>a.bomb=a.laser=false)}}
 function finish(text,winningTeam=null){if(state!=='playing')return;recordRound(options.mode,winningTeam);window.meowShare?.record({mode:options.mode,online:false,world:activeWorld,difficulty:options.difficulty,players,winningTeam,text,local:players.filter(p=>p.human).map(p=>p.i)});state='ended';winner=text;renderResult();sound('win');renderHUD(true)}
 function renderResult(){const text=say(winner),share=window.meowShare?.markup()||{teaser:'',button:''};$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('result.eyebrow')+'</div><h1>'+text+'</h1><p>'+(options.mode==='coop'?t('result.team'):t('result.quiet',{world:worldName(activeWorld)}))+'</p><button class="play" id="again">'+t('result.again')+'</button>'+share.teaser+'<div class="result-actions"><button class="btn" id="leaderboard">'+t('rank.title')+'</button>'+share.button+'<button class="btn" id="back">'+t('btn.toMenu')+'</button></div>';$('again').onclick=start;$('back').onclick=showMenu;$('leaderboard').onclick=openRanking;window.meowShare?.bind(renderResult);}
-$('pause').onclick=pause;$('menu').onclick=()=>window.meowOnline?.connected?window.meowOnline.leave():showMenu();$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=t(soundOn?'btn.sound.on':'btn.sound.off');$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)sound('pick')};
-$('rumble').onclick=()=>{rumbleOn=!rumbleOn;$('rumble').textContent=t(rumbleOn?'btn.rumble.on':'btn.rumble.off');$('rumble').setAttribute('aria-pressed',String(rumbleOn));if(!rumbleOn){shake=0;shakeStrength=0;canvas.style.transform='none'}};
-// Screen shake and rumble start switched off for people who ask their system for less motion.
-if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)$('rumble').onclick();
-const monitored=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter','KeyQ','ShiftRight','ShiftLeft','Escape','KeyP']);
-window.addEventListener('keydown',e=>{if(['SELECT','INPUT','BUTTON'].includes(document.activeElement?.tagName)&&state!=='playing'&&e.code!=='Escape')return;if(monitored.has(e.code))e.preventDefault();if(!keys.has(e.code)){keys.add(e.code);keyOrder.push(e.code)}if(e.repeat)return;if(e.code==='Escape'||e.code==='KeyP'){if(state==='leaderboard')closeRanking();else if(state==='share')window.meowShare.close();else pause();return}if(state!=='playing')return;if(e.code==='Space')actions[0].bomb=true;if(e.code==='Enter')actions[1].bomb=true;if(e.code==='KeyQ')actions[0].laser=true;if(e.code==='ShiftRight'||e.code==='ShiftLeft')actions[1].laser=true});
-window.addEventListener('keyup',e=>{keys.delete(e.code);let i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});window.addEventListener('blur',()=>{keys.clear();keyOrder.length=0;if(state==='playing')pause()});
-function pads(){return Array.from(navigator.getGamepads?.()||[]).filter(Boolean).filter(p=>p.connected)}
+$('pause').onclick=pause;$('menu').onclick=()=>window.meowOnline?.connected?window.meowOnline.leave():showMenu();$('sound').onclick=()=>{settings.sound.on=!settings.sound.on;saveSettings();sound('pick')};
+// The header button switches both effects together; the settings screen has one switch each.
+$('rumble').onclick=()=>{settings.rumble=settings.shake=!(settings.rumble||settings.shake);saveSettings()};
+window.addEventListener('keydown',e=>{if(capturing){captureKey(e);return}if(e.ctrlKey||e.metaKey||e.altKey)return;if(['SELECT','INPUT','BUTTON'].includes(document.activeElement?.tagName)&&state!=='playing'&&e.code!=='Escape')return;const bound=boundAction(e.code),pauseKey=e.code==='Escape'||(e.code==='KeyP'&&!bound);if(bound||pauseKey)e.preventDefault();if(!keys.has(e.code)){keys.add(e.code);keyOrder.push(e.code)}if(e.repeat)return;if(pauseKey){if(state==='leaderboard')closeRanking();else if(state==='share')window.meowShare.close();else pause();return}if(state==='playing'&&bound&&usesKeyboard(bound.player)&&(bound.action==='bomb'||bound.action==='laser'))actions[bound.player][bound.action]=true});
+window.addEventListener('keyup',e=>{keys.delete(e.code);let i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});window.addEventListener('blur',()=>{if(capturing){capturing=null;settingsNote='';renderSettings()}keys.clear();keyOrder.length=0;if(state==='playing')pause()});
+function pads(){return !settings.pads?[]:Array.from(navigator.getGamepads?.()||[]).filter(Boolean).filter(p=>p.connected)}
 let padText='';
 // Language switch: only offered in the main menu, so everything on screen can simply be drawn again.
-function refreshLanguage(){$('sound').textContent=t(soundOn?'btn.sound.on':'btn.sound.off');$('rumble').textContent=t(rumbleOn?'btn.rumble.on':'btn.rumble.off');padText='';const title=$('worldTitle');if(title)title._world=null;setActiveWorld(activeWorld);if(!ready)return;renderLegend();if(state==='menu')showMenu();renderHUD(true)}
-onLang(refreshLanguage);refreshLanguage();
+function refreshSettings(){
+ $('sound').textContent=t(settings.sound.on?'btn.sound.on':'btn.sound.off');$('sound').setAttribute('aria-pressed',String(settings.sound.on));
+ const effects=settings.rumble||settings.shake;$('rumble').textContent=t(effects?'btn.rumble.on':'btn.rumble.off');$('rumble').setAttribute('aria-pressed',String(effects));
+ if(!settings.shake){shake=0;shakeStrength=0;canvas.style.transform='none'}
+ if(masterGain)masterGain.gain.value=SOUND_GAIN*volume('sound');
+ // A changed device is not a lost gamepad.
+ padUsed.fill(false);
+ renderControls();
+}
+// Key overview below the arena, always with the current bindings.
+function renderControls(){settings.players.forEach((p,i)=>{const names=KEY_ACTIONS.map(a=>keyName(p.keys[a])),move=names.slice(0,4);$('keys'+i).querySelectorAll('.key').forEach((el,j)=>{el.textContent=j?names[j+3]:move.join(move.every(n=>Array.from(n).length===1)?'':' ')})})}
+function refreshLanguage(){refreshSettings();padText='';const title=$('worldTitle');if(title)title._world=null;setActiveWorld(activeWorld);if(!ready)return;renderLegend();if(state==='menu')showMenu();else if(state==='settings')renderSettings('#setLang');renderHUD(true)}
+onSettings(refreshSettings);onLang(refreshLanguage);refreshLanguage();
+function localPlayers(){return window.meowOnline?.active?1:humans()}
+function usesKeyboard(i){const d=settings.players[i].device;return !d.startsWith('pad')||!pads().some(p=>'pad'+p.index===d)}
+// The gamepad of each local player, or null. A slot stays with its gamepad: when one disconnects, the others keep their player.
+function playerPads(pp){
+ const n=localPlayers(),find=index=>pp.find(p=>p.index===index)||null,claimed=new Set(),device=i=>settings.players[i].device,auto=[];
+ for(let i=0;i<n;i++){if(device(i)==='auto')auto.push(i);else{padSlots[i]=device(i)==='keyboard'?null:+device(i)[3];if(padSlots[i]!==null)claimed.add(padSlots[i])}}
+ const open=auto.filter(i=>{if(padSlots[i]===null||claimed.has(padSlots[i])||!find(padSlots[i]))return true;claimed.add(padSlots[i]);return false});
+ for(const i of open){const free=pp.find(p=>!claimed.has(p.index));if(free){padSlots[i]=free.index;claimed.add(free.index)}else if(claimed.has(padSlots[i]))padSlots[i]=null}
+ return Array.from({length:n},(_,i)=>padSlots[i]===null?null:find(padSlots[i]));
+}
+function padMenu(edge){
+ if(state==='menu'){if(edge(14)||edge(15)){let m=['solo','coop','versus'];setMode(m[(m.indexOf(options.mode)+(edge(14)?2:1))%3])}if(edge(12)||edge(13)){const choices=[...WORLD_IDS,'random'];chooseWorld(choices[(choices.indexOf(options.world)+(edge(12)?choices.length-1:1))%choices.length])}if(edge(2)||edge(3))openRanking();else if(edge(0)||edge(9))start()}
+ else if(state==='paused'&&(edge(0)||edge(9)))pause();
+ else if(state==='settings'){if(!capturing&&(edge(1)||edge(9)))closeSettings()}
+ else if(state==='ended'){if(edge(3)&&window.meowShare?.available)window.meowShare.open();else if(edge(2)||edge(3))openRanking();else if(edge(0)||edge(9))start()}
+ else if(state==='share'){if(edge(1)||edge(0)||edge(9))window.meowShare.close()}
+ else if(state==='leaderboard'){if(edge(14))rankSwitch(-1);else if(edge(15))rankSwitch(1);else if(edge(1)||edge(0)||edge(9))closeRanking()}
+}
+let padList='';
 function gamepads(){
- const pp=pads();let newText=pp.length?t('pads.some',{n:pp.length}):t('pads.none');if(newText!==padText){$('pads').textContent=newText;padText=newText}
- const out=[];
- for(let i=0;i<pp.length;i++){const p=pp[i],old=previousPads[p.index]||[],b=n=>!!p.buttons[n]?.pressed,edge=n=>b(n)&&!old[n];let x=(p.axes[0]||0),y=(p.axes[1]||0);if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;let d=null;if(Math.max(Math.abs(x),Math.abs(y))>.25)d=Math.abs(x)>Math.abs(y)?(x<0?DIRS[1]:DIRS[3]):(y<0?DIRS[2]:DIRS[0]);
- if(state==='playing'&&i<2){if(edge(0)||edge(1))actions[i].bomb=true;if(edge(2)||edge(3))actions[i].laser=true;if(edge(9))pause()}else if(i===0){if(state==='menu'){if(edge(14)||edge(15)){let m=['solo','coop','versus'];setMode(m[(m.indexOf(options.mode)+(edge(14)?2:1))%3])}if(edge(12)||edge(13)){const choices=[...WORLD_IDS,'random'];chooseWorld(choices[(choices.indexOf(options.world)+(edge(12)?choices.length-1:1))%choices.length])}if(edge(2)||edge(3))openRanking();else if(edge(0)||edge(9))start()}else if(state==='paused'&&(edge(0)||edge(9)))pause();else if(state==='ended'){if(edge(3)&&window.meowShare?.available)window.meowShare.open();else if(edge(2)||edge(3))openRanking();else if(edge(0)||edge(9))start()}else if(state==='share'){if(edge(1)||edge(0)||edge(9))window.meowShare.close()}else if(state==='leaderboard'){if(edge(14))rankSwitch(-1);else if(edge(15))rankSwitch(1);else if(edge(1)||edge(0)||edge(9))closeRanking()}}
- out[i]=d;previousPads[p.index]=p.buttons.map(z=>z.pressed);
- }
+ const pp=pads(),newText=!settings.pads?t('pads.off'):pp.length?t('pads.some',{n:pp.length}):t('pads.none');if(newText!==padText){$('pads').textContent=newText;padText=newText}
+ const list=pp.map(p=>p.index).join();if(list!==padList){padList=list;if(state==='settings'&&settingsTab==='controls'&&!capturing)renderSettings()}
+ const out=[],own=playerPads(pp),pressed=(p,n)=>!!p.buttons[n]?.pressed,edgeOf=p=>{const old=previousPads[p.index]||[];return n=>pressed(p,n)&&!old[n]};
+ const before=state;
+ if(before==='playing'){
+  own.forEach((p,i)=>{
+   if(!p){if(padUsed[i]){padUsed[i]=false;pause('P'+(i+1))}out[i]=null;return}
+   const b=n=>pressed(p,n),edge=edgeOf(p);let x=(p.axes[0]||0),y=(p.axes[1]||0);if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;let d=null;if(Math.max(Math.abs(x),Math.abs(y))>.25)d=Math.abs(x)>Math.abs(y)?(x<0?DIRS[1]:DIRS[3]):(y<0?DIRS[2]:DIRS[0]);
+   if(d||p.buttons.some(z=>z.pressed))padUsed[i]=true;
+   if(edge(0)||edge(1))actions[i].bomb=true;if(edge(2)||edge(3))actions[i].laser=true;out[i]=d;
+  });
+  if(pp.some(p=>edgeOf(p)(9)))pause();
+ }else for(const p of pp){padMenu(edgeOf(p));if(state!==before)break}
+ for(const p of pp)previousPads[p.index]=p.buttons.map(z=>z.pressed);
  return out;
 }
-function keyboard(i){let a=i===0?['KeyS','KeyA','KeyW','KeyD']:['ArrowDown','ArrowLeft','ArrowUp','ArrowRight'];for(let k=keyOrder.length-1;k>=0;k--){const j=a.indexOf(keyOrder[k]);if(j>=0&&keys.has(a[j]))return DIRS[j]}return null}
+const KEY_DIRS=['down','left','up','right'];
+function keyboard(i){if(!usesKeyboard(i))return null;for(let k=keyOrder.length-1;k>=0;k--){const b=boundAction(keyOrder[k]);if(b?.player===i&&KEY_DIRS.includes(b.action))return DIRS[KEY_DIRS.indexOf(b.action)]}return null}
 function drawSprite(img,x,y,w,h=w){if(!img)return;let s=Math.min(w/img.width,h/img.height),iw=Math.round(img.width*s),ih=Math.round(img.height*s);ctx.drawImage(img,Math.round(x+(w-iw)/2),Math.round(y+h-ih),iw,ih)}
 function drawCat(p,x,y){
  const img=cats[p.i][p.dir],w=img.width,h=img.height;
@@ -180,11 +219,11 @@ function runFixedSteps(dt,padDirs){
  if(state!=='playing')accumulator=0;return steps;
 }
 function shakeOffset(dt){
- if(!rumbleOn||shake<=0){shake=0;shakeStrength=0;return {x:0,y:0}}
+ if(!settings.shake||shake<=0){shake=0;shakeStrength=0;return {x:0,y:0}}
  const amount=Math.round(shakeStrength);const v={x:rand(amount*2+1)-amount,y:rand(amount*2+1)-amount};shake=Math.max(0,shake-dt);if(!shake)shakeStrength=0;return v;
 }
 function presentShake(offset){if(!shakeFrame||(!offset.x&&!offset.y))return;const sc=shakeFrame.getContext('2d');sc.imageSmoothingEnabled=false;sc.drawImage(canvas,0,0);ctx.fillStyle='#422a47';ctx.fillRect(0,0,W,H);ctx.drawImage(shakeFrame,offset.x,offset.y)}
 function frame(now){const dt=clamp((now-last)/1000,0,.1);last=now;const d=gamepads();if(window.meowOnline?.active)window.meowOnline.tick(d,dt);else runFixedSteps(dt,d);if(performance.now()>toastUntil)$('toast').hidden=true;draw();presentShake(shakeOffset(dt));renderHUD();requestAnimationFrame(frame)}
 // Exposed diagnostics for automated local regression tests, no network or data collection.
-window.meowDebug={ranking:()=>JSON.parse(JSON.stringify(ranking)),spriteInfo:()=>cats.map((dirs,c)=>({name:NAMES[c],directions:dirs.map(s=>({w:s.width,h:s.height,opaque:[...s.getContext('2d').getImageData(0,0,s.width,s.height).data].filter((v,i)=>i%4===3&&v>0).length}))})),snapshot:()=>({state,world:activeWorld,options:{...options},players:players.map(p=>({...p})),bombs:bombs.map(b=>({...b})),flames:flames.map(f=>({...f})),board:board.map(r=>[...r]),items:items.map(i=>({...i})),remaining,sim,dog,laser,shake,rumbleOn}),setMode,chooseWorld,start,pause,move:(i,d)=>movement(players[i],DIRS[d],STEP),place:i=>place(players[i]),setLaser:i=>{players[i].laser=1},castLaser:i=>castLaser(players[i]),advance:(seconds)=>{for(let i=0;i<Math.round(seconds*60)&&state==='playing';i++)update(1/60,[])},setHP:(i,hp)=>{players[i].hp=hp;players[i].alive=hp>0}};
+window.meowDebug={ranking:()=>JSON.parse(JSON.stringify(ranking)),spriteInfo:()=>cats.map((dirs,c)=>({name:NAMES[c],directions:dirs.map(s=>({w:s.width,h:s.height,opaque:[...s.getContext('2d').getImageData(0,0,s.width,s.height).data].filter((v,i)=>i%4===3&&v>0).length}))})),snapshot:()=>({state,world:activeWorld,options:{...options},players:players.map(p=>({...p})),bombs:bombs.map(b=>({...b})),flames:flames.map(f=>({...f})),board:board.map(r=>[...r]),items:items.map(i=>({...i})),remaining,sim,dog,laser,shake,settings:JSON.parse(JSON.stringify(settings))}),setMode,chooseWorld,start,pause,move:(i,d)=>movement(players[i],DIRS[d],STEP),place:i=>place(players[i]),setLaser:i=>{players[i].laser=1},castLaser:i=>castLaser(players[i]),advance:(seconds)=>{for(let i=0;i<Math.round(seconds*60)&&state==='playing';i++)update(1/60,[])},setHP:(i,hp)=>{players[i].hp=hp;players[i].alive=hp>0}};
 loadArt().catch(e=>{$('panel').textContent=t('error.art')+' '+e.message;console.error(e)});

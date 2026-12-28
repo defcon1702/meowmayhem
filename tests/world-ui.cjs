@@ -48,6 +48,16 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  assert.equal(d.documentElement.lang,'en');assert.equal(plain('start'),'▶ Start round');assert.equal(plain('sound'),'SOUND ON');assert.equal(plain('menu'),'Menu');assert.equal(d.getElementById('board').getAttribute('aria-label'),'Game arena');assert.equal(plain('lang'),'Deutsch');assert.match(d.getElementById('hud').textContent,/ROUND/);
  w.meowDebug.setMode('solo');w.meowDebug.start();for(const p of w.meowDebug.snapshot().players)if(!p.human)w.meowDebug.setHP(p.i,0);w.meowDebug.advance(.1);assert.equal(d.querySelector('#panel h1').textContent.trim(),'Cleo wins!');d.getElementById('back').click();
  d.getElementById('lang').click();await new Promise(r=>setTimeout(r,20));assert.equal(d.documentElement.lang,'de');assert.equal(plain('start'),'▶ Runde starten');assert.equal(plain('sound'),'SOUND AN');
+ // Settings: open from the menu, change volume and keys, and return to a paused round.
+ const click=s=>d.querySelector(s).click(),press=(code,key,extra={})=>w.dispatchEvent(new w.KeyboardEvent('keydown',{code,key,bubbles:true,cancelable:true,...extra})),saved=()=>w.meowDebug.snapshot().settings,st=()=>w.meowDebug.snapshot();
+ d.getElementById('settings').click();assert.equal(st().state,'settings');const range=d.querySelector('[data-level="sound"]');range.value='3';range.oninput();assert.equal(saved().sound.level,3);assert.equal(saved().music.level,7);assert.match(d.querySelector('[data-value="sound"]').textContent,/30 %/);
+ click('[data-tab="controls"]');assert.equal(d.querySelectorAll('[data-key]').length,12);assert.equal(d.querySelectorAll('[data-device]').length,2);
+ click('[data-key="0.bomb"]');press('KeyW','w',{ctrlKey:true});assert.equal(saved().players[0].keys.bomb,'KeyW');assert.equal(saved().players[0].keys.up,'Space','taken key is swapped');
+ click('[data-key="0.bomb"]');press('Escape','Escape');assert.equal(st().state,'settings');assert.equal(saved().players[0].keys.bomb,'KeyW');click('[data-key="0.bomb"]');press('ControlLeft','Control');assert.equal(saved().players[0].keys.bomb,'KeyW');press('KeyE','e');assert.equal(saved().players[0].keys.bomb,'KeyE');
+ click('[data-tab="display"]');click('[data-toggle="shake"]');assert.equal(saved().shake,false);assert.equal(saved().rumble,true);click('#setLang');assert.equal(d.documentElement.lang,'en');assert.equal(st().state,'settings');click('#setLang');
+ press('Escape','Escape');assert.equal(st().state,'menu');w.meowDebug.setMode('solo');w.meowDebug.start();d.activeElement?.blur();
+ press('KeyE','e');w.meowDebug.advance(.02);assert.equal(st().bombs.filter(b=>b.owner===0).length,1,'new key places the yarn ball');
+ w.meowDebug.pause();const before=st();d.getElementById('settings').click();click('[data-tab="controls"]');click('#keysReset');assert.equal(saved().players[0].keys.bomb,'Space');click('#settingsBack');assert.equal(st().state,'paused');assert.equal(st().remaining,before.remaining);d.getElementById('resume').click();assert.equal(st().state,'playing');d.getElementById('menu').click();
  assert.equal(sources.size,5);assert.ok(draws>1000);assert.deepEqual(errors,[]);
  console.log('PASS built HTML: 6 arena options, 5 render paths, 5 unique audio sources, menu/round flow, no runtime errors (mock canvas/audio).');
  await new Promise(r=>setTimeout(r,5));dom.window.close();

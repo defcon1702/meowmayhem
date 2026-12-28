@@ -8,10 +8,11 @@ assert.deepEqual(en,de,'both languages carry the same keys');
 const slots=s=>[...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join();
 for(const k of de){assert.equal(slots(I18N.en[k]),slots(I18N.de[k]),'same placeholders: '+k);assert.ok(I18N.de[k].trim()&&I18N.en[k].trim(),'not empty: '+k)}
 // Keys written out in the code, plus the ones the rules and the server build from parts.
-const sources=['src/game.js','src/online.js','src/share.js','src/music.js','src/index.template.html'].map(read).join('\n');
+const sources=['src/game.js','src/online.js','src/share.js','src/music.js','src/settings-panel.js','src/index.template.html'].map(read).join('\n');
 const used=new Set([...sources.matchAll(/\bt\('([a-z0-9.\-]+)'[,)]/gi)].map(m=>m[1]));
 for(const m of sources.matchAll(/data-i18n(?:-aria|-placeholder)?="([^"]+)"/g))used.add(m[1]);
 for(const m of (read('src/rules.js')+read('src/game.js')+read('src/online.js')).matchAll(/\{k:'([a-z0-9.\-]+)'[,}]/gi))used.add(m[1]);
+for(const a of ['up','left','down','right','bomb','laser'])used.add('set.key.'+a);for(const s of ['audio','controls','display'])used.add('set.tab.'+s);for(const s of ['music','sound','pads','rumble','shake','device.auto','device.keyboard'])used.add('set.'+s);
 for(const type of ['range','cap','speed','fish','laser'])used.add('pickup.'+type);
 for(const m of read('server/rooms.mjs').matchAll(/fail\(c,'([a-z_]+)'|error:'([a-z_]+)'/g))used.add('err.'+(m[1]||m[2]));
 for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){used.add('world.'+id);used.add('world.'+id+'.short')}
