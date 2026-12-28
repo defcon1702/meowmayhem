@@ -38,5 +38,9 @@ const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../dist/index.html'),'u
  w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'KeyD'}));frame(50);assert.ok(sock.sent.filter(m=>m.type==='input').slice(-2).every(m=>m.dir===null),'cat stands still');
  d.getElementById('settings').click();frame();assert.equal(scr(),'settings');key('Escape');frame(400);assert.equal(scr(),'match');key('Escape');assert.equal(scr(),'playing');assert.equal(d.getElementById('overlay').hidden,true);
  key('Escape');snap({state:'ended',winner:{k:'win.cat',name:'Cleo'},sim:6});frame();assert.equal(scr(),'ended');assert.ok(d.getElementById('onlineAgain'));d.getElementById('onlineBack').click();frame();assert.equal(scr(),'menu');
+ // Screen changes animate the panel: pop after the splash and over a round, forward going deeper, back returning; tabs and redraws do not restart it.
+ {const enter=()=>d.getElementById('panel').dataset.enter;assert.equal(w.screenEnter('splash','menu'),'pop');assert.equal(w.screenEnter('menu','help'),'forward');assert.equal(w.screenEnter('online-lobby','online-menu'),'back');assert.equal(w.screenEnter('playing','paused'),'pop');assert.equal(w.screenEnter('setup','settings'),'pop');
+  assert.equal(scr(),'menu');d.getElementById('help').click();frame();assert.equal(scr(),'help');assert.equal(enter(),'forward');delete d.getElementById('panel').dataset.enter;d.querySelector('#panel .mode:not(.active)').click();frame();assert.equal(enter(),undefined);
+  key('Escape');assert.equal(scr(),'menu');assert.equal(enter(),'back');const css=d.querySelector('style').textContent;assert.match(css,/prefers-reduced-motion:reduce\)\{[^@]*\.panel\[data-enter\]\{animation:none\}/)}
  assert.deepEqual(errors,[]);console.log('PASS menus: splash, keyboard and gamepad through every screen, focus memory, ways back, mash guard, online match menu.');dom.window.close();
 })().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});

@@ -53,9 +53,15 @@ function closeMatchMenu(){matchMenu='';$('overlay').hidden=true;keys.clear();key
 function focusables(){return [...$('overlay').querySelectorAll('button,select,input,a[href]')].filter(e=>!e.disabled&&e.getBoundingClientRect().width>0)}
 function focusKey(el){if(el.id)return '#'+el.id;const a=[...el.attributes].find(a=>a.name.startsWith('data-')&&!a.name.startsWith('data-i18n'));return a?'['+a.name+'="'+a.value+'"]':''}
 function focused(){const el=document.activeElement;return el&&el!==$('panel')&&$('overlay').contains(el)?el:null}
+// How a screen arrives: the panel pops up after the splash and over a round, slides in from the right going deeper and from the left going back.
+// Pure CSS on the panel, started here; it never blocks input and is off with reduced motion. Tabs and redraws of the same screen do not animate.
+const SCREEN_DEPTH={menu:1,setup:2,settings:2,help:2,leaderboard:2,'online-menu':2,'online-lobby':3};
+function screenEnter(from,to){const a=SCREEN_DEPTH[from],b=SCREEN_DEPTH[to];return a&&b&&a!==b?(b>a?'forward':'back'):'pop'}
+function animatePanel(kind){const p=$('panel');delete p.dataset.enter;void p.offsetWidth;p.dataset.enter=kind}
 function syncScreen(){
  const s=currentScreen(),key=s+(isFront()?'':'+'),open=!$('overlay').hidden,changed=key!==shownScreen;
  if(changed){
+  if(open&&s!=='splash')animatePanel(screenEnter(document.body.dataset.screen,s));
   shownScreen=key;screenAt=performance.now();document.body.dataset.screen=s;document.body.dataset.scene=isFront()?'front':'round';$('stage').inert=open;
   if(s==='playing')focusMemory={};if(!open)document.activeElement?.blur?.();
  }
