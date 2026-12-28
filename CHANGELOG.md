@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.18.0 (Menü in Bewegung)
+- **Das Menü taucht auf:** Nach dem Tastendruck auf dem Startbild ploppt das Menü in wenigen Pixelstufen auf, ebenso Pause und Rundenende.
+- **Bildschirmwechsel:** Hilfe, Einstellungen, Rangliste, Rundeneinrichtung und Online-Menü gleiten kurz herein, der Weg zurück in Gegenrichtung. Reiterwechsel bleiben ohne Animation, Eingaben werden nie aufgehalten. Bei „Bewegung reduzieren“ ist alles aus.
+
 ## v0.17.0 (Lesbare Schrift)
 - **Kleine Schrift doppelt so groß:** Auf großen Bildschirmen ist die kleinste Pixelschrift jetzt 14 statt 7 Pixel hoch, mit doppelter Strichstärke. Betrifft Hilfe, Einstellungen, Rundeneinrichtung, Rangliste, Online-Menü, Spielerkarten und Meldungen. Hilfe und Einstellungen sind dafür breiter.
 - **Handy im Hochformat:** Kleinste Schrift rund 10 bis 12 Pixel in ganzen Gerätepixeln, Hauptknöpfe 14 Pixel. Die Spielerkarten stehen in zwei Zeilen neben der Uhr, damit Namen und Werte nicht mehr abgeschnitten sind.
