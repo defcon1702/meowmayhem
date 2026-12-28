@@ -9,6 +9,8 @@ COPY build.mjs ./
 RUN node build.mjs
 
 FROM node:22-alpine
+# The server only needs node. The bundled package managers bring their own vulnerable packages, so they go; apk upgrade picks up Alpine fixes newer than the base image.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
