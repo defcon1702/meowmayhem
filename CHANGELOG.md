@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.20.1 (Menü aufgeräumt)
+- **Sprache:** Der Sprachwechsel steht nur noch in den Einstellungen unter „Anzeige“, nicht mehr zusätzlich auf dem Startbild und im Hauptmenü.
+- **Einstellungen:** Reihenfolge der Reiter ist Anzeige, Audio, Steuerung; geöffnet wird mit „Anzeige“. Die Gamepad-Vibration steht jetzt unter „Steuerung“. „P1“ und „P2“ haben Abstand zum Auswahlfeld darunter.
+- **Fußleiste:** Macher, Impressum und Datenschutz stehen als abgesetzte Leiste über die ganze Breite fest am unteren Bildschirmrand. Auf dem Handy im Hochformat ist sie zweizeilig: oben die Macher, darunter Impressum und Datenschutz.
+
 ## v0.20.0 (Geistmodus)
 - **Ausgeschieden und trotzdem dabei:** Wer keine Herzen mehr hat, läuft als Geist auf dem Rand um die Arena. Die Knäuel-Taste wirft einen Fellball in die Reihe oder Spalte davor; er fliegt über Hindernisse hinweg bis zu fünf Felder weit.
 - **Betäubung:** Die erste lebende Katze in der Bahn sieht 0,7 Sekunden Sterne und kann sich weder bewegen noch Knäuel legen. Danach ist sie drei Sekunden vor weiteren Fellbällen sicher. Ein Geist wirft höchstens alle vier Sekunden; ein Punkt in seiner Farbe zeigt, wann es wieder geht.
