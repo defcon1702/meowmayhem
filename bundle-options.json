@@ -1,0 +1,10 @@
+{
+  "bundle": true,
+  "format": "iife",
+  "target": "es2022",
+  "charset": "utf8",
+  "legalComments": "none",
+  "treeShaking": false,
+  "write": false,
+  "logLevel": "warning"
+}

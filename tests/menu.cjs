@@ -143,6 +143,15 @@ const dom = new JSDOM(fs.readFileSync(path.join(__dirname, '../dist/index.html')
   assert.equal(d.getElementById('stage').inert, true);
   key('KeyX');
   assert.equal(st(), 'menu');
+  // Leaderboard: its tabs switch the mode shown, back leads to the menu.
+  d.getElementById('leaderboard').click();
+  assert.equal(st(), 'leaderboard');
+  for (const mode of ['coop', 'versus', 'solo']) {
+    d.querySelector('[data-rank="' + mode + '"]').click();
+    assert.equal(d.querySelector('[data-rank].active').dataset.rank, mode);
+  }
+  d.getElementById('rank-back').click();
+  assert.equal(st(), 'menu');
   key('ArrowDown');
   assert.equal(on(), 'play');
   key('ArrowDown');

@@ -12,7 +12,7 @@ RUN npm ci --ignore-scripts
 COPY src ./src
 COPY shared ./shared
 COPY assets ./assets
-COPY build.mjs ./
+COPY build.mjs bundle-options.json ./
 RUN node build.mjs
 
 FROM node:22-alpine

@@ -78,10 +78,6 @@ export function closeRanking() {
     renderResult();
   } else showMenu();
 }
-function rankSwitch(delta) {
-  rankMode = RANK_MODES[(RANK_MODES.indexOf(rankMode) + delta + 3) % 3];
-  renderRanking();
-}
 function renderRanking() {
   $('overlay').hidden = false;
   const rows = rankingRows(rankMode)

@@ -6,17 +6,11 @@ const { buildSync } = require('esbuild'),
   path = require('node:path'),
   root = path.join(__dirname, '..');
 exports.bundle = (entry, { external = [] } = {}) => {
+  // The same options as the page's build.
   const out = buildSync({
+    ...require('../bundle-options.json'),
     entryPoints: [path.join(root, entry)],
-    bundle: true,
-    format: 'iife',
-    target: 'es2022',
-    charset: 'utf8',
-    legalComments: 'none',
-    treeShaking: false,
-    write: false,
     external,
-    logLevel: 'warning',
   }).outputFiles[0].text;
   const end = out.lastIndexOf('})();');
   if (end < 0) throw Error('Unexpected bundle shape');
