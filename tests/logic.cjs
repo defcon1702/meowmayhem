@@ -2,9 +2,9 @@ const vm=require('node:vm');const fs=require('node:fs');const assert=require('no
 const elems=new Map(), stub=()=>({hidden:false,innerHTML:'',textContent:'',getContext:()=>({imageSmoothingEnabled:false}),querySelectorAll:()=>[],add(){},value:'',onclick:null,setAttribute(){},style:{}});
 let pads=[];const stored=new Map();const localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)};
 const context=vm.createContext({console,performance:{now:()=>1000},document:{getElementById(id){if(!elems.has(id))elems.set(id,stub());return elems.get(id)},activeElement:{}},navigator:{getGamepads:()=>pads},window:{addEventListener(){},localStorage}, Option:function(){},Math});
-const code=fs.readFileSync(require('node:path').join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/settings.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../.test/shared.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/shared-globals.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/rules-bridge.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/settings-panel.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/menu.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/game.js'),'utf8').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,'');
-vm.runInContext(code,context);
-const ev=s=>vm.runInContext(s,context);
+const {bundle,plainState,withoutArt}=require('./bundle.cjs');
+vm.runInContext(withoutArt(bundle('src/game.js')),context);
+const ev=s=>context.__ev(s);ev(plainState);
 ev("ready=true; settings.sound.on=false; renderHUD=()=>{}; options.mode='coop'; options.cpu=2; start()");
 assert.equal(ev('players.length'),4);
 assert.deepEqual(JSON.parse(ev('JSON.stringify(players.map(p=>p.name))')),['Cleo','Leo','Suri','Kiana']);
@@ -14,7 +14,7 @@ assert.equal(ev('place(players[0])'),true);assert.equal(ev('place(players[0])'),
 ev('board=Array.from({length:ROWS},()=>Array(COLS).fill(0)); players[0].x=players[0].tx=2; players[0].y=players[0].ty=2; players[0].progress=1; bombs=[]; players[0].cap=2; place(players[0]); players[0].x=players[0].tx=4;place(players[0]);board[2][5]=2;');
 // A wave does not set the next ball off at once but 0.1 s later; a ball that was about to go off anyway keeps its shorter fuse.
 assert.equal(ev('bombs.length'),2);ev('explode(bombs[0])');assert.equal(ev('bombs.length'),1);assert.equal(ev('bombs[0].t'),.1);assert.equal(ev('board[2][5]'),2);ev('for(const b of [...bombs]){b.t-=.09;if(b.t<=0)explode(b)}');assert.equal(ev('bombs.length'),1);ev('for(const b of [...bombs]){b.t-=.02;if(b.t<=0)explode(b)}');assert.equal(ev('bombs.length'),0);assert.equal(ev('board[2][5]'),0);
-{ev('const keep=bombs,keepFlames=flames;bombs=[{id:901,x:0,y:0,t:1,range:2,owner:0,team:0},{id:902,x:1,y:0,t:.04,range:2,owner:0,team:0},{id:903,x:0,y:2,t:2,range:1,owner:0,team:0}];explode(bombs[0])');assert.equal(ev('bombs.find(b=>b.id===902).t'),.04);assert.equal(ev('bombs.find(b=>b.id===903).t'),.1);assert.equal(ev('dangerMap().get(key(0,3))'),.1);ev('bombs=[{id:904,x:4,y:4,t:1,range:2,owner:0,team:0},{id:905,x:6,y:4,t:2,range:2,owner:0,team:0}]');assert.ok(Math.abs(ev('dangerMap().get(key(8,4))')-1.1)<1e-9);ev('bombs=[];flames=flames.filter(f=>f.y===2)')}
+{ev('globalThis.keep=bombs;globalThis.keepFlames=flames;bombs=[{id:901,x:0,y:0,t:1,range:2,owner:0,team:0},{id:902,x:1,y:0,t:.04,range:2,owner:0,team:0},{id:903,x:0,y:2,t:2,range:1,owner:0,team:0}];explode(bombs[0])');assert.equal(ev('bombs.find(b=>b.id===902).t'),.04);assert.equal(ev('bombs.find(b=>b.id===903).t'),.1);assert.equal(ev('dangerMap().get(key(0,3))'),.1);ev('bombs=[{id:904,x:4,y:4,t:1,range:2,owner:0,team:0},{id:905,x:6,y:4,t:2,range:2,owner:0,team:0}]');assert.ok(Math.abs(ev('dangerMap().get(key(8,4))')-1.1)<1e-9);ev('bombs=[];flames=flames.filter(f=>f.y===2)')}
 assert.ok(ev('flames.length')>4);
 ev('players[0].alive=players[1].alive=true; players[0].hp=players[1].hp=3; players[0].inv=players[1].inv=0; players[0].x=players[0].tx=2;players[0].y=players[0].ty=2;players[1].x=players[1].tx=3;players[1].y=players[1].ty=2;players[1].progress=1; update(.01,[])');assert.equal(ev('players[0].hp'),2);assert.equal(ev('players[1].hp'),3);
 ev('players[0].laser=1;players[0].dir=3;castLaser(players[0])');assert.equal(ev('players[0].laser'),0);assert.ok(ev('laser.x>2'));
@@ -24,7 +24,7 @@ const initial=ev('board.flat().filter(n=>n===2).length');ev('for(let i=0;i<1200&
 console.log('CPU 20 seconds:',initial,'→',after,'crates',ev('players.map(p=>({x:p.x,y:p.y,hp:p.hp}))'));
 ev('options.mode="versus";options.cpu=0;start()');assert.equal(ev('players.length'),2);
 pads=[{index:0,connected:true,axes:[1,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0}))},{index:1,connected:true,axes:[-1,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0}))}];
-ev('let directions=gamepads();update(.01,directions)');assert.equal(ev('bombs.length'),2);assert.ok(ev('players[0].x>0'));assert.ok(ev('players[1].x<12'));
+ev('globalThis.directions=gamepads();update(.01,directions)');assert.equal(ev('bombs.length'),2);assert.ok(ev('players[0].x>0'));assert.ok(ev('players[1].x<12'));
 ev('players[1].hp=0;players[1].alive=false;update(.01,[])');assert.equal(ev('state'),'ended');assert.equal(ev('JSON.stringify(winner)'),'{"k":"win.cat","name":"Cleo"}');assert.equal(ev('say(winner)'),'Cleo gewinnt!');assert.equal(ev('LANG="en";say(winner)'),'Cleo wins!');ev('LANG="de"');
 // v0.2: continuous movement consumes leftover dt, quick reversal, max four cats, screen shake and rumble.
 ev('options.mode="solo";options.cpu=3;start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));movement(players[0],DIRS[3],.60)');
@@ -69,7 +69,7 @@ console.log('PASS v0.4: immediate stop/reversal, corner glide nearest/alternate 
 // World selection and prediction share gameplay collision and must not mutate authoritative bombs.
 for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){ev('options.world='+JSON.stringify(id)+';start()');assert.equal(ev('activeWorld'),id)}
 ev('options.world="random";start()');assert.ok(ev('WORLD_IDS.includes(activeWorld)'));let prior=ev('activeWorld');ev('start()');assert.notEqual(ev('activeWorld'),prior);
-ev('board=Array.from({length:ROWS},()=>Array(COLS).fill(0)); players[0].x=0;players[0].y=0; bombs=[{id:100,x:0,y:0,pass:[0]}];let ghost={...players[0],predictionLost:[]};movement(ghost,DIRS[3],.3);movement(ghost,DIRS[1],.3)');
+ev('board=Array.from({length:ROWS},()=>Array(COLS).fill(0)); players[0].x=0;players[0].y=0; bombs=[{id:100,x:0,y:0,pass:[0]}];globalThis.ghost={...players[0],predictionLost:[]};movement(ghost,DIRS[3],.3);movement(ghost,DIRS[1],.3)');
 assert.equal(ev('bombs[0].pass.includes(0)'),true);assert.ok(ev('ghost.predictionLost.includes(100)'));assert.ok(ev('ghost.x>=.5'));
 console.log('PASS world selection, random non-repeat, and prediction without authoritative bomb mutations.');
 

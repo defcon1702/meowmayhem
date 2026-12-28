@@ -3,8 +3,9 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),asse
 let frames=[],audio,plays=0;const events={};
 class Audio{constructor(){audio=this;this.paused=true;this.events={}}addEventListener(k,f){this.events[k]=f}play(){this.paused=false;plays++;return Promise.resolve()}pause(){this.paused=true}}
 const ctx=vm.createContext({document:{addEventListener(k,f){events[k]=f}},window:{addEventListener(){}},Audio,ASSETS:{music:'data:garden',worldMusic:{'vet-clinic':'data:vet'}},state:'splash',matchMenu:'',activeWorld:'koi-sakura',front:false,requestAnimationFrame:f=>frames.push(f)});
-vm.runInContext("function currentScreen(){return matchMenu||state}function isFront(){return front}\n"+['i18n','settings','music'].map(f=>fs.readFileSync(path.join(__dirname,'../src/'+f+'.js'),'utf8')).join('\n'),ctx);
-const tick=(o={})=>{Object.assign(ctx,o);frames.shift()();return !audio.paused},run=s=>vm.runInContext(s,ctx);
+// music.js and the settings are the real modules; menu and game are stand-ins that read the values set on the context.
+vm.runInContext("const modules={'./menu.js':{currentScreen:()=>matchMenu||state,isFront:()=>front,get matchMenu(){return matchMenu}},'./game.js':{get activeWorld(){return activeWorld}}};globalThis.require=id=>modules[id];\n"+require('./bundle.cjs').bundle('src/music.js',{external:['./menu.js','./game.js']}),ctx);
+const tick=(o={})=>{Object.assign(ctx,o);frames.shift()();return !audio.paused},run=s=>ctx.__ev(s);
 assert.equal(audio.loop,true);assert.equal(tick(),false,'silent on the splash');assert.equal(audio.src,'data:garden');
 for(const s of ['menu','setup','playing','settings','online-lobby'])assert.equal(tick({state:s}),true,s);
 for(const s of ['paused','ended','share','reconnecting'])assert.equal(tick({state:s}),false,s);

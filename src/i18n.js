@@ -117,19 +117,19 @@ function detectLang(){
  try{const s=window.localStorage.getItem(LANG_KEY);if(LANGS.includes(s))return s}catch(e){}
  try{if(document.documentElement.lang==='en')return 'en';return /^de\b/i.test(navigator.language||'de')?'de':'en'}catch(e){return 'de'}
 }
-let LANG=detectLang();
+export let LANG=detectLang();
 const langListeners=[];
-function t(key,vars){const s=I18N[LANG][key]??I18N.de[key]??key;return vars?s.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??''):s}
+export function t(key,vars){const s=I18N[LANG][key]??I18N.de[key]??key;return vars?s.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??''):s}
 // Text for a message from the rules or the server; plain strings pass through.
-function say(m){return m&&typeof m==='object'?t(String(m.k),m):String(m??'')}
-function worldName(id){return t('world.'+id)}
-function worldShort(id){return t('world.'+id+'.short')}
+export function say(m){return m&&typeof m==='object'?t(String(m.k),m):String(m??'')}
+export function worldName(id){return t('world.'+id)}
+export function worldShort(id){return t('world.'+id+'.short')}
 function applyStaticText(root=document){
  if(!root.querySelectorAll)return;
  root.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
  root.querySelectorAll('[data-i18n-aria]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.i18nAria)));
  root.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.setAttribute('placeholder',t(el.dataset.i18nPlaceholder)));
 }
-function onLang(fn){langListeners.push(fn)}
-function setLang(next){if(!LANGS.includes(next))return;LANG=next;try{window.localStorage.setItem(LANG_KEY,next)}catch(e){}if(document.documentElement)document.documentElement.lang=next;applyStaticText();for(const fn of langListeners)fn(next)}
+export function onLang(fn){langListeners.push(fn)}
+export function setLang(next){if(!LANGS.includes(next))return;LANG=next;try{window.localStorage.setItem(LANG_KEY,next)}catch(e){}if(document.documentElement)document.documentElement.lang=next;applyStaticText();for(const fn of langListeners)fn(next)}
 if(document.documentElement)document.documentElement.lang=LANG;applyStaticText();

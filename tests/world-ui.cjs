@@ -21,11 +21,13 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
 (async()=>{
  const w=dom.window,d=w.document;await new Promise(r=>setTimeout(r,25));
  const meta=n=>d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content||'';assert.ok(meta('description').length>80&&meta('description').length<=160);assert.match(meta('og:image'),/^https:\/\/[^/]+\/og\.jpg$/);assert.match(d.querySelector('link[rel=canonical]').href,/^https:\/\//);assert.match(d.querySelector('link[rel=icon]').href,/^data:image\/png/);assert.equal(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent)['@type'],'VideoGame');assert.ok(!html.includes('__SITE_URL__')&&!html.includes('__FAVICON__'));assert.equal(d.getElementById('toast').getAttribute('aria-live'),'polite');
+ // The page's scripts are modules: nothing of the game is a global any more, only the four handles are.
+ for(const name of ['state','players','bombs','options','settings','update','start','t','MeowShared','game'])assert.equal(typeof w[name],'undefined','no global '+name);for(const name of ['meowDebug','meowOnline','meowShare','meowMusic'])assert.equal(typeof w[name],'object',name);
  assert.ok(w.meowDebug);assert.ok(d.querySelector('.credit').textContent.includes('v'+require('../package.json').version));assert.equal(w.meowDebug.snapshot().state,'splash');d.getElementById('splashStart').click();assert.equal(w.meowDebug.snapshot().state,'menu');d.getElementById('play').click();assert.ok(!html.includes('__VERSION__'));assert.equal(d.querySelectorAll('[data-world]').length,6);
  const toMenu=()=>{w.meowDebug.pause();d.getElementById('back').click();assert.equal(w.meowDebug.snapshot().state,'menu')};let sources=new Set();
  // Arena cards: large cut-outs that lie completely inside their source image.
  assert.ok([...d.querySelectorAll('[data-preview]')].every(c=>c.width===432&&c.height===288));
- for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){const [img,x,y,sw,sh]=w.worldPreviewArt(id);assert.ok(x>=0&&y>=0&&x+sw<=img.width&&y+sh<=img.height,id);assert.equal(sw/sh,1.5,id)}
+ for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){const [img,x,y,sw,sh]=w.meowDebug.worldPreviewArt(id);assert.ok(x>=0&&y>=0&&x+sw<=img.width&&y+sh<=img.height,id);assert.equal(sw/sh,1.5,id)}
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
    d.querySelector('[data-world="'+id+'"]').click();assert.equal(w.meowDebug.snapshot().world,id);
    d.getElementById('start').click();assert.equal(w.meowDebug.snapshot().state,'playing');
@@ -39,17 +41,17 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  d.getElementById('shareBack').click();assert.equal(w.meowDebug.snapshot().state,'ended');assert.ok(d.getElementById('shareOpen'));d.getElementById('again').click();assert.equal(w.meowDebug.snapshot().state,'playing');assert.equal(w.meowShare.available,false);toMenu();
  // Cat gestures: six poses per cat in the sheet; blink 210 ms, wag two swings of 130 ms per position, ear two flicks of 90 ms.
  {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/cat-cast-32.webp'))),[768,128]);
-  assert.deepEqual([-1,0,59,60,149,150,209,210].map(ms=>w.lidFrame(ms)),[0,1,1,2,2,1,1,0]);
-  assert.deepEqual([-1,0,129,130,260,389,390,520,780,1039,1040].map(ms=>w.tailFrame(ms)),[0,1,1,0,2,2,0,1,2,0,0]);
-  assert.deepEqual([-1,0,89,90,179,180,269,270].map(ms=>w.earFrame(ms)),[0,1,1,0,0,1,1,0]);
+  assert.deepEqual([-1,0,59,60,149,150,209,210].map(ms=>w.meowDebug.lidFrame(ms)),[0,1,1,2,2,1,1,0]);
+  assert.deepEqual([-1,0,129,130,260,389,390,520,780,1039,1040].map(ms=>w.meowDebug.tailFrame(ms)),[0,1,1,0,2,2,0,1,2,0,0]);
+  assert.deepEqual([-1,0,89,90,179,180,269,270].map(ms=>w.meowDebug.earFrame(ms)),[0,1,1,0,0,1,1,0]);
   // One gesture at a time per cat: within a run of poses only one family (lids 1-2, tail 3-4, ear 5) appears, and runs are separated by rest.
   const family=p=>p===0?0:p<3?1:p<5?2:3,seen=new Set(),runs=[];let run=null,rest=0;
-  for(let t=0;t<180000;t+=10){const p=w.poseOf(3,t);seen.add(p);if(p){if(!run||rest>400){run={start:t,kinds:new Set()};runs.push(run)}run.kinds.add(family(p));rest=0}else rest+=10}
+  for(let t=0;t<180000;t+=10){const p=w.meowDebug.poseOf(3,t);seen.add(p);if(p){if(!run||rest>400){run={start:t,kinds:new Set()};runs.push(run)}run.kinds.add(family(p));rest=0}else rest+=10}
   assert.deepEqual([...seen].sort(),[0,1,2,3,4,5]);assert.ok(runs.every(r=>r.kinds.size===1),'no mixed gestures');assert.ok(runs.length>=30&&runs.length<=80,'a gesture every few seconds')}
  // Dog: three poses times four directions in the sheet; it stands while waiting and takes two steps per tile.
- {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/dog-32.webp'))),[96,128]);assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/items-22.webp'))),[66,22]);w.meowDebug.start();assert.deepEqual([1,0,.2,.49,.5,.99].map(progress=>w.dogPose({progress})),[0,1,1,1,2,2]);toMenu()}
+ {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/dog-32.webp'))),[96,128]);assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/items-22.webp'))),[66,22]);w.meowDebug.start();assert.deepEqual([1,0,.2,.49,.5,.99].map(progress=>w.meowDebug.dogPose({progress})),[0,1,1,1,2,2]);toMenu()}
  // The garden painting is repainted once on load so its mock-up clock is gone.
- {const clean=w.withoutPaintedClock({width:1448,height:1086});assert.equal(clean.tagName,'CANVAS');assert.equal(clean.width,1448);assert.equal(clean.height,1086)}
+ {const clean=w.meowDebug.withoutPaintedClock({width:1448,height:1086});assert.equal(clean.tagName,'CANVAS');assert.equal(clean.width,1448);assert.equal(clean.height,1086)}
  // Player cards: portrait block first, role tag on it, then name, hearts and power-ups.
  w.meowDebug.setMode('coop');w.meowDebug.start();w.meowDebug.advance(.2);await new Promise(r=>setTimeout(r,160));w.meowDebug.advance(.02);
  const cards=[...d.querySelectorAll('#hud .player')];assert.equal(cards.length,4);

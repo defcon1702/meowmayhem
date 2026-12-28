@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const ctx=vm.createContext({document:{},location:{search:''},window:{},navigator:{language:'de-DE'},URLSearchParams});
-vm.runInContext(read('src/i18n.js')+'\nthis.api={I18N,t,say,setLang,worldName,get LANG(){return LANG}};',ctx);
+const I18N_CODE=require('./bundle.cjs').bundle('src/i18n.js');vm.runInContext(I18N_CODE,ctx);ctx.api=ctx.__ev('({I18N,t,say,setLang,worldName,get LANG(){return LANG}})');
 const {I18N,t,say,setLang}=ctx.api,de=Object.keys(I18N.de).sort(),en=Object.keys(I18N.en).sort();
 assert.deepEqual(en,de,'both languages carry the same keys');
 const slots=s=>[...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join();
@@ -26,7 +26,7 @@ for(const f of ['shared/rules.ts','shared/worlds.ts','server/rooms.ts','server/e
 // Lookup, fallback and switching.
 assert.equal(ctx.api.LANG,'de');assert.equal(t('win.cat',{name:'Cleo'}),'Cleo gewinnt!');assert.equal(say({k:'win.cat',name:'Suri'}),'Suri gewinnt!');assert.equal(say('frei'),'frei');assert.equal(t('no.such.key'),'no.such.key');
 setLang('en');assert.equal(ctx.api.LANG,'en');assert.equal(say({k:'win.team0'}),'Team Pink wins!');assert.equal(ctx.api.worldName('living-room'),'Living Room');setLang('fr');assert.equal(ctx.api.LANG,'en');setLang('de');
-const detect=(lang,search='',page='de')=>{const c=vm.createContext({document:{documentElement:{lang:page}},location:{search},window:{},navigator:{language:lang},URLSearchParams});vm.runInContext(read('src/i18n.js')+'\nthis.lang=LANG',c);return c.lang};
+const detect=(lang,search='',page='de')=>{const c=vm.createContext({document:{documentElement:{lang:page}},location:{search},window:{},navigator:{language:lang},URLSearchParams});vm.runInContext(I18N_CODE,c);return c.__ev('LANG')};
 assert.equal(detect('de-AT'),'de');assert.equal(detect('fr-FR'),'en');assert.equal(detect('de-DE','?lang=en'),'en');assert.equal(detect('de-DE','','en'),'en');assert.equal(detect('en-US','?lang=de'),'de');
 // The pixel font has a glyph for everything except the ellipsis, which falls back to the web font.
 const glyphs=JSON.parse(read('src/pixel-ui.js').match(/PIXEL_GLYPHS=(\{.*?\});/s)[1]);

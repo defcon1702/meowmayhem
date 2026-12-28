@@ -1,8 +1,12 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
-let settingsReturn='menu',settingsTab='display',capturing=null,settingsNote='';
+import {t,setLang,LANG} from './i18n.js';
+import {settings,LEVEL_MAX,DEVICES,KEY_ACTIONS,setLevel,saveSettings,setDevice,keyName,resetControls,LOOKS,bindKey} from './settings.js';
+import {currentScreen,setMatchMenu,returnTo,show,tabRow} from './menu.js';
+import {setState,pads,$,sound} from './game.js';
+export let settingsReturn='menu',settingsTab='display',capturing=null,settingsNote='';
 const SETTINGS_TABS=['display','audio','controls'];
-function openSettings(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;settingsReturn=from;settingsNote='';if(from==='match')matchMenu='settings';else state='settings';renderSettings()}
-function closeSettings(){capturing=null;returnTo(settingsReturn)}
+export function openSettings(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;settingsReturn=from;settingsNote='';if(from==='match')setMatchMenu('settings');else setState('settings');renderSettings()}
+export function closeSettings(){capturing=null;returnTo(settingsReturn)}
 function levelRow(kind){
  const s=settings[kind],level=s.on?s.level:0,name=t('set.'+kind);
  // iPhone and iPad ignore the volume of web audio elements; a slider there would do nothing.
@@ -14,7 +18,7 @@ function controlColumn(i){
  const connected=new Set(pads().map(p=>p.index)),p=settings.players[i],label='P'+(i+1);
  return '<div class="set-player"><strong>'+label+'</strong><label><select data-device="'+i+'" aria-label="'+label+' '+t('set.device')+'">'+DEVICES.map(d=>'<option value="'+d+'"'+(d===p.device?' selected':'')+'>'+(d.startsWith('pad')?(connected.has(+d[3])?'● ':'○ ')+t('set.device.pad',{n:+d[3]+1}):t('set.device.'+d))+'</option>').join('')+'</select></label><div class="key-list">'+KEY_ACTIONS.map(a=>'<div class="key-row"><span>'+t('set.key.'+a)+'</span><button class="key-bind" data-key="'+i+'.'+a+'"></button></div>').join('')+'</div></div>';
 }
-function renderSettings(focus=''){
+export function renderSettings(focus=''){
  const body=settingsTab==='audio'?levelRow('music')+levelRow('sound')
   :settingsTab==='controls'?toggleRow('pads',settings.pads)+toggleRow('rumble',settings.rumble)+'<div class="settings set-players">'+controlColumn(0)+controlColumn(1)+'</div><p class="hint" role="status">'+(settingsNote||t('set.keys.hint'))+'</p><button class="btn" id="keysReset">'+t('set.keys.reset')+'</button>'
   :toggleRow('shake',settings.shake)+'<div class="set-row"><span>'+t('set.look')+'</span><button class="mode set-toggle" id="setLook">'+t('set.look.'+settings.look)+'</button></div><div class="set-row"><span>'+t('set.language')+'</span><button class="mode set-toggle" id="setLang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div>';
@@ -38,10 +42,13 @@ function renderSettings(focus=''){
  if(focus)panel.querySelector(focus)?.focus();
 }
 // The next key press belongs to the binding that is being changed.
-function captureKey(e){
+export function captureKey(e){
  e.preventDefault();if(e.repeat)return;
  const {id,player,action}=capturing;
  if(e.code==='Escape'){capturing=null;settingsNote=''}
  else{const done=bindKey(player,action,e.code,e.key);if(!done)settingsNote=t('set.key.refused');else{capturing=null;settingsNote=done.swapped?t('set.key.swapped',{p:'P'+(done.swapped.player+1),action:t('set.key.'+done.swapped.action)}):t('set.key.saved')}}
  renderSettings('[data-key="'+id+'"]');
 }
+// Other modules cannot assign to an imported binding; they change these through a function.
+export function setCapturing(v){return capturing=v}
+export function setSettingsNote(v){return settingsNote=v}

@@ -53,9 +53,10 @@ npm start          # http://localhost:3000
 Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. Im Koop sind Wellen des Partners ungefährlich, die eigenen nicht. Nach 45 Sekunden kann ein Hund auftauchen und Katzen wegschubsen. Der Laserpointer lockt Gegner-CPU kurz zu einem sichtbaren Punkt. In jeder Runde wird das Spielfeld neu erzeugt.
 
 ## Entwicklung
-Canvas 2D, Gamepad API, kein Framework, bewusst ohne Phaser. Server und gemeinsame Regeln sind TypeScript, die Seitenskripte noch JavaScript. Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `typescript` (Typprüfung), `esbuild` (bündelt die Regeln in die Seite) und `jsdom` (DOM-Tests) werden nur zum Entwickeln und Bauen gebraucht.
+Canvas 2D, Gamepad API, kein Framework, bewusst ohne Phaser. Server und gemeinsame Regeln sind TypeScript, die Seitenskripte JavaScript-Module (Einstieg `src/main.js`, vom Build zu einem Skript gebündelt). Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `typescript` (Typprüfung), `esbuild` (bündelt die Regeln in die Seite) und `jsdom` (DOM-Tests) werden nur zum Entwickeln und Bauen gebraucht.
 
 - `shared/rules.ts`: gemeinsame Spiel-, Kollisions- und CPU-Regeln als Modul. Der Server importiert sie (`server/engine.ts`), der Build bündelt sie in die Seite.
+- `src/round.js`: die eine Runde der Seite (`game`), ihre Optionen und Eingaben.
 - `src/game.js`: lokale Eingabe, HUD, Rendering.
 - `src/menu.js`: Splash, Hauptmenü, Rundenwahl, Hilfe, Pause- und Online-Menü, Bedienung per Tastatur und Gamepad.
 - `shared/worlds.ts` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
