@@ -7,7 +7,8 @@ import { state, setState } from './game.js';
 import { say, t, worldName, LANG } from './i18n.js';
 import { settings } from './settings.js';
 import { cats, sprite, imgs, catRect } from './sprites.js';
-(function () {
+// The winner card. Other modules import this; the window keeps a handle for tests.
+export const meowShare = (function () {
   const KEY = 'meow-mayhem.share.v1',
     DAY = 24 * 60 * 60 * 1000;
   // Layout per format in output pixels. Pixel art is only ever scaled by whole numbers.
@@ -412,7 +413,7 @@ import { cats, sprite, imgs, catRect } from './sprites.js';
     last = null;
     blob = null;
   }
-  window.meowShare = Object.assign(api, {
+  Object.assign(api, {
     record,
     markup,
     bind,
@@ -432,4 +433,6 @@ import { cats, sprite, imgs, catRect } from './sprites.js';
       },
     },
   });
+  window.meowShare = api;
+  return api;
 })();

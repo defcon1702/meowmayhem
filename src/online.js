@@ -1,4 +1,5 @@
 // Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
+import { meowShare } from './share.js';
 import { WORLDS, WORLD_IDS, DEFAULT_WORLD, validWorld, DIRS, STEP, position } from '../shared/index.ts';
 import { sound } from './audio.js';
 import { $ } from './dom.js';
@@ -34,7 +35,8 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
     .map((id) => '<option value="' + id + '"' + (id === value ? ' selected' : '') + '>' + label(id) + '</option>')
     .join('');
 }
-(function () {
+// The page's online side. Other modules import this; the window keeps a handle for tests.
+export const meowOnline = (function () {
   let ws = null,
     id = null,
     room = null,
@@ -409,7 +411,7 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
     setMatchMenu('');
     $('overlay').hidden = false;
     const host = room?.host === id,
-      share = window.meowShare?.markup() || { teaser: '', button: '' };
+      share = meowShare?.markup() || { teaser: '', button: '' };
     $('panel').innerHTML =
       '<div class="eyebrow">' +
       t('online.result.eyebrow') +
@@ -429,7 +431,7 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
       '</button></div>';
     if (host) $('onlineAgain').onclick = () => send({ type: 'start' });
     $('onlineBack').onclick = leave;
-    window.meowShare?.bind(() => result({ winner }));
+    meowShare?.bind(() => result({ winner }));
   }
   // Use exactly the shared movement and collision logic; do not predict hits/drops.
   function stepPrediction(p, dir) {
@@ -553,7 +555,7 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
       clearPrediction();
       boardKey = '';
       game.particles = [];
-      window.meowShare?.clear();
+      meowShare?.clear();
       keys.clear();
       keyOrder.length = 0;
       actions.forEach((a) => (a.bomb = a.laser = false));
@@ -596,7 +598,7 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
         else if (ev.type === 'puff') puff(ev.x, ev.y, ev.color, ev.n);
       }
       if (state === 'ended' && was !== 'ended') {
-        window.meowShare?.record({
+        meowShare?.record({
           mode: 'versus',
           online: true,
           world: activeWorld,
@@ -658,7 +660,7 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
       beginReconnect();
     }
   }
-  window.meowOnline = {
+  const api = {
     open,
     leave,
     tick,
@@ -683,4 +685,6 @@ function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' :
       return slot;
     },
   };
+  window.meowOnline = api;
+  return api;
 })();

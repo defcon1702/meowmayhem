@@ -1,4 +1,5 @@
 // Drawing the arena, the cats and everything on the board, including screen shake.
+import { meowOnline } from './online.js';
 import {
   clamp,
   dist,
@@ -42,7 +43,7 @@ export function rumble(b) {
   }
   if (!settings.rumble) return;
   playerPads(pads()).forEach((pad, i) => {
-    const p = game.players[window.meowOnline?.active ? window.meowOnline.slot : i];
+    const p = game.players[meowOnline?.active ? meowOnline.slot : i];
     if (!pad || !p?.alive) return;
     const proximity = 1 - clamp(dist(cell(p), b) / 9, 0, 1),
       strength = 0.18 + 0.65 * proximity,
@@ -274,7 +275,7 @@ export function draw() {
     ctx.fillStyle = '#fff5f5';
     ctx.fillRect(x - 1, y - 1, 2, 2);
   }
-  const online = window.meowOnline?.active ? window.meowOnline : null;
+  const online = meowOnline?.active ? meowOnline : null;
   const drawables = game.players.filter((p) => p.alive).map((p) => ({ ...(online ? online.view(p) : p), kind: 'cat' }));
   if (game.dog && game.dog.warning <= 0)
     drawables.push({ ...(online ? online.viewDog(game.dog) : game.dog), kind: 'dog' });

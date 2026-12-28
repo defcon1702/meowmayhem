@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.9 (Feinschliff: Importe statt Fenster)
+- Im Spiel ändert sich nichts.
+- Die Module holen Online, Siegerkarte und Musik per Import statt über das Fenster. Die Typprüfung kennt damit deren Funktionen und meldet falsche Aufrufe.
+
 ## v0.25.8 (Formatierer)
 - Im Spiel ändert sich nichts.
 - Der Code ist einheitlich formatiert (Prettier); die Zeilen mit mehreren hundert Zeichen sind weg. `npm test` prüft das Format mit.

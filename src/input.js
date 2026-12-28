@@ -1,4 +1,5 @@
 // Local input: keyboard state, gamepads and which player uses what.
+import { meowOnline } from './online.js';
 import { DIRS } from '../shared/index.ts';
 import { humans, pause } from './game.js';
 import { currentScreen, padMenu } from './menu.js';
@@ -18,7 +19,7 @@ export function pads() {
         .filter((p) => p.connected);
 }
 function localPlayers() {
-  return window.meowOnline?.active ? 1 : humans();
+  return meowOnline?.active ? 1 : humans();
 }
 export function usesKeyboard(i) {
   const d = settings.players[i].device;

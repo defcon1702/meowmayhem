@@ -1,5 +1,7 @@
 // Screens around the game: splash, main menu, round setup, help and the menu during an online match.
 // Also moves the focus with arrow keys, D-pad or stick on every screen, including the online and winner card panels.
+import { meowOnline } from './online.js';
+import { meowShare } from './share.js';
 import { DROPS, clamp } from '../shared/index.ts';
 import { $ } from './dom.js';
 import {
@@ -102,7 +104,7 @@ export function showMenu() {
       '</button></div>',
   );
   $('play').onclick = showSetup;
-  $('onlinePlay').onclick = () => window.meowOnline?.open();
+  $('onlinePlay').onclick = () => meowOnline?.open();
   $('leaderboard').onclick = openRanking;
   $('settings').onclick = openSettings;
   $('help').onclick = openHelp;
@@ -173,7 +175,7 @@ export let rulesReturn = 'setup',
 const RULE_SWITCHES = ['flaps', 'ghosts', 'dog'],
   ruleName = (type) => t('legend.' + (type === 'cap' ? 'ball' : type));
 function ruleSource() {
-  return rulesReturn === 'online-lobby' ? window.meowOnline?.rules() : options;
+  return rulesReturn === 'online-lobby' ? meowOnline?.rules() : options;
 }
 // One line that says what is off, for the button that opens the screen and for guests in a room.
 export function rulesSummary(r) {
@@ -203,13 +205,13 @@ export function openRules(from) {
   renderRules();
 }
 function closeRules() {
-  if (rulesReturn === 'online-lobby' && window.meowOnline?.rules()) window.meowOnline.lobby();
+  if (rulesReturn === 'online-lobby' && meowOnline?.rules()) meowOnline.lobby();
   else if (rulesReturn === 'online-lobby') showMenu();
   else showSetup();
 }
 function changeRules(change, focus) {
   rulesFocus = focus;
-  if (rulesReturn === 'online-lobby') window.meowOnline.config(change);
+  if (rulesReturn === 'online-lobby') meowOnline.config(change);
   else {
     Object.assign(options, change);
     saveRules();
@@ -442,14 +444,14 @@ function renderMatchMenu(lost = '') {
     lost ? t('pause.padLost', { p: lost }) : t('match.text'),
     closeMatchMenu,
     t('online.leave'),
-    () => window.meowOnline.leave(),
+    () => meowOnline.leave(),
   );
 }
 export function openMatchMenu(lost = '') {
   matchMenu = 'match';
   keys.clear();
   keyOrder.length = 0;
-  window.meowOnline.neutral();
+  meowOnline.neutral();
   renderMatchMenu(lost);
 }
 export function closeMatchMenu() {
@@ -604,7 +606,7 @@ function goBack() {
   if (s === 'settings') closeSettings();
   else if (s === 'help') closeHelp();
   else if (s === 'leaderboard') closeRanking();
-  else if (s === 'share') window.meowShare.close();
+  else if (s === 'share') meowShare.close();
   else if (s === 'setup') showMenu();
   else if (s === 'rules') closeRules();
   else if (s === 'paused') pause();

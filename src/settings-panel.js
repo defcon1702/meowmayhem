@@ -1,4 +1,5 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
+import { meowMusic } from './music.js';
 import { sound } from './audio.js';
 import { $ } from './dom.js';
 import { setState } from './game.js';
@@ -41,7 +42,7 @@ function levelRow(kind) {
     level = s.on ? s.level : 0,
     name = t('set.' + kind);
   // iPhone and iPad ignore the volume of web audio elements; a slider there would do nothing.
-  if (kind === 'music' && window.meowMusic && !window.meowMusic.adjustable) return toggleRow('music', s.on);
+  if (kind === 'music' && meowMusic && !meowMusic.adjustable) return toggleRow('music', s.on);
   return (
     '<label class="set-row"><span>' +
     name +
