@@ -17,7 +17,7 @@ function controlColumn(i){
 function renderSettings(focus=''){
  const body=settingsTab==='audio'?levelRow('music')+levelRow('sound')
   :settingsTab==='controls'?toggleRow('pads',settings.pads)+'<div class="settings set-players">'+controlColumn(0)+controlColumn(1)+'</div><p class="hint" role="status">'+(settingsNote||t('set.keys.hint'))+'</p><button class="btn" id="keysReset">'+t('set.keys.reset')+'</button>'
-  :toggleRow('rumble',settings.rumble)+toggleRow('shake',settings.shake)+'<div class="set-row"><span>'+t('set.language')+'</span><button class="mode set-toggle" id="setLang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div>';
+  :toggleRow('rumble',settings.rumble)+toggleRow('shake',settings.shake)+'<div class="set-row"><span>'+t('set.look')+'</span><button class="mode set-toggle" id="setLook">'+t('set.look.'+settings.look)+'</button></div><div class="set-row"><span>'+t('set.language')+'</span><button class="mode set-toggle" id="setLang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div>';
  const panel=$('panel');
  show('<h1>'+t('set.title')+'</h1>'+tabRow(SETTINGS_TABS,settingsTab,'set.tab.')+'<div class="set-body">'+body+'</div><button class="play" id="settingsBack">'+t('btn.back')+'</button>');
  const all=(sel,fn)=>panel.querySelectorAll(sel).forEach(fn),again=sel=>{capturing=null;settingsNote='';renderSettings(sel)};
@@ -32,6 +32,7 @@ function renderSettings(focus=''){
   b.onclick=()=>{if(active){again('[data-key="'+b.dataset.key+'"]');return}capturing={id:b.dataset.key,player:+i,action};settingsNote=t('set.key.pressHint');renderSettings('[data-key="'+b.dataset.key+'"]')};
  });
  if($('keysReset'))$('keysReset').onclick=()=>{resetControls();again('#keysReset')};
+ if($('setLook'))$('setLook').onclick=()=>{settings.look=LOOKS[(LOOKS.indexOf(settings.look)+1)%LOOKS.length];saveSettings();again('#setLook')};
  if($('setLang'))$('setLang').onclick=()=>setLang(LANG==='de'?'en':'de');
  $('settingsBack').onclick=closeSettings;
  if(focus)panel.querySelector(focus)?.focus();

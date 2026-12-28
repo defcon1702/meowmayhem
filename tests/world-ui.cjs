@@ -4,8 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {JSDOM}=require(process.env.JSDOM_PATH||'jsdom');
 const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
 let frames=[],draws=0,audio;
-// Runtime art is WebP (VP8X with alpha, plain VP8 without); PNG stays supported for replaced assets.
-function imageSize(b){const tag=b.toString('latin1',12,16);if(b.toString('latin1',0,4)!=='RIFF')return [b.readUInt32BE(16),b.readUInt32BE(20)];if(tag==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(tag==='VP8 ')return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];throw Error('Unsupported image chunk '+tag)}
+// Runtime art is WebP (VP8X with alpha, plain VP8 without, VP8L lossless); PNG stays supported for replaced assets.
+function imageSize(b){const tag=b.toString('latin1',12,16);if(b.toString('latin1',0,4)!=='RIFF')return [b.readUInt32BE(16),b.readUInt32BE(20)];if(tag==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];if(tag==='VP8 ')return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];if(tag==='VP8L'){const n=b.readUInt32LE(21);return [1+(n&0x3fff),1+(n>>>14&0x3fff)]}throw Error('Unsupported image chunk '+tag)}
 const errors=[];
 const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
  Object.defineProperty(w.navigator,'language',{value:'de-DE',configurable:true});
@@ -19,7 +19,7 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  w.HTMLCanvasElement.prototype.toBlob=function(cb){cb(new w.Blob(['png'],{type:'image/png'}))};
 }});
 (async()=>{
- const w=dom.window,d=w.document;await new Promise(r=>setTimeout(r,25));
+ const w=dom.window,d=w.document;for(let i=0;i<100&&w.meowDebug?.snapshot().state!=="splash";i++)await new Promise(r=>setTimeout(r,10));
  const meta=n=>d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content||'';assert.ok(meta('description').length>80&&meta('description').length<=160);assert.match(meta('og:image'),/^https:\/\/[^/]+\/og\.jpg$/);assert.match(d.querySelector('link[rel=canonical]').href,/^https:\/\//);assert.match(d.querySelector('link[rel=icon]').href,/^data:image\/png/);assert.equal(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent)['@type'],'VideoGame');assert.ok(!html.includes('__SITE_URL__')&&!html.includes('__FAVICON__'));assert.equal(d.getElementById('toast').getAttribute('aria-live'),'polite');
  assert.ok(w.meowDebug);assert.ok(d.querySelector('.credit').textContent.includes('v'+require('../package.json').version));assert.equal(w.meowDebug.snapshot().state,'splash');d.getElementById('splashStart').click();assert.equal(w.meowDebug.snapshot().state,'menu');d.getElementById('play').click();assert.ok(!html.includes('__VERSION__'));assert.equal(d.querySelectorAll('[data-world]').length,6);
  const toMenu=()=>{w.meowDebug.pause();d.getElementById('back').click();assert.equal(w.meowDebug.snapshot().state,'menu')};let sources=new Set();
@@ -54,7 +54,8 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  click('[data-tab="controls"]');assert.equal(d.querySelectorAll('[data-key]').length,12);assert.equal(d.querySelectorAll('[data-device]').length,2);
  click('[data-key="0.bomb"]');press('KeyW','w',{ctrlKey:true});assert.equal(saved().players[0].keys.bomb,'KeyW');assert.equal(saved().players[0].keys.up,'Space','taken key is swapped');
  click('[data-key="0.bomb"]');press('Escape','Escape');assert.equal(st().state,'settings');assert.equal(saved().players[0].keys.bomb,'KeyW');click('[data-key="0.bomb"]');press('ControlLeft','Control');assert.equal(saved().players[0].keys.bomb,'KeyW');press('KeyE','e');assert.equal(saved().players[0].keys.bomb,'KeyE');
- click('[data-tab="display"]');click('[data-toggle="shake"]');assert.equal(saved().shake,false);assert.equal(saved().rumble,true);click('#setLang');assert.equal(d.documentElement.lang,'en');assert.equal(st().state,'settings');click('#setLang');
+ click('[data-tab="display"]');click('[data-toggle="shake"]');assert.equal(saved().shake,false);assert.equal(saved().rumble,true);{const size=()=>w.meowDebug.spriteInfo().map(c=>c.directions.map(s=>s.w+'x'+s.h).join()),old=size();click('#setLook');assert.equal(saved().look,'study');assert.ok(size().every(s=>s==='26x24,26x24,26x24,26x24'));click('#setLook');assert.equal(saved().look,'classic');assert.deepEqual(size(),old,'the original cats come back unchanged')}
+ click('#setLang');assert.equal(d.documentElement.lang,'en');assert.equal(st().state,'settings');click('#setLang');
  press('Escape','Escape');assert.equal(st().state,'menu');w.meowDebug.setMode('solo');w.meowDebug.start();d.activeElement?.blur();
  press('KeyE','e');w.meowDebug.advance(.02);assert.equal(st().bombs.filter(b=>b.owner===0).length,1,'new key places the yarn ball');
  w.meowDebug.pause();const before=st();d.getElementById('settings').click();click('[data-tab="controls"]');click('#keysReset');assert.equal(saved().players[0].keys.bomb,'Space');click('#settingsBack');assert.equal(st().state,'paused');assert.equal(st().remaining,before.remaining);d.getElementById('resume').click();assert.equal(st().state,'playing');toMenu();

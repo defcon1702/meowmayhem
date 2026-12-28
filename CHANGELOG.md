@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.11.0 (Neue Figuren zum Testen)
+- **Figuren umschaltbar:** Unter Einstellungen, Anzeige lassen sich die Katzen der „Proportion Study 05“ ausprobieren. Voreingestellt bleiben die bisherigen, ein Klick wechselt jederzeit zurück, auch mitten in der Runde. Gilt für Arena, Spielerkarten und Siegerkarte und nur auf dem eigenen Gerät.
+
 ## v0.10.0 (Menü)
 - **Splash und Hauptmenü:** Das Spiel beginnt mit einem Startbild und einem richtigen Hauptmenü: Spielen, Online, Rangliste, Einstellungen, Hilfe. Modus, Arena und Gegner stehen unter „Spielen“.
 - **Im Spiel nur das Nötigste:** Spielerkarten, Uhr, Arena und ein kleiner Pause-Knopf. Kopfleiste, Tastenhilfe und Legende sind weg, die Arena nutzt das ganze Fenster, und die Seite scrollt nicht mehr.

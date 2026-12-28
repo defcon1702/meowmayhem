@@ -34,7 +34,7 @@ let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null,
 let masterGain=null;
 const SOUND_GAIN=.24;
 const keys=new Set(), keyOrder=[], actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
-const imgs={}, cats=[], art={};
+const imgs={}, cats=[], casts={classic:[],study:[]}, art={};
 const load=(url)=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
 function sprite(image,rect,threshold=165,maxSize=32){
  const [x,y,w,h]=rect, c=document.createElement('canvas');c.width=w;c.height=h;const cctx=c.getContext('2d');cctx.drawImage(image,x,y,w,h,0,0,w,h);
@@ -45,11 +45,15 @@ function sprite(image,rect,threshold=165,maxSize=32){
 }
 // Cell of one cat (0-3) and direction (0-3) in the character sheet.
 function catRect(c,d){const xx=[0,385,725,1045,1456].map(v=>Math.round(v*imgs.cats.width/1456)),yy=[0,305,550,801,1088].map(v=>Math.round(v*imgs.cats.height/1088));return [xx[c],yy[d],xx[c+1]-xx[c],yy[d+1]-yy[d]]}
+// The study is drawn at its final size: whole cells, no trimming and no scaling.
+function studyCell(c,d){const s=document.createElement('canvas');s.width=26;s.height=24;s.getContext('2d').drawImage(imgs.study,c*26,d*24,26,24,0,0,26,24);return s}
+function applyLook(){if(cats[0]&&cats[0]===casts[settings.look][0])return;cats.splice(0,cats.length,...casts[settings.look]);if(ready)renderHUD(true)}
 async function loadArt(){
- [imgs.cats,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
+ [imgs.cats,imgs.tiles,imgs.garden,imgs.splash,imgs.study]=await Promise.all([ASSETS.cats,ASSETS.tiles,ASSETS.garden,ASSETS.splash,ASSETS.study].map(load));
  imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
- for(let c=0;c<4;c++){cats[c]=[];for(let d=0;d<4;d++)cats[c][d]=sprite(imgs.cats,catRect(c,d),190,26);}
+ for(let c=0;c<4;c++){casts.classic[c]=[];casts.study[c]=[];for(let d=0;d<4;d++){casts.classic[c][d]=sprite(imgs.cats,catRect(c,d),190,26);casts.study[c][d]=studyCell(c,d)}}
+ applyLook();
  const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
  for(const [name,rect] of Object.entries(boxes))art[name]=sprite(imgs.tiles,rect,194);
  art.floor=imgs.tiles;
@@ -120,6 +124,7 @@ function pads(){return !settings.pads?[]:Array.from(navigator.getGamepads?.()||[
 function refreshSettings(){
  if(!settings.shake){shake=0;shakeStrength=0;canvas.style.transform='none'}
  if(masterGain)masterGain.gain.value=SOUND_GAIN*volume('sound');
+ applyLook();
  // A changed device is not a lost gamepad.
  padUsed.fill(false);
 }
@@ -194,7 +199,7 @@ function draw(){if(!ready)return;
 }
 function renderHUD(force=false){if(!force&&performance.now()-hudAt<120)return;hudAt=performance.now();const fmt=n=>String(n).padStart(2,'0'),seconds=Math.ceil(remaining),clockText=fmt(Math.floor(seconds/60))+':'+fmt(seconds%60);
  let markup='';for(let i=0;i<4;i++){if(i===2)markup+='<div class="clock"><small>'+t('hud.round')+'</small><span>'+clockText+'</span></div>';const p=players[i];if(!p){markup+='<div class="player out"><div class="pface"></div><div class="pinfo"><div class="pname">'+t('hud.free')+'</div></div></div>';continue}markup+='<div class="player c'+i+(p.alive?'':' out')+'"><div class="pface"><canvas class="portrait" data-cat="'+i+'" width="32" height="32"></canvas><span class="ptag'+(p.human?'':' cpu')+'">'+(p.human?(window.meowOnline?.active&&i===window.meowOnline.slot?t('hud.you'):'P'+(i+1)):'CPU')+'</span></div><div class="pinfo"><div class="prow"><div class="pname">'+p.name+'</div>'+(options.mode==='coop'?'<span class="team-tag">'+t('team.'+(p.team===0?0:1)+'.tag')+'</span>':'')+'</div><div class="hearts">'+'♥'.repeat(p.hp)+'♡'.repeat(3-p.hp)+'</div><div class="pstats"><span>'+t('hud.cap')+p.cap+'</span><span>'+t('hud.range')+p.range+'</span>'+(p.laser?'<span>•'+p.laser+'</span>':'')+'</div></div></div>'}
- if(markup===hudMarkup&&!force)return;hudMarkup=markup;$('hud').innerHTML=markup;$('hud').querySelectorAll('canvas[data-cat]').forEach(c=>{let x=c.getContext('2d');x.imageSmoothingEnabled=false;let img=cats[+c.dataset.cat][0],s=Math.min(32/img.width,32/img.height);x.drawImage(img,Math.floor((32-img.width*s)/2),Math.floor((32-img.height*s)/2),Math.round(img.width*s),Math.round(img.height*s))});
+ if(markup===hudMarkup&&!force)return;hudMarkup=markup;$('hud').innerHTML=markup;$('hud').querySelectorAll('canvas[data-cat]').forEach(c=>{let x=c.getContext('2d');x.imageSmoothingEnabled=false;let img=cats[+c.dataset.cat][0],s=settings.look==='study'?1:Math.min(32/img.width,32/img.height);x.drawImage(img,Math.floor((32-img.width*s)/2),Math.floor((32-img.height*s)/2),Math.round(img.width*s),Math.round(img.height*s))});
 }
 // Fixed 60 Hz simulation, inputs are sampled before stepping. No CSS zoom on a blast.
 function runFixedSteps(dt,padDirs){
