@@ -3,11 +3,12 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
+import {buildSync} from 'esbuild';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 // Runtime art is the WebP copy in assets/game (cwebp -q 92 -alpha_q 100 of the PNG originals in assets/concepts).
 const data=p=>'data:image/webp;base64,'+fs.readFileSync(path.join(root,'assets/game',p)).toString('base64');
-// package.json is the only place the version is written; the page and the server receive it here.
+// package.json is the only place the version is written; the page receives it here.
 const version=JSON.parse(read('package.json')).version;
 // Absolute address for canonical link and link previews; relative paths do not work there.
 const site=(process.env.SITE_URL||'https://meow.mycatisfat.de').replace(/\/+$/,'');
@@ -36,8 +37,14 @@ const PAGES={
   ogImageAlt:'Four pixel cats chase yarn balls through a cherry blossom garden, with the Meow Mayhem logo above.',
   noscript:'Meow Mayhem is an arcade game for the browser and needs JavaScript. Please enable JavaScript and reload the page.'}
 };
+// Rules and arenas are TypeScript modules the server imports directly. The page gets them as one script that defines MeowShared.
+const shared=buildSync({entryPoints:[path.join(root,'shared/index.ts')],bundle:true,format:'iife',globalName:'MeowShared',target:'es2022',charset:'utf8',legalComments:'none',write:false}).outputFiles[0].text
+ // esbuild marks side-effect-free calls for minifiers; the marker looks like one of this build's placeholders.
+ .replaceAll('/* @__PURE__ */ ','');
+// The tests that run page scripts without a browser load the same bundle from here.
+fs.mkdirSync(path.join(root,'.test'),{recursive:true});fs.writeFileSync(path.join(root,'.test/shared.js'),shared);
 const attr=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-const base=read('src/index.template.html').replace('__FONT__',font).replace('__CATS__',data('cat-cast-directions-v4.webp')).replace('__CATS32__',data('cat-cast-32.webp')).replace('__DOG__',data('dog-32.webp')).replace('__ITEMS__',data('items-22.webp')).replace('__TILES__',data('garden-atlas-concept.webp')).replace('__GARDEN__',data('koi-sakura.webp')).replace('__MUSIC__',music).replace('__WORLD_MUSIC__',JSON.stringify(worldMusic)).replace('__WORLD_IMAGES__',JSON.stringify(worldImages)).replace('__SPLASH__',data('splash.webp')).replace('__SHARE_ART__',JSON.stringify(shareArt)).replace('__GAME_JS__',()=>read('src/i18n.js')+'\n'+read('src/settings.js')+'\n'+read('src/worlds.js')+'\n'+read('src/rules.js')+'\n'+read('src/world-art.js')+'\n'+read('src/settings-panel.js')+'\n'+read('src/menu.js')+'\n'+read('src/game.js')+'\n'+read('src/online.js')+'\n'+read('src/share.js')+'\n'+read('src/music.js')+'\n'+read('src/pixel-ui.js')).replaceAll('__VERSION__',()=>version).replaceAll('__SITE_URL__',()=>site).replace('__FAVICON__',()=>favicon);
+const base=read('src/index.template.html').replace('__FONT__',font).replace('__CATS__',data('cat-cast-directions-v4.webp')).replace('__CATS32__',data('cat-cast-32.webp')).replace('__DOG__',data('dog-32.webp')).replace('__ITEMS__',data('items-22.webp')).replace('__TILES__',data('garden-atlas-concept.webp')).replace('__GARDEN__',data('koi-sakura.webp')).replace('__MUSIC__',music).replace('__WORLD_MUSIC__',JSON.stringify(worldMusic)).replace('__WORLD_IMAGES__',JSON.stringify(worldImages)).replace('__SPLASH__',data('splash.webp')).replace('__SHARE_ART__',JSON.stringify(shareArt)).replace('__GAME_JS__',()=>read('src/i18n.js')+'\n'+read('src/settings.js')+'\n'+shared+'\n'+read('src/shared-globals.js')+'\n'+read('src/rules-bridge.js')+'\n'+read('src/world-art.js')+'\n'+read('src/settings-panel.js')+'\n'+read('src/menu.js')+'\n'+read('src/game.js')+'\n'+read('src/online.js')+'\n'+read('src/share.js')+'\n'+read('src/music.js')+'\n'+read('src/pixel-ui.js')).replaceAll('__VERSION__',()=>version).replaceAll('__SITE_URL__',()=>site).replace('__FAVICON__',()=>favicon);
 fs.mkdirSync(path.join(root,'dist/en'),{recursive:true});let html='';
 for(const [lang,p] of Object.entries(PAGES)){
  const page=base.replaceAll('__LANG__',lang).replaceAll('__PAGE_URL__',site+p.path).replace('__TITLE__',()=>attr(p.title)).replaceAll('__DESCRIPTION__',()=>attr(p.description)).replace('__OG_LOCALE__',p.locale).replace('__OG_LOCALE_ALT__',p.localeAlt).replace('__OG_TITLE__',()=>attr(p.ogTitle)).replace('__OG_DESCRIPTION__',()=>attr(p.ogDescription)).replaceAll('__OG_IMAGE__',p.ogImage).replace('__OG_IMAGE_ALT__',()=>attr(p.ogImageAlt)).replace('__PLATFORM__',p.platform).replace('__NOSCRIPT__',()=>attr(p.noscript));
@@ -51,5 +58,4 @@ await Promise.all(Object.values(PAGES).map(async p=>{
  fs.writeFileSync(out+'.br',br);fs.writeFileSync(out+'.gz',gz);
 }));
 for(const f of ['favicon.png','apple-touch-icon.png','og.jpg','og-en.jpg'])fs.copyFileSync(path.join(root,'assets/web',f),path.join(root,'dist',f));
-fs.writeFileSync(path.join(root,'server/engine.generated.mjs'),read('server/engine.template.mjs').replace('__VERSION__',()=>version).replace('__WORLDS__',()=>read('src/worlds.js')).replace('__ITEM_TYPES__',()=>JSON.stringify([...read('src/rules.js').match(/const DROPS=\{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m=>m[1]))).replace('__RULES__',()=>read('src/rules.js').replace(/^'use strict';\n/,'')));
 console.log('Build ready:', Math.round(Buffer.byteLength(html)/1024)+' KiB');

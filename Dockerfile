@@ -1,18 +1,27 @@
-FROM node:22-alpine AS build
+# What the server needs at runtime: ws and nothing else.
+FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --ignore-scripts
+
+# The page is built with the development tools (esbuild bundles the shared rules into it).
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --ignore-scripts
 COPY src ./src
+COPY shared ./shared
 COPY assets ./assets
-COPY server ./server
 COPY build.mjs ./
 RUN node build.mjs
 
 FROM node:22-alpine
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/server ./server
+COPY --chown=node:node package.json ./
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node server ./server
+COPY --chown=node:node shared ./shared
 COPY --from=build --chown=node:node /app/dist ./dist
 USER node
 EXPOSE 3000

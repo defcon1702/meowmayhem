@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.3 (Regeln als Modul)
+- Im Spiel ändert sich nichts.
+- Die Spielregeln sind ein TypeScript-Modul in `shared/`. Der Server importiert sie direkt; die erzeugte Datei `server/engine.generated.mjs` gibt es nicht mehr. Die Seite bekommt dieselben Regeln gebündelt.
+- Jede Runde hat ihren eigenen Zustand statt globaler Variablen.
+
 ## v0.25.2 (Server in TypeScript)
 - Im Spiel ändert sich nichts.
 - Der Server ist jetzt TypeScript; Node führt die Dateien direkt aus (ab Node 22.18). Nachrichten zwischen Browser und Server sind in `server/protocol.ts` beschrieben, dort steht auch die Protokollnummer nur noch einmal.

@@ -1,31 +1,26 @@
 // Everything that travels between browser and server, in one place.
 // A change to any shape below is a change of format: raise PROTOCOL here and in src/online.js.
+import type {Bomb,Dog,Flame,Furball,Item,Laser,Notice,Player} from '../shared/index.ts';
+
 export const PROTOCOL=12;
 
 export type Difficulty='easy'|'normal'|'hard';
 export type RoomStatus='lobby'|'playing'|'ended';
 export type GameState='playing'|'ended';
-// 0 right, 1 down, 2 left, 3 up: the index into DIRS in src/rules.js.
+// 0 down, 1 left, 2 up, 3 right: the index into DIRS in shared/rules.ts.
 export type DirIndex=0|1|2|3;
 // Errors travel as codes; the browser has the wording in both languages (err.* in src/i18n.js).
 export type ErrorCode='in_room'|'session_expired'|'rooms_full'|'room_unavailable'|'room_full'|'no_room'|'wait_players'|'room_expired'|'too_many_tries';
-// A message for the player as a key with values, for example {k:'win.cat',name:'Cleo'}.
-export interface Notice{k:string;[value:string]:string|number}
-
 export interface Input{dir:DirIndex|null;bomb:boolean;laser:boolean}
 export interface QueuedInput extends Input{seq:number}
 // What a host may switch off for a round.
 export interface RoundRules{off?:readonly string[];flaps?:boolean;dog?:boolean}
 
-export interface PlayerSnapshot{
- i:number;name:string;human:boolean;team:number;x:number;y:number;tx:number;ty:number;progress:number;dir:number;hp:number;alive:boolean;
- inv:number;stun:number;stunFree:number;ghost:{s:number;cool:number}|null;cap:number;range:number;speed:number;laser:number;
- kick:boolean;mega:number;flap:boolean;curse:''|'drop'|'slow';curseT:number;walk:number;moving:boolean;
-}
+// The part of a cat the browser needs; what only the CPU uses stays on the server.
+export type PlayerSnapshot=Pick<Player,'i'|'name'|'human'|'team'|'x'|'y'|'tx'|'ty'|'progress'|'dir'|'hp'|'alive'|'inv'|'stun'|'stunFree'|'ghost'|'cap'|'range'|'speed'|'laser'|'kick'|'mega'|'flap'|'curse'|'curseT'|'walk'|'moving'>;
 export interface Snapshot{
  world:string;state:GameState;winner:Notice|'';winningTeam:number|null;sim:number;remaining:number;players:PlayerSnapshot[];
- // The remaining lists are passed through as the rules keep them; they get their types when src/rules.js becomes a module.
- board:unknown[];bombs:unknown[];flames:unknown[];items:unknown[];furballs:unknown[];laser:unknown;dog:unknown;
+ board:number[][];bombs:Bomb[];flames:Flame[];items:Item[];furballs:Furball[];laser:Laser|null;dog:Dog|null;
 }
 export type GameEvent=
  |{type:'sound';kind:string;level:number}

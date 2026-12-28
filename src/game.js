@@ -2,7 +2,6 @@
 const $=id=>document.getElementById(id);
 const canvas=$('board'), ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const options={mode:'coop',cpu:2,difficulty:'normal',world:DEFAULT_WORLD,ghosts:true,off:[],flaps:true,dog:true};
 // Game rules (which pickups drop, cat flaps, ghosts, dog) are remembered between visits. Whatever is stored is rebuilt from known names only.
 const RULES_KEY='meow-mayhem.rules.v1';
 function normalizeRules(r){r=r&&typeof r==='object'?r:{};return {off:Object.keys(DROPS).filter(t=>Array.isArray(r.off)&&r.off.includes(t)),flaps:r.flaps!==false,dog:r.dog!==false,ghosts:r.ghosts!==false}}
@@ -28,7 +27,7 @@ function renderRanking(){
  $('panel').querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>{rankMode=b.dataset.rank;renderRanking()});$('rank-back').onclick=closeRanking;
 }
 const SHAKE_TIME=.25, SHAKE_PIXELS=2;
-let activeWorld=DEFAULT_WORLD,flapsOn=true,flaps=worldFlaps(activeWorld);
+let activeWorld=DEFAULT_WORLD,flapsOn=true;flaps=worldFlaps(activeWorld);
 function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;flaps=flapsOn?worldFlaps(next):[];backgroundDirty=true}}
 // Cat flaps can be switched off in the game rules; the arena then has none, in the rules and in the picture.
 function syncFlaps(on){if(on===flapsOn)return;flapsOn=on;flaps=on?worldFlaps(activeWorld):[];backgroundDirty=true}
@@ -36,11 +35,11 @@ function worldPicker(value){return '<div class="world-label">'+t('menu.arena')+'
 function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
 function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showSetup()}
 let accumulator=0, shakeFrame=null;
-let state='menu', players=[], board=[], bombs=[], flames=[], items=[], particles=[], furballs=[], laser=null, dog=null, dogAt=45, remaining=150, sim=0, toastUntil=0, winner='', nextBomb=1, last=performance.now();
-let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null, hudAt=0, hudMarkup='', ready=false, backgroundDirty=true, frameCache=null, shake=0, shakeStrength=0, lastBurst=-Infinity;
+let state='menu', toastUntil=0, winner='', last=performance.now();
+let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null, hudAt=0, hudMarkup='', ready=false, frameCache=null, shake=0, shakeStrength=0, lastBurst=-Infinity;
 let masterGain=null;
 const SOUND_GAIN=.24;
-const keys=new Set(), keyOrder=[], actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
+const keys=new Set(), keyOrder=[];
 const imgs={}, cats=[], casts={}, art={}, poseCasts=[], dogPoses=[];
 const load=(url)=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
 function sprite(image,rect,threshold=165,maxSize=32){
