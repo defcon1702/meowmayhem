@@ -2,11 +2,13 @@
 __WORLDS__
 export {WORLD_IDS,validWorld,resolveWorld,worldFlaps,DEFAULT_WORLD};
 export const VERSION='__VERSION__';
-export function createEngine(humanCount,total=4,difficulty='normal',world=DEFAULT_WORLD,names=[],ghosts=true){
+// Pickup types a room may switch off; filled in from DROPS in src/rules.js by the build.
+export const ITEM_TYPES=__ITEM_TYPES__;
+export function createEngine(humanCount,total=4,difficulty='normal',world=DEFAULT_WORLD,names=[],ghosts=true,rules={}){
 __RULES__
 world=resolveWorld(world);
-const flaps=worldFlaps(world);
-const options={mode:'versus',difficulty,cpu:total-humanCount,ghosts:ghosts!==false};
+const flaps=rules.flaps===false?[]:worldFlaps(world);
+const options={mode:'versus',difficulty,cpu:total-humanCount,ghosts:ghosts!==false,off:ITEM_TYPES.filter(t=>Array.isArray(rules.off)&&rules.off.includes(t)),dog:rules.dog!==false};
 let players=[],board=[],bombs=[],flames=[],items=[],particles=[],furballs=[],laser=null,dog=null,dogAt=45,remaining=150,sim=0,nextBomb=1,backgroundDirty=true,state='playing',winner='',winningTeam=null,events=[];
 const actions=Array.from({length:4},()=>({bomb:false,laser:false}));
 function keyboard(){return null}

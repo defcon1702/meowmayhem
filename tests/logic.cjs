@@ -196,6 +196,19 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  console.log('PASS cat flaps: arenas, no crates on them, both ways, shut by a ball, CPU, rolling yarn through and past, danger map, waves stay, path search.');
 }
 
+// Game rules: pickups switched off never drop, the dog stays away, flaps can be taken out; stored rules are rebuilt from known names.
+{ev("options.mode='coop';options.cpu=2;options.world='living-room';options.off=['laser','catnip','nonsense'];start();items=[];for(let i=0;i<4000;i++)drop(0,0)");
+ assert.deepEqual(JSON.parse(ev('JSON.stringify([...new Set(items.map(i=>i.type))].sort())')),['cap','fish','kick','mega','range','speed']);
+ ev('items=[];options.off=Object.keys(DROPS);for(let i=0;i<200;i++)drop(0,0)');assert.equal(ev('items.length'),0,'everything off: crates are empty');ev('options.off=[]');
+ ev('options.dog=false;start();sim=60;dogAt=45;updateDog(STEP)');assert.equal(ev('dog'),null);ev('options.dog=true;updateDog(STEP)');assert.ok(ev('dog'));ev('dog=null');
+ ev('options.flaps=false;start()');assert.equal(ev('flaps.length'),0);ev('players[0].x=players[0].tx=0;players[0].y=players[0].ty=4;board[4][1]=board[4][2]=board[4][3]=0;for(let i=0;i<40;i++)movement(players[0],DIRS[3],STEP)');assert.ok(ev('players[0].x>2&&players[0].x<3'),'no trip without flaps');
+ ev('options.flaps=true;start()');assert.equal(ev('flaps.length'),2);
+ assert.equal(ev('JSON.stringify(normalizeRules({off:["laser","x",3,"laser"],flaps:false,dog:0,ghosts:"no"}))'),'{"off":["laser"],"flaps":false,"dog":true,"ghosts":true}');
+ assert.equal(ev('JSON.stringify(normalizeRules("broken"))'),'{"off":[],"flaps":true,"dog":true,"ghosts":true}');
+ ev("options.world='koi-sakura'");
+ console.log('PASS game rules: pickups off, empty crates, dog off, flaps off, stored rules cleaned.');
+}
+
 // Ghosts: a cat that is out walks the rim and throws fur balls; a hit stuns for a moment. Off by option.
 {const near=(a,b)=>Math.abs(a-b)<1e-9,pos=s=>JSON.parse(ev('JSON.stringify(ringPos('+s+'))'));
  const open='options.mode="solo";options.cpu=3;options.difficulty="normal";options.ghosts=true;start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];furballs=[];dog=null;dogAt=999;for(const p of players){p.human=p.i===0;p.decision=99}';

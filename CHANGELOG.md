@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.0 (Spielregeln)
+- **Neuer Bildschirm „Spielregeln“:** In der Rundeneinrichtung lässt sich jedes Sammelstück einzeln ab- und anschalten, dazu Katzenklappen, Geister und Hund. Was aus ist, fällt nicht mehr aus Kisten. Der Knopf zeigt in einer Zeile, was gerade aus ist.
+- **Bleibt gespeichert:** Die Auswahl gilt auch beim nächsten Besuch.
+- **Online stellt der Gastgeber ein,** alle anderen lesen im Raum mit, was aus ist.
+- Der Geisterschalter ist aus der Rundeneinrichtung und dem Raum in die Spielregeln gezogen.
+- Das Große Knäuel heißt jetzt überall **Riesenknäuel**.
+- Hilfe: mehr Luft zwischen Name und Beschreibung der Extras.
+- Online braucht die neue Seite (Protokoll 12).
+
 ## v0.24.0 (Katzenklappen)
 - **Katzenklappen im Wohnzimmer, beim Tierarzt und im Mochi Workshop:** Je Arena zwei Klappen im Boden. Wer auf eine tritt, kommt aus der anderen heraus und läuft dort weiter.
 - **Rollende Wollknäuel gehen mit durch** und rollen drüben in derselben Richtung weiter. Wollwellen bleiben, wo sie sind.

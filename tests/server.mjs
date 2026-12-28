@@ -65,3 +65,13 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
   through=p.alive&&Math.round(p.x)===8&&p.y>=6}
  assert.ok(through,'a cat walked through the flap on the server');
  console.log('PASS extras online: snapshot fields, flaps without crates, a trip through the flap.');}
+// Game rules in a room: only the host sets them, only known names and real booleans are kept, the engine follows them.
+{const sent=new Map(),svc=createRoomService({send:(c,m)=>sent.get(c).push(m)}),client=()=>{const c={};sent.set(c,[]);svc.attach(c);return c},last=(c,type)=>sent.get(c).findLast(m=>m.type===type);
+ const a=client(),b=client();svc.receive(a,{type:'create'});const room=last(a,'room');assert.deepEqual([room.off,room.flaps,room.dog],[[],true,true]);svc.receive(b,{type:'join',code:room.code});
+ svc.receive(b,{type:'config',off:['laser'],dog:false});assert.deepEqual(last(a,'room').off,[],'a guest changes nothing');
+ svc.receive(a,{type:'config',off:['mega','laser','<b>','laser',7,'__proto__'],flaps:'no',dog:false});const r=last(b,'room');assert.deepEqual(r.off,['laser','mega']);assert.equal(r.flaps,true);assert.equal(r.dog,false);
+ svc.receive(a,{type:'config',off:'laser'});assert.deepEqual(last(a,'room').off,['laser','mega'],'not a list: unchanged');
+ svc.receive(a,{type:'config',flaps:false,world:'living-room'});svc.receive(a,{type:'start'});for(let i=0;i<60*50;i++)svc.tick();const snap=last(a,'snapshot').data;
+ assert.equal(snap.dog,null,'no dog after 45 seconds');assert.ok(!snap.items.some(i=>i.type==='laser'||i.type==='mega'));
+ const e=createEngine(1,2,'normal','living-room',[],true,{off:['kick'],flaps:false});let crates=0;for(let n=0;n<40;n++){const s=createEngine(1,2,'normal','living-room',[],true,{flaps:false}).snapshot().board;crates+=s[4][2]+s[4][10]}assert.ok(crates>0,'without flaps their tiles are ordinary tiles');assert.ok(e.snapshot());
+ console.log('PASS game rules online: host only, cleaned input, dog and pickups off in the engine, flaps off.');}
