@@ -100,7 +100,7 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  console.log('PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog.');
 }
 // Wollkick: a pickup, kicks resting balls a cat runs into, never the ball it still stands in; the CPU's danger map follows the rolling ball.
-{const open="options.mode='coop';options.cpu=2;"+'start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;for(const p of players){p.x=p.tx=12;p.y=p.ty=8;p.progress=1;p.kick=false}players[0].x=players[0].tx=0;players[0].y=players[0].ty=0;';
+{const open="options.mode='coop';options.cpu=2;options.world='koi-sakura';"+'start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;for(const p of players){p.x=p.tx=12;p.y=p.ty=8;p.progress=1;p.kick=false}players[0].x=players[0].tx=0;players[0].y=players[0].ty=0;';
  const ball=(x,y,t=9)=>'bombs.push({id:nextBomb++,x:'+x+',y:'+y+',owner:1,team:1,t:'+t+',range:1,pass:[]});',walk=(d,s)=>'for(let i=0;i<'+Math.round(s*60)+';i++){movement(players[0],DIRS['+d+'],STEP);updateRolling(STEP)}';
  ev(open+ball(1,0)+walk(3,.5));assert.equal(ev('bombs[0].x'),1,'no kick without the pickup');assert.equal(ev('players[0].x'),0);
  ev(open+'items.push({x:0,y:0,type:"kick",age:1});pickup(players[0]);');assert.equal(ev('players[0].kick'),true);assert.equal(ev('items.length'),0);
@@ -125,7 +125,7 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
 }
 
 // Catnip: a curse of eight seconds that slows a cat or makes it lay yarn; it jumps to a cat on the same tile; the CPU on "hard" walks around it.
-{const open="options.mode='coop';options.cpu=2;options.difficulty='normal';"+'start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.human=i<2;p.decision=i<2?0:1e9});',steps=s=>'for(let i=0;i<'+Math.round(s*60)+';i++)update(STEP,[]);';
+{const open="options.mode='coop';options.cpu=2;options.world='koi-sakura';options.difficulty='normal';"+'start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.human=i<2;p.decision=i<2?0:1e9});',steps=s=>'for(let i=0;i<'+Math.round(s*60)+';i++)update(STEP,[]);';
  const rnd=v=>'{const r=Math.random;Math.random=()=>'+v+';pickup(players[0]);Math.random=r}';
  ev(open+'items.push({x:0,y:0,type:"catnip",age:1});'+rnd(.9));assert.equal(ev('players[0].curse'),'slow');assert.equal(ev('players[0].curseT'),8);assert.equal(ev('pace(players[0])'),3.5*.6);assert.equal(ev('pace(players[1])'),3.5);
  ev(steps(7.9));assert.equal(ev('players[0].curse'),'slow');ev(steps(.2));assert.equal(ev('players[0].curse'),'');assert.equal(ev('pace(players[0])'),3.5);
@@ -149,7 +149,7 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
 }
 
 // Big yarn: one pickup, one ball that reaches down the whole lane; walls and the first crate still stop the wave.
-{const open="options.mode='coop';options.cpu=2;"+'start();board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>x%2===1&&y%2===1?1:0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.decision=1e9});';
+{const open="options.mode='coop';options.cpu=2;options.world='koi-sakura';"+'start();board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>x%2===1&&y%2===1?1:0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.decision=1e9});';
  ev(open+'for(let i=0;i<3;i++){items.push({x:0,y:0,type:"mega",age:1});pickup(players[0])}');assert.equal(ev('players[0].mega'),2,'at most two in stock');assert.equal(ev('reach(players[0])'),12);assert.equal(ev('reach(players[1])'),2);
  ev('players[0].x=players[0].tx=4;players[0].cap=2;place(players[0])');assert.equal(ev('bombs[0].mega'),true);assert.equal(ev('bombs[0].range'),12);assert.equal(ev('players[0].mega'),1);
  assert.equal(ev('blastCells(bombs[0]).length'),13+8,'whole row and column');
@@ -162,6 +162,38 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  const lane=m=>ev(open+'for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)board[y][x]=y===0&&x<7?0:1;board[0][6]=2;players[1].x=players[1].tx=12;players[1].y=players[1].ty=8;{const p=players[0];p.x=p.tx=4;p.mega='+m+';p.decision=0;const r=Math.random;Math.random=()=>0;cpu(p,1);Math.random=r}bombs.length');
  assert.equal(lane(0),1,'normal ball: the far end is safe');assert.equal(lane(1),0,'big ball: nowhere to go');
  console.log('PASS big yarn: stock of two, full lane, crates and walls stop it, used once, kept when refused, CPU escape planning.');
+}
+
+// Cat flaps: a pair of tiles in some arenas; cats and rolling yarn go through, waves do not, a ball on the far side keeps the flap shut.
+{assert.deepEqual(JSON.parse(ev('JSON.stringify(WORLD_IDS.map(id=>worldFlaps(id).length))')),[0,2,2,0,2]);
+ for(const id of ['living-room','vet-clinic','mochi-workshop'])for(const f of JSON.parse(ev("JSON.stringify(worldFlaps('"+id+"'))"))){assert.ok(f.x>0&&f.x<12&&f.y>0&&f.y<8,'off the outer ring');assert.ok(f.x%2===0&&f.y%2===0,'on an open crossing')}
+ const open="options.mode='coop';options.cpu=2;options.world='living-room';"+'start();board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>x%2===1&&y%2===1?1:0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.decision=1e9});';
+ const walk=(d,s,i=0)=>'for(let i=0;i<'+Math.round(s*60)+';i++){movement(players['+i+'],DIRS['+d+'],STEP);updateRolling(STEP)}',at=(i=0)=>ev('JSON.stringify([players['+i+'].x,players['+i+'].y])');
+ ev(open);assert.equal(ev('JSON.stringify(flaps)'),'[{"x":2,"y":4},{"x":10,"y":4}]');
+ // No crate ever grows on a flap.
+ for(let i=0;i<30;i++){ev('makeBoard()');assert.equal(ev('board[4][2]+board[4][10]'),0)}ev('makeBoard(false)');assert.equal(ev('board[4][2]+board[4][10]'),0);ev(open);
+ // A cat walks onto one flap and stands on the other; it is not sent back, and walks off normally.
+ ev('players[0].x=players[0].tx=0;players[0].y=players[0].ty=4;'+walk(3,.6));assert.ok(ev('players[0].x>=10&&players[0].x<10.6&&players[0].y===4'),at());assert.equal(ev('players[0].flap'),true);
+ ev(walk(3,.7));assert.equal(at(),'[12,4]');assert.equal(ev('players[0].flap'),false);
+ // Back the other way.
+ ev(walk(1,.6));assert.ok(ev('players[0].x<=2&&players[0].x>1.4'),at());ev(walk(1,1));assert.equal(at(),'[0,4]');
+ // A ball on the far tile keeps the flap shut: the cat simply walks across.
+ ev(open+'players[0].x=players[0].tx=0;players[0].y=players[0].ty=4;bombs.push({id:nextBomb++,x:10,y:4,owner:1,team:1,t:9,range:1,pass:[]});'+walk(3,1));assert.ok(ev('Math.abs(players[0].x-3.5)<.01&&players[0].y===4'),at());
+ // CPU cats use it too, when they arrive on the tile.
+ ev(open+'players[2].x=players[2].tx=1;players[2].y=players[2].ty=4;'+walk(3,.4,2));assert.equal(at(2),'[10,4]');
+ // A rolling ball goes in on one side, comes out of the other and rolls on in the same direction.
+ ev(open+'bombs.push({id:nextBomb++,x:1,y:4,owner:1,team:1,t:9,range:1,pass:[]});nudge(bombs[0],DIRS[3]);for(let i=0;i<120;i++)updateRolling(STEP)');assert.equal(ev('JSON.stringify([bombs[0].x,bombs[0].y,bombs[0].roll])'),'[12,4,null]');
+ // With the exit taken the ball rolls across the flap like across any tile.
+ ev(open+'players[1].x=players[1].tx=10;players[1].y=players[1].ty=4;bombs.push({id:nextBomb++,x:1,y:4,owner:1,team:1,t:9,range:1,pass:[]});nudge(bombs[0],DIRS[3]);for(let i=0;i<120;i++)updateRolling(STEP)');assert.equal(ev('bombs[0].x'),9);
+ // The danger map follows the ball through the flap.
+ ev(open+'bombs.push({id:nextBomb++,x:1,y:4,owner:1,team:1,t:9,range:1,pass:[]});nudge(bombs[0],DIRS[3])');assert.equal(ev('dangerMap().has(key(12,3))'),true);assert.equal(ev('dangerMap().has(key(5,4))'),false);
+ // Waves stop at walls as ever and never come out of the other flap.
+ ev(open+'explode({x:2,y:4,range:2,owner:0,team:0});');ev('bombs=[]');ev(open+'bombs.push({id:1,x:2,y:4,owner:0,team:0,t:0,range:2,pass:[]});explode(bombs[0])');assert.equal(ev('flames.some(f=>f.x>=8)'),false);
+ // CPU path search counts the trip as one step.
+ ev(open+'players[2].x=players[2].tx=1;players[2].y=players[2].ty=4;players[2].human=false');assert.equal(ev('search(players[2],a=>a.x===11&&a.y===4,new Map(),null,3).length'),2);assert.equal(ev('search(players[2],a=>a.x===2&&a.y===4,new Map(),null,3)'),null,'nobody comes to rest on an open flap');
+ // Arenas without flaps are untouched; the online prediction makes no noise.
+ ev("options.world='koi-sakura';start()");assert.equal(ev('flaps.length'),0);ev("options.world='koi-sakura'");
+ console.log('PASS cat flaps: arenas, no crates on them, both ways, shut by a ball, CPU, rolling yarn through and past, danger map, waves stay, path search.');
 }
 
 // Ghosts: a cat that is out walks the rim and throws fur balls; a hit stuns for a moment. Off by option.

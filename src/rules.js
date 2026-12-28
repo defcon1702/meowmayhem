@@ -14,6 +14,18 @@ const CURSE_TIME=8,CURSE_SLOW=.6,CURSE_HOP=1;
 // Big yarn: the next ball a cat lays reaches down the whole lane, once per pickup.
 const MEGA_RANGE=COLS-1,MEGA_MAX=2;
 function reach(p){return p.mega>0?MEGA_RANGE:p.range}
+// Cat flaps (flaps: none or one pair of tiles, set by the host from the arena): who steps on one comes out of the other.
+// Rolling yarn goes through as well; waves do not. A ball on the far tile keeps the flap shut.
+function flapExit(x,y){const i=flaps.findIndex(f=>f.x===x&&f.y===y);return i<0?null:flaps[1-i]}
+function flapOpen(x,y){const e=flapExit(x,y);return e&&!bombs.some(b=>b.x===e.x&&b.y===e.y)?e:null}
+// p.flap stays set after a trip until the cat has left the flap, so nobody bounces back and forth.
+function useFlap(p){
+ if(!flaps.length)return;const v=position(p),gap=f=>Math.abs(f.x-v.x)+Math.abs(f.y-v.y);
+ if(p.flap){if(flaps.every(f=>gap(f)>.7))p.flap=false;return}
+ const a=flaps.find(f=>gap(f)<.2),e=a&&flapOpen(a.x,a.y);if(!e)return;
+ p.x=p.tx=e.x;p.y=p.ty=e.y;p.progress=1;p.flap=true;prunePass(p);
+ if(!p.predictionLost){puff(a.x,a.y,'#fff1c6',6);puff(e.x,e.y,'#fff1c6',6);sound('flap')}
+}
 function pace(p){return BASE_SPEED*p.speed*(p.curse==='slow'?CURSE_SLOW:1)}
 // A yarn wave sets off the balls it reaches one after the other, so a chain can be seen and read.
 const CHAIN_DELAY=.1;
@@ -22,12 +34,12 @@ function makeBoard(live=true){
  board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
   if(x%2===1&&y%2===1)return 1;
   const near=STARTS.some(([sx,sy])=>Math.abs(sx-x)+Math.abs(sy-y)<=1);
-  if(near)return 0;
+  if(near||flaps.some(f=>f.x===x&&f.y===y))return 0;
   if(live)return Math.random()<.54?2:0;
   return ((x*7+y*13)%11)<5?2:0;
  }));
 }
-function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,kick:false,mega:0,curse:'',curseT:0,curseHop:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
+function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,kick:false,mega:0,flap:false,curse:'',curseT:0,curseHop:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
 function free(x,y,ignoreBomb=false){return inside(x,y)&&board[y][x]===0&&(ignoreBomb||!bombs.some(b=>b.x===x&&b.y===y))}
 function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y:p.y+(p.ty-p.y)*p.progress}}
 function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
@@ -50,7 +62,10 @@ function dangerMap(extra=null){
 function search(p,criterion,map,extra=null,max=8,shun=false){
  const c=cell(p),step=1/(pace(p));let q=[{...c,path:[],depth:0}],seen=new Set([key(c.x,c.y)]);
  while(q.length){let a=q.shift();if(criterion(a))return a.path;if(a.depth>=max)continue;
- for(let d of DIRS){const x=a.x+d.x,y=a.y+d.y,k=key(x,y);if(seen.has(k)||!free(x,y)||extra&&(x===extra.x&&y===extra.y)||shun&&catnipAt(x,y))continue;const t=map.get(k)??Infinity,arrival=(a.depth+1)*step;if(t<=arrival+.18&&t+.6>=arrival)continue;seen.add(k);q.push({x,y,path:[...a.path,d],depth:a.depth+1})}}
+ for(let d of DIRS){const x=a.x+d.x,y=a.y+d.y,k=key(x,y);if(seen.has(k)||!free(x,y)||extra&&(x===extra.x&&y===extra.y)||shun&&catnipAt(x,y))continue;const t=map.get(k)??Infinity,arrival=(a.depth+1)*step;if(t<=arrival+.18&&t+.6>=arrival)continue;seen.add(k);
+  // Stepping on an open cat flap puts the cat on the far tile.
+  const e=flapOpen(x,y);if(e){const ek=key(e.x,e.y),et=map.get(ek)??Infinity;if(seen.has(ek)||et<=arrival+.18&&et+.6>=arrival)continue;seen.add(ek);q.push({x:e.x,y:e.y,path:[...a.path,d],depth:a.depth+1});continue}
+  q.push({x,y,path:[...a.path,d],depth:a.depth+1})}}
  return null
 }
 function catnipAt(x,y){return items.some(i=>i.type==='catnip'&&i.x===x&&i.y===y)}
@@ -99,11 +114,12 @@ function movement(p,d,dt){
  if(p.human){p.moving=false;if(!d||dt<=0)return;const ox=p.x,oy=p.y;p.dir=d.n;kick(p,d);
   // Substep even batched diagnostic calls so no tile or bomb can be skipped.
   let left=pace(p)*dt;while(left>1e-7){const step=Math.min(left,.15);glide(p,d,step);prunePass(p);left-=step}
-  p.tx=p.x;p.ty=p.y;p.progress=1;const travelled=Math.abs(p.x-ox)+Math.abs(p.y-oy);p.moving=travelled>1e-7;p.walk+=travelled;return;
+  const travelled=Math.abs(p.x-ox)+Math.abs(p.y-oy);p.moving=travelled>1e-7;p.walk+=travelled;useFlap(p);p.tx=p.x;p.ty=p.y;p.progress=1;return;
  }
  // CPU path-finding continues to use grid waypoints and the original AI decisions.
- if(p.progress<1){p.progress=Math.min(1,p.progress+dt*pace(p));prunePass(p);if(p.progress>=1){p.x=p.tx;p.y=p.ty}return}
- if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y)&&!kick(p,d))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*pace(p));if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
+ if(p.progress<1){p.progress=Math.min(1,p.progress+dt*pace(p));prunePass(p);if(p.progress>=1){p.x=p.tx;p.y=p.ty}useFlap(p);return}
+ useFlap(p);
+ if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y)&&!kick(p,d))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*pace(p));if(p.progress>=1){p.x=x;p.y=y}prunePass(p);useFlap(p);
 }
 // What a crate leaves behind, by weight. A crate drops something in 55 % of the cases.
 const DROPS={range:20,cap:20,speed:15,fish:12,laser:12,kick:6,catnip:9,mega:6};
@@ -120,7 +136,9 @@ function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.ag
 // Rolling yarn. b.x,b.y is always the cell the ball counts in (blocking, blast, chain); while it rolls, b.slide runs from 0 to 1 on the way into that cell.
 const ROLL_SPEED=6,DOG_SPEED=3.4;
 function rollFree(x,y){return free(x,y)&&!items.some(i=>i.x===x&&i.y===y)&&!players.some(p=>{if(!p.alive)return false;const c=cell(p);return c.x===x&&c.y===y})&&!(dog&&dog.warning<=0&&(dog.x===x&&dog.y===y||dog.tx===x&&dog.ty===y))}
-function rollStep(b){b.x+=b.roll.x;b.y+=b.roll.y;b.slide=Math.max(0,(b.slide??1)-1)}
+function rollStep(b){b.x+=b.roll.x;b.y+=b.roll.y;b.slide=Math.max(0,(b.slide??1)-1);b.flap=false}
+// A ball that has rolled onto a cat flap comes out of the other one if that tile is free, and rolls on from there.
+function rollExit(b){const e=b.flap?null:flapExit(b.x,b.y);return e&&rollFree(e.x,e.y)?e:null}
 // Start a resting ball rolling in direction d. It stops in front of walls, obstacles, other balls, cats, the dog and items.
 function nudge(b,d){if(b.roll||!rollFree(b.x+d.x,b.y+d.y))return false;b.roll={x:d.x,y:d.y};b.pass=[];b.slide=1;rollStep(b);return true}
 // Wollkick: a cat with the perk that runs into a resting ball it cannot walk through sets it rolling.
@@ -130,12 +148,12 @@ function kick(p,d){
  if(!b||Math.abs(d.x?v.y-c.y:v.x-c.x)>.2||(d.x?(v.x-c.x)*d.x:(v.y-c.y)*d.y)<-.05||!nudge(b,d))return false;sound('kick');return true
 }
 // Every cell a rolling ball can still come to rest in: its free lane ahead.
-function rollLane(b){const lane=[{x:b.x,y:b.y}];if(!b.roll)return lane;let {x,y}=b;for(let k=0;k<COLS;k++){x+=b.roll.x;y+=b.roll.y;if(!rollFree(x,y))break;lane.push({x,y})}return lane}
+function rollLane(b){const lane=[{x:b.x,y:b.y}];if(!b.roll)return lane;let {x,y}=b,through=!!b.flap;for(let k=0;k<2*COLS;k++){const e=through?null:flapExit(x,y);if(e&&rollFree(e.x,e.y)){x=e.x;y=e.y;through=true;lane.push({x,y});continue}x+=b.roll.x;y+=b.roll.y;if(!rollFree(x,y))break;through=false;lane.push({x,y})}return lane}
 function updateRolling(dt){
  for(const b of [...bombs]){if(!b.roll||!bombs.includes(b))continue;
   if(flames.some(f=>f.x===b.x&&f.y===b.y)){explode(b);continue}
   b.slide+=dt*ROLL_SPEED;
-  if(b.slide>=1){if(rollFree(b.x+b.roll.x,b.y+b.roll.y))rollStep(b);else{b.roll=null;b.slide=1}}
+  if(b.slide>=1){const e=rollExit(b);if(e){b.x=e.x;b.y=e.y;b.flap=true;b.slide=1;sound('flap')}if(rollFree(b.x+b.roll.x,b.y+b.roll.y))rollStep(b);else{b.roll=null;b.slide=1}}
  }
 }
 // One dog at a time. It walks the outer ring, is stopped by walls and obstacles, shoves cats aside and nudges yarn balls ahead of it.

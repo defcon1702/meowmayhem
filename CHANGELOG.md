@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.24.0 (Katzenklappen)
+- **Katzenklappen im Wohnzimmer, beim Tierarzt und im Mochi Workshop:** Je Arena zwei Klappen im Boden. Wer auf eine tritt, kommt aus der anderen heraus und läuft dort weiter.
+- **Rollende Wollknäuel gehen mit durch** und rollen drüben in derselben Richtung weiter. Wollwellen bleiben, wo sie sind.
+- Liegt auf der anderen Klappe ein Wollknäuel, bleibt die Klappe zu. Auf den Klappen stehen nie Kisten.
+- CPU-Katzen kennen die Klappen in ihrer Wegsuche und rechnen rollende Knäuel durch sie hindurch.
+- Garten und Matsuri bleiben ohne Klappen.
+- Online braucht die neue Seite (Protokoll 11).
+
 ## v0.23.0 (Großes Knäuel)
 - **Neues Sammelstück Großes Knäuel:** Das nächste gelegte Wollknäuel reicht die ganze Reihe und Spalte entlang, bis zur ersten Kiste oder Wand. Es gilt einmal je Sammelstück, höchstens zwei lassen sich aufsparen; in der Kopfleiste steht dafür ein „G“ mit der Anzahl.
 - Das große Knäuel ist sichtbar größer und sprüht Funken, damit alle rechtzeitig weglaufen können.
