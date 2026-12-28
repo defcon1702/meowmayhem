@@ -23,6 +23,9 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  const meta=n=>d.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content||'';assert.ok(meta('description').length>80&&meta('description').length<=160);assert.match(meta('og:image'),/^https:\/\/[^/]+\/og\.jpg$/);assert.match(d.querySelector('link[rel=canonical]').href,/^https:\/\//);assert.match(d.querySelector('link[rel=icon]').href,/^data:image\/png/);assert.equal(JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent)['@type'],'VideoGame');assert.ok(!html.includes('__SITE_URL__')&&!html.includes('__FAVICON__'));assert.equal(d.getElementById('toast').getAttribute('aria-live'),'polite');
  assert.ok(w.meowDebug);assert.ok(d.querySelector('.credit').textContent.includes('v'+require('../package.json').version));assert.equal(w.meowDebug.snapshot().state,'splash');d.getElementById('splashStart').click();assert.equal(w.meowDebug.snapshot().state,'menu');d.getElementById('play').click();assert.ok(!html.includes('__VERSION__'));assert.equal(d.querySelectorAll('[data-world]').length,6);
  const toMenu=()=>{w.meowDebug.pause();d.getElementById('back').click();assert.equal(w.meowDebug.snapshot().state,'menu')};let sources=new Set();
+ // Arena cards: large cut-outs that lie completely inside their source image.
+ assert.ok([...d.querySelectorAll('[data-preview]')].every(c=>c.width===432&&c.height===288));
+ for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){const [img,x,y,sw,sh]=w.worldPreviewArt(id);assert.ok(x>=0&&y>=0&&x+sw<=img.width&&y+sh<=img.height,id);assert.equal(sw/sh,1.5,id)}
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
    d.querySelector('[data-world="'+id+'"]').click();assert.equal(w.meowDebug.snapshot().world,id);
    d.getElementById('start').click();assert.equal(w.meowDebug.snapshot().state,'playing');

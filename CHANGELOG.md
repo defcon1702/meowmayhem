@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.10.1 (Kartenauswahl)
+- **Arenen erkennbar:** Die Karten unter „Spielen“ sind deutlich größer und zeigen statt der ganzen Arena einen Ausschnitt mit dem Thema: Koi-Teich, Sofa, Empfang, Festbude, Mochi-Küche. „Zufall“ zeigt einen Streifen aus jeder Arena. Die Größe richtet sich nach dem Fenster.
+
 ## v0.10.0 (Menü)
 - **Splash und Hauptmenü:** Das Spiel beginnt mit einem Startbild und einem richtigen Hauptmenü: Spielen, Online, Rangliste, Einstellungen, Hilfe. Modus, Arena und Gegner stehen unter „Spielen“.
 - **Im Spiel nur das Nötigste:** Spielerkarten, Uhr, Arena und ein kleiner Pause-Knopf. Kopfleiste, Tastenhilfe und Legende sind weg, die Arena nutzt das ganze Fenster, und die Seite scrollt nicht mehr.
