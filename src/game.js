@@ -34,7 +34,7 @@ let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null,
 let masterGain=null;
 const SOUND_GAIN=.24;
 const keys=new Set(), keyOrder=[], actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
-const imgs={}, cats=[], casts={}, art={}, poseCasts=[];
+const imgs={}, cats=[], casts={}, art={}, poseCasts=[], dogPoses=[];
 const load=(url)=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
 function sprite(image,rect,threshold=165,maxSize=32){
  const [x,y,w,h]=rect, c=document.createElement('canvas');c.width=w;c.height=h;const cctx=c.getContext('2d');cctx.drawImage(image,x,y,w,h,0,0,w,h);
@@ -70,14 +70,16 @@ function poseOf(i,now){
 }
 function applyLook(){const cast=casts[settings.look];if(!cast||cats[0]===cast[0])return;cats.splice(0,cats.length,...cast);if(ready)renderHUD(true)}
 async function loadArt(){
- [imgs.cats,imgs.cats32,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
+ [imgs.cats,imgs.cats32,imgs.dog,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.dog,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
  imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
  const cast=cell=>Array.from({length:4},(_,c)=>Array.from({length:4},(_,d)=>cell(c,d)));
  casts.grid=cast(gridCell);poseCasts.push(casts.grid);for(let pose=1;pose<6;pose++)poseCasts.push(cast((c,d)=>gridCell(c,d,pose)));casts.classic=cast((c,d)=>sprite(imgs.cats,catRect(c,d),190,30));applyLook();
+ // The dog sheet holds three poses (standing, step A, step B) in columns and the four directions in rows.
+ for(let pose=0;pose<3;pose++)dogPoses.push(Array.from({length:4},(_,d)=>{const s=document.createElement('canvas');s.width=s.height=32;s.getContext('2d').drawImage(imgs.dog,pose*32,d*32,32,32,0,0,32,32);return s}));
  // Longest side in game pixels, so that nothing but the pulsing yarn ball is scaled again while drawing.
- const ART_SIZE={lantern:32,planter:30,crate:30,ball:28,charged:28,dog:32};
- const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
+ const ART_SIZE={lantern:32,planter:30,crate:30,ball:28,charged:28};
+ const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],box:[446,833,196,185]};
  for(const [name,rect] of Object.entries(boxes))art[name]=sprite(imgs.tiles,rect,194,ART_SIZE[name]||22);
  art.cap=sprite(imgs.tiles,boxes.ball,194,22);
  art.floor=imgs.tiles;
@@ -116,6 +118,7 @@ function sound(kind,level=1){
   else if(kind==='pick'){tone(740,860,.075,'square',.14);tone(1040,1320,.10,'triangle',.24,.045)}
   else if(kind==='hit'){tone(370,130,.18,'square',.10);tone(520,175,.14,'triangle',.22)}
   else if(kind==='laser'){tone(1250,330,.18,'square',.09);tone(560,200,.15,'triangle',.10)}
+  else if(kind==='nudge'){tone(210,120,.07,'triangle',.20);tone(420,300,.05,'square',.05,.02)}
   else if(kind==='bark'){tone(160,77,.105,'triangle',.18);tone(250,110,.07,'square',.09,.05)}
   else if(kind==='win'){tone(480,720,.16,'triangle',.19);tone(840,1020,.20,'square',.10,.12)}
   else{tone(500,820,.09,'square',.12)}
@@ -185,6 +188,11 @@ function gamepads(){
 }
 const KEY_DIRS=['down','left','up','right'];
 function keyboard(i){if(!usesKeyboard(i))return null;for(let k=keyOrder.length-1;k>=0;k--){const b=boundAction(keyOrder[k]);if(b?.player===i&&KEY_DIRS.includes(b.action))return DIRS[KEY_DIRS.indexOf(b.action)]}return null}
+// A rolling yarn ball changes its cell at once in the rules; on screen it follows at rolling speed, offline and online alike.
+const ballAt=new Map();let ballSeen=0;
+function ballPlace(b,step){let at=ballAt.get(b.id);if(!at||Math.abs(at.x-b.x)+Math.abs(at.y-b.y)>2.5){at={x:b.x,y:b.y};ballAt.set(b.id,at)}for(const k of ['x','y']){const gap=b[k]-at[k];at[k]=Math.abs(gap)<=step?b[k]:at[k]+Math.sign(gap)*step}return {x:Math.round(at.x*TILE)/TILE,y:Math.round(at.y*TILE)/TILE}}
+// Two steps per tile while the dog walks, standing pose when it waits.
+function dogPose(d){return state==='playing'&&d.progress<1?d.progress<.5?1:2:0}
 function drawSprite(img,x,y,w,h=w){if(!img)return;let s=Math.min(w/img.width,h/img.height),iw=Math.round(img.width*s),ih=Math.round(img.height*s);ctx.drawImage(img,Math.round(x+(w-iw)/2),Math.round(y+h-ih),iw,ih)}
 function drawCat(p,x,y){
  const pose=settings.look==='grid'&&!calmMotion?.matches?poseOf(p.i,performance.now()):0,img=pose?poseCasts[pose][p.i][p.dir]:cats[p.i][p.dir],w=img.width,h=img.height;
@@ -211,12 +219,13 @@ function draw(){if(!ready)return;
  if(backgroundDirty||!frameCache){drawFrame();if(frameCache){const bc=frameCache.getContext('2d');bc.imageSmoothingEnabled=false;bc.drawImage(canvas,0,0)}backgroundDirty=false}
  else ctx.drawImage(frameCache,0,0);
  for(let a of items){let px=OX+a.x*TILE,py=OY+a.y*TILE;ctx.fillStyle='#ffe6a43b';ctx.fillRect(px+5,py+5,22,23);drawSprite(art[a.type],px+5,py+5+Math.round(Math.sin(a.age*5)*2),22,22);if(a.type==='cap'){ctx.fillStyle='#fff9db';ctx.fillRect(px+22,py+4,6,2);ctx.fillRect(px+24,py+2,2,6)}}
- for(let b of bombs){let px=OX+b.x*TILE,py=OY+b.y*TILE,sz=26+Math.round(Math.sin(b.t*14)*2);ctx.fillStyle='#3a2a3a50';ctx.fillRect(px+5,py+28,22,3);drawSprite(b.t<.7&&Math.floor(b.t*16)%2===0?art.charged:art.ball,px+(TILE-sz)/2,py+29-sz,sz,sz)}
+ const ballNow=performance.now(),ballStep=Math.min(.1,(ballNow-ballSeen)/1000)*ROLL_SPEED;ballSeen=ballNow;for(const id of ballAt.keys())if(!bombs.some(b=>b.id===id))ballAt.delete(id);
+ for(let b of bombs){const at=ballPlace(b,ballStep);let px=OX+at.x*TILE,py=OY+at.y*TILE,sz=26+Math.round(Math.sin(b.t*14)*2);ctx.fillStyle='#3a2a3a50';ctx.fillRect(px+5,py+28,22,3);drawSprite(b.t<.7&&Math.floor(b.t*16)%2===0?art.charged:art.ball,px+(TILE-sz)/2,py+29-sz,sz,sz)}
  for(let f of flames){let x=OX+f.x*TILE,y=OY+f.y*TILE,k=clamp(f.t/.55,0,1);ctx.fillStyle='rgba(255,131,180,'+(0.3+k*.5)+')';ctx.fillRect(x+1,y+1,30,30);ctx.fillStyle='#ffe1a0';ctx.fillRect(x+4,y+13,24,6);ctx.fillRect(x+13,y+4,6,24);ctx.fillStyle='#fff8e0';ctx.fillRect(x+10,y+10,12,12);if(f.center){ctx.fillStyle='#ff82ba';ctx.fillRect(x+8,y+8,16,16);ctx.fillStyle='#fff1d2';ctx.fillRect(x+11,y+11,10,10)}}
  if(laser){let x=OX+(laser.x+.5)*TILE,y=OY+(laser.y+.5)*TILE;ctx.fillStyle='#ff00403b';ctx.fillRect(x-7,y-7,14,14);ctx.fillStyle='#ff3658';ctx.fillRect(x-3,y-3,6,6);ctx.fillStyle='#fff5f5';ctx.fillRect(x-1,y-1,2,2)}
  const online=window.meowOnline?.active?window.meowOnline:null;
  const drawables=players.filter(p=>p.alive).map(p=>({...(online?online.view(p):p),kind:'cat'}));if(dog&&dog.warning<=0)drawables.push({...(online?online.viewDog(dog):dog),kind:'dog'});drawables.sort((a,b)=>position(a).y-position(b).y);
- for(let p of drawables){const pos=position(p);let x=OX+(pos.x+.5)*TILE,y=OY+(pos.y+.5)*TILE;ctx.fillStyle='#263a2d70';ctx.fillRect(Math.round(x-10),Math.round(y+11),20,3);if(p.kind==='dog'){drawSprite(art.dog,x-16,y-20,32,32);continue}if(p.inv>0&&Math.floor(p.inv*14)%2===0)continue;drawCat(p,x,y);ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x-7),Math.round(y+14),14,2);if(p.human){ctx.fillStyle='#342a3e';ctx.fillRect(Math.round(x-5),Math.round(y-27),10,7);ctx.fillStyle=COLORS[p.i];ctx.font='7px MeowPixel, monospace';ctx.textAlign='center';ctx.fillText('P'+(p.i+1),Math.round(x),Math.round(y-21))}}
+ for(let p of drawables){const pos=position(p);let x=OX+(pos.x+.5)*TILE,y=OY+(pos.y+.5)*TILE;ctx.fillStyle='#263a2d70';ctx.fillRect(Math.round(x-10),Math.round(y+11),20,3);if(p.kind==='dog'){ctx.drawImage(dogPoses[dogPose(p)][p.dir],Math.round(x-16),Math.round(y-20));continue}if(p.inv>0&&Math.floor(p.inv*14)%2===0)continue;drawCat(p,x,y);ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x-7),Math.round(y+14),14,2);if(p.human){ctx.fillStyle='#342a3e';ctx.fillRect(Math.round(x-5),Math.round(y-27),10,7);ctx.fillStyle=COLORS[p.i];ctx.font='7px MeowPixel, monospace';ctx.textAlign='center';ctx.fillText('P'+(p.i+1),Math.round(x),Math.round(y-21))}}
  for(let p of particles){ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}
  // scattered petals remain decorative, never obscure gameplay
  for(let i=0;i<5;i++){let x=(i*111+sim*7)%W,y=(i*53+sim*13)%H;if(x<OX||x>=OX+COLS*TILE||y<OY||y>=OY+ROWS*TILE){ctx.fillStyle='#f9a5c5';ctx.fillRect(x|0,y|0,3,2)}}

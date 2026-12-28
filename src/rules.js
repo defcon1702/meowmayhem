@@ -102,19 +102,39 @@ function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);co
 }
 function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;toast({k:'toast.out',name:p.name},1.2)}}
 function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
+// Rolling yarn. b.x,b.y is always the cell the ball counts in (blocking, blast, chain); while it rolls, b.slide runs from 0 to 1 on the way into that cell.
+const ROLL_SPEED=6,DOG_SPEED=3.4;
+function rollFree(x,y){return free(x,y)&&!items.some(i=>i.x===x&&i.y===y)&&!players.some(p=>{if(!p.alive)return false;const c=cell(p);return c.x===x&&c.y===y})&&!(dog&&dog.warning<=0&&(dog.x===x&&dog.y===y||dog.tx===x&&dog.ty===y))}
+function rollStep(b){b.x+=b.roll.x;b.y+=b.roll.y;b.slide=Math.max(0,(b.slide??1)-1)}
+// Start a resting ball rolling in direction d. It stops in front of walls, obstacles, other balls, cats, the dog and items.
+function nudge(b,d){if(b.roll||!rollFree(b.x+d.x,b.y+d.y))return false;b.roll={x:d.x,y:d.y};b.pass=[];b.slide=1;rollStep(b);return true}
+function updateRolling(dt){
+ for(const b of [...bombs]){if(!b.roll||!bombs.includes(b))continue;
+  if(flames.some(f=>f.x===b.x&&f.y===b.y)){explode(b);continue}
+  b.slide+=dt*ROLL_SPEED;
+  if(b.slide>=1){if(rollFree(b.x+b.roll.x,b.y+b.roll.y))rollStep(b);else{b.roll=null;b.slide=1}}
+ }
+}
+// One dog at a time. It walks the outer ring, is stopped by walls and obstacles, shoves cats aside and nudges yarn balls ahead of it.
+function dogCan(x,y,d){return free(x,y,true)&&bombs.every(b=>b.x!==x||b.y!==y||!b.roll&&rollFree(x+d.x,y+d.y))}
+function dogGo(d){for(const b of bombs.filter(b=>b.x===dog.x+d.x&&b.y===dog.y+d.y))if(nudge(b,d))sound('nudge');dog.tx=dog.x+d.x;dog.ty=dog.y+d.y;dog.dir=d.n;dog.progress=0}
 function updateDog(dt){
  if(!dog&&sim>=dogAt){dog={x:0,y:0,tx:0,ty:0,progress:1,warning:2.5,ttl:13,route:0,dir:3};toast({k:'toast.dog'},2.5);sound('bark');dogAt=sim+45}
- if(!dog)return;dog.warning-=dt;if(dog.warning>0)return;dog.ttl-=dt;if(dog.ttl<=0){dog=null;return}
- // Follow the outer ring; stay blocked by crates and turn around if necessary.
+ if(!dog)return;
+ if(dog.warning>0){dog.warning-=dt;if(dog.warning>0)return;for(const b of bombs.filter(b=>b.x===dog.x&&b.y===dog.y)){const d=DIRS.find(d=>!b.roll&&rollFree(b.x+d.x,b.y+d.y));if(d&&nudge(b,d))sound('nudge')}}
+ dog.ttl-=dt;if(dog.ttl<=0){dog=null;return}
  const corners=[[12,0],[12,8],[0,8],[0,0]], target=corners[dog.route%4];
- if(dog.progress<1){dog.progress=Math.min(1,dog.progress+dt*3.4);if(dog.progress>=1){dog.x=dog.tx;dog.y=dog.ty}}
- else{if(dog.x===target[0]&&dog.y===target[1])dog.route++;let [tx,ty]=corners[dog.route%4],dx=Math.sign(tx-dog.x),dy=dx?0:Math.sign(ty-dog.y);if(free(dog.x+dx,dog.y+dy,true)){dog.tx=dog.x+dx;dog.ty=dog.y+dy;dog.dir=dx>0?3:dx<0?1:dy>0?0:2;dog.progress=0}else{let d=DIRS.filter(a=>free(dog.x+a.x,dog.y+a.y,true));if(d.length){let a=d[rand(d.length)];dog.tx=dog.x+a.x;dog.ty=dog.y+a.y;dog.progress=0}}}
+ if(dog.progress<1){dog.progress=Math.min(1,dog.progress+dt*DOG_SPEED);if(dog.progress>=1){dog.x=dog.tx;dog.y=dog.ty}}
+ else{if(dog.x===target[0]&&dog.y===target[1])dog.route++;const [tx,ty]=corners[dog.route%4],dx=Math.sign(tx-dog.x),dy=dx?0:Math.sign(ty-dog.y),ahead=DIRS.find(d=>d.x===dx&&d.y===dy);
+  // Blocked ahead: take any other open way, so the dog turns around instead of walking through things.
+  if(ahead&&dogCan(dog.x+dx,dog.y+dy,ahead))dogGo(ahead);else{const ways=DIRS.filter(d=>dogCan(dog.x+d.x,dog.y+d.y,d));if(ways.length)dogGo(ways[rand(ways.length)])}}
  for(let p of players.filter(p=>p.alive)){const c=cell(p),d=cell(dog);if(c.x===d.x&&c.y===d.y&&p.inv<=0){let a=DIRS.find(a=>free(c.x+a.x,c.y+a.y));if(a){p.x=p.tx=c.x+a.x;p.y=p.ty=c.y+a.y;p.progress=1;p.moving=false;prunePass(p)}p.inv=.8;puff(c.x,c.y,'#fff1c6',7);sound('bark')}}
 }
 function update(dt,padDirs){
  sim+=dt;remaining=Math.max(0,remaining-dt);
  for(let p of players){if(!p.alive)continue;p.inv=Math.max(0,p.inv-dt);let d=p.human?(padDirs[p.i]||keyboard(p.i)):cpu(p,dt);if(p.human){if(actions[p.i].bomb)place(p);if(actions[p.i].laser)castLaser(p);actions[p.i].bomb=actions[p.i].laser=false}movement(p,d,dt);pickup(p)}
- for(let b of [...bombs]){b.t-=dt;if(b.t<=0)explode(b)}
+ updateRolling(dt);
+ for(let b of [...bombs]){if(!bombs.includes(b))continue;b.t-=dt;if(b.t<=0)explode(b)}
  for(let f of flames)f.t-=dt;flames=flames.filter(f=>f.t>0);
  for(let p of players.filter(p=>p.alive)){let c=cell(p);if(flames.some(f=>f.x===c.x&&f.y===c.y&&(options.mode!=='coop'||f.owner===p.i||f.team!==p.team)))hit(p)}
  for(let i of items)i.age+=dt;if(laser){laser.t-=dt;if(laser.t<=0)laser=null}updateDog(dt);
