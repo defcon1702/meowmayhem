@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.7 (Typprüfung der Seite)
+- Im Spiel ändert sich nichts.
+- `npm test` prüft jetzt auch die Skripte der Seite auf falsche Namen, Felder und Importe.
+
 ## v0.25.6 (game.js aufgeteilt)
 - Im Spiel ändert sich nichts.
 - `src/game.js` ist in Module nach Aufgabe geteilt: Zeichnen, Grafik, Leiste, Eingabe, Klang, Rangliste. Übrig bleibt der Ablauf einer Runde.

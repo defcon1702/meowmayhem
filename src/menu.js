@@ -32,7 +32,7 @@ export function showSetup(){
  show('<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'" aria-pressed="'+(options.mode===m)+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div>'+rulesButton('rules',options)+'<button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions"><button class="btn" id="back">'+t('btn.back')+'</button></div>');
  const panel=$('panel');bindWorldPicker(panel,chooseWorld);panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
  const c=$('cpu');for(let i=cpuMin();i<=cpuMax();i++)c.add(new Option(String(i),String(i)));c.value=String(options.cpu);c.onchange=()=>{options.cpu=+c.value;modeCounts[options.mode]=options.cpu};
- $('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('rules').onclick=()=>openRules('setup');$('start').onclick=start;$('back').onclick=showMenu;
+ $('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=/** @type {HTMLSelectElement} */(e.target).value;$('rules').onclick=()=>openRules('setup');$('start').onclick=start;$('back').onclick=showMenu;
 }
 
 // Game rules: which pickups crates may drop and which parts of the arena are on. Opened from the round setup, or by the host from the online lobby.
@@ -154,7 +154,7 @@ export function padMenu(p,edge){
  if(edge(0))activate();else if(edge(1))goBack();
  else if(edge(9)&&!inputPaused()){if(s==='match')closeMatchMenu();else if(['menu','setup','paused','ended'].includes(s))primaryButton()?.click()}
 }
-document.addEventListener?.('focusin',e=>{if($('overlay').contains(e.target)&&e.target!==$('panel'))focusMemory[currentScreen()]=focusKey(e.target)});
+document.addEventListener?.('focusin',e=>{if($('overlay').contains(/** @type {Node} */(e.target))&&e.target!==$('panel'))focusMemory[currentScreen()]=focusKey(e.target)});
 document.addEventListener?.('pointerdown',()=>{delete document.body.dataset.nav;delete focusMemory[currentScreen()]});
 // The splash can be left with a click anywhere.
 document.addEventListener?.('click',()=>{if(ready&&state==='splash')showMenu()});
