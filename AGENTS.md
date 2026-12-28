@@ -21,7 +21,7 @@ Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
 
 ## Grafik und Klang aus Code
 - Grafik, Schrift und Klang entstehen immer zuerst aus den Generatoren im Repository, nicht aus einzeln gezeichneten oder extern erzeugten Dateien. Vor der Arbeit an einem Asset prüfen, ob es dafür schon einen Generator gibt, und ihn verwenden.
-- Vorhanden: `src/world-art.js` (Böden, Hindernisse und Einrichtung der Arenen), `tools/compose_arena.mjs` und `tools/compose_worlds.mjs` (Musik), `sound()` in `src/game.js` (Effekte), `tools/make_font.py` (Pixelschrift), `tools/cats_sprites.py` (Katzen samt Zwinkern, Wedeln, Ohren) und `tools/dog_sprites.py` (Hund). Geplant: ein Charaktergenerator für die Katzen und der Ausbau der Synth-Skripte.
+- Vorhanden: `src/world-art.js` (Böden, Hindernisse und Einrichtung der Arenen), `tools/compose_arena.mjs` und `tools/compose_worlds.mjs` (Musik), `sound()` in `src/game.js` (Effekte), `tools/make_font.py` (Pixelschrift), `tools/cats_sprites.py` (Katzen samt Zwinkern, Wedeln, Ohren), `tools/dog_sprites.py` (Hund) und `tools/item_sprites.py` (Symbole der neueren Sammelstücke). Geplant: ein Charaktergenerator für die Katzen und der Ausbau der Synth-Skripte.
 - Fehlt einem Generator etwas, wird er erweitert. Ihn ersetzen oder mit fertigen Bildern umgehen nur nach ausdrücklicher Freigabe durch Sebastian; der Pull Request begründet es.
 - Gemalte Vorlagen in `assets/concepts/` bleiben in Gebrauch, bis ein Generator sie ablöst.
 

@@ -22,7 +22,7 @@ return {
  stop(i){if(inputs[i])Object.assign(inputs[i],{dir:null,bomb:false,laser:false})},
  forfeit(i){if(players[i]?.human&&state==='playing'){players[i].alive=false;players[i].hp=0;players[i].ghost=null;this.stop(i)}},
  step(){if(state!=='playing')return;const dirs=inputs.map((a,i)=>{actions[i].bomb=a.bomb;actions[i].laser=a.laser;a.bomb=a.laser=false;return a.dir===null?null:DIRS[a.dir]});update(STEP,dirs)},
- snapshot(){return {world,state,winner,winningTeam,sim,remaining,players:players.map(({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,stun,stunFree,ghost,cap,range,speed,laser,walk,moving})=>({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,stun,stunFree,ghost,cap,range,speed,laser,walk,moving})),board,bombs,flames,items,furballs,laser,dog}},
+ snapshot(){return {world,state,winner,winningTeam,sim,remaining,players:players.map(({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,stun,stunFree,ghost,cap,range,speed,laser,kick,walk,moving})=>({i,name,human,team,x,y,tx,ty,progress,dir,hp,alive,inv,stun,stunFree,ghost,cap,range,speed,laser,kick,walk,moving})),board,bombs,flames,items,furballs,laser,dog}},
  drainEvents(){const out=events;events=[];return out},
  get state(){return state}
 };

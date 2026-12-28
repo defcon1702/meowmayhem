@@ -99,6 +99,30 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  ev('dog=null;bombs=[]');
  console.log('PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog.');
 }
+// Wollkick: a pickup, kicks resting balls a cat runs into, never the ball it still stands in; the CPU's danger map follows the rolling ball.
+{const open="options.mode='coop';options.cpu=2;"+'start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;for(const p of players){p.x=p.tx=12;p.y=p.ty=8;p.progress=1;p.kick=false}players[0].x=players[0].tx=0;players[0].y=players[0].ty=0;';
+ const ball=(x,y,t=9)=>'bombs.push({id:nextBomb++,x:'+x+',y:'+y+',owner:1,team:1,t:'+t+',range:1,pass:[]});',walk=(d,s)=>'for(let i=0;i<'+Math.round(s*60)+';i++){movement(players[0],DIRS['+d+'],STEP);updateRolling(STEP)}';
+ ev(open+ball(1,0)+walk(3,.5));assert.equal(ev('bombs[0].x'),1,'no kick without the pickup');assert.equal(ev('players[0].x'),0);
+ ev(open+'items.push({x:0,y:0,type:"kick",age:1});pickup(players[0]);');assert.equal(ev('players[0].kick'),true);assert.equal(ev('items.length'),0);
+ ev(ball(1,0)+walk(3,.05));assert.equal(ev('bombs[0].x'),2);assert.ok(ev('bombs[0].roll'));ev(walk(3,3));assert.equal(ev('bombs[0].x'),12);assert.equal(ev('bombs[0].roll'),null);assert.ok(ev('players[0].x>10'),'the cat follows into the freed lane');
+ // Stops like every rolling ball: in front of an obstacle.
+ ev(open+'players[0].kick=true;board[0][4]=2;'+ball(1,0)+walk(3,2));assert.equal(ev('bombs[0].x'),3);
+ // A ball that cannot roll stays, and so does the cat.
+ ev(open+'players[0].kick=true;board[0][2]=1;'+ball(1,0)+walk(3,.5));assert.equal(ev('bombs[0].x'),1);assert.equal(ev('players[0].x'),0);
+ // Not from beside the lane, and not by the online prediction.
+ ev(open+'players[0].kick=true;players[0].y=players[0].ty=.4;'+ball(1,0)+'kick(players[0],DIRS[3])');assert.equal(ev('bombs[0].x'),1);
+ ev(open+'players[0].kick=true;players[0].predictionLost=[];'+ball(1,0)+walk(3,.2));assert.equal(ev('bombs[0].x'),1);ev('delete players[0].predictionLost');
+ // The own fresh ball is walked out of first, then kicked on the way back.
+ ev(open+'players[0].kick=true;players[0].x=players[0].tx=3;place(players[0]);'+walk(3,.1));assert.equal(ev('bombs[0].x'),3);ev(walk(3,.4)+walk(1,2));assert.equal(ev('bombs[0].x'),0);
+ // A CPU cat with the pickup kicks when it is sent into a ball.
+ ev(open+'players[2].kick=true;players[2].x=players[2].tx=5;players[2].y=players[2].ty=4;'+ball(6,4)+'movement(players[2],DIRS[3],STEP)');assert.ok(ev('bombs[0].roll'));assert.equal(ev('bombs[0].x'),7);
+ // Danger map: a resting ball threatens its own cross, a rolling one every tile along its lane.
+ ev(open+ball(1,2));assert.equal(ev('dangerMap().has(key(9,3))'),false);ev('nudge(bombs[0],DIRS[3])');assert.equal(ev('dangerMap().has(key(9,3))'),true);assert.equal(ev('dangerMap().has(key(12,1))'),true);assert.equal(ev('dangerMap().has(key(0,2))'),false);
+ // Crates drop every listed type and nothing else; the kick stays rare.
+ ev('items=[];for(let i=0;i<6000;i++)drop(0,0)');const types=JSON.parse(ev('JSON.stringify(items.map(i=>i.type))')),share=types.filter(t=>t==='kick').length/types.length;
+ assert.deepEqual([...new Set(types)].sort(),JSON.parse(ev('JSON.stringify(Object.keys(DROPS).sort())')));assert.ok(types.length>2900&&types.length<3700);assert.ok(share>.03&&share<.12,share);ev('items=[]');
+ console.log('PASS yarn kick: pickup, kick and follow, stop conditions, lane and prediction guards, own ball, CPU, danger map along the lane, drop weights.');
+}
 
 // Ghosts: a cat that is out walks the rim and throws fur balls; a hit stuns for a moment. Off by option.
 {const near=(a,b)=>Math.abs(a-b)<1e-9,pos=s=>JSON.parse(ev('JSON.stringify(ringPos('+s+'))'));

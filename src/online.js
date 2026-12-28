@@ -4,7 +4,7 @@
  let token=null,retryTimer=null,retryDeadline=0,reconnecting=false,pending=[],pred=null,predAcc=0;
  // Other cats and the dog are drawn INTERP_MS in the past, between two snapshots. Corrections of the own cat fade out over SMOOTH_S.
  // Must match the number the server announces in its hello; a page from before a format change asks for a reload.
- const PROTOCOL=7,INTERP_MS=70,SMOOTH_S=.08,CLOCK_DRIFT_MS=.05;
+ const PROTOCOL=8,INTERP_MS=70,SMOOTH_S=.08,CLOCK_DRIFT_MS=.05;
  let history=[],clock=-Infinity,err={x:0,y:0};
  const hosted=location.protocol==='http:'||location.protocol==='https:',SESSION='meow-mayhem.online-session.v2',NAME='meow-mayhem.player-name.v1',CATS=['Cleo','Leo','Suri','Kiana'];
  // The chosen name stays in this browser; the server cleans it and has the last word.

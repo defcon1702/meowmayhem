@@ -70,7 +70,7 @@ function poseOf(i,now){
 }
 function applyLook(){const cast=casts[settings.look];if(!cast||cats[0]===cast[0])return;cats.splice(0,cats.length,...cast);if(ready)renderHUD(true)}
 async function loadArt(){
- [imgs.cats,imgs.cats32,imgs.dog,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.dog,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
+ [imgs.cats,imgs.cats32,imgs.dog,imgs.items,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.dog,ASSETS.items,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
  imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
  const cast=cell=>Array.from({length:4},(_,c)=>Array.from({length:4},(_,d)=>cell(c,d)));
@@ -82,6 +82,8 @@ async function loadArt(){
  const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],box:[446,833,196,185]};
  for(const [name,rect] of Object.entries(boxes))art[name]=sprite(imgs.tiles,rect,194,ART_SIZE[name]||22);
  art.cap=sprite(imgs.tiles,boxes.ball,194,22);
+ // The newer pickups come from tools/item_sprites.py: one row of 22 px icons.
+ ITEM_ICONS.forEach((name,k)=>{const s=document.createElement('canvas');s.width=s.height=22;s.getContext('2d').drawImage(imgs.items,k*22,0,22,22,0,0,22,22);art[name]=s});
  art.floor=imgs.tiles;
  frameCache=document.createElement('canvas');frameCache.width=W;frameCache.height=H;shakeFrame=document.createElement('canvas');shakeFrame.width=W;shakeFrame.height=H;
  ready=true;makeBoard(false);
@@ -120,6 +122,7 @@ function sound(kind,level=1){
   else if(kind==='laser'){tone(1250,330,.18,'square',.09);tone(560,200,.15,'triangle',.10)}
   else if(kind==='throw'){tone(520,900,.09,'triangle',.14)}
   else if(kind==='stun'){tone(880,440,.12,'square',.08);tone(660,330,.16,'triangle',.16,.05)}
+  else if(kind==='kick'){tone(260,150,.06,'triangle',.22);tone(640,420,.05,'square',.07,.015)}
   else if(kind==='nudge'){tone(210,120,.07,'triangle',.20);tone(420,300,.05,'square',.05,.02)}
   else if(kind==='bark'){tone(160,77,.105,'triangle',.18);tone(250,110,.07,'square',.09,.05)}
   else if(kind==='win'){tone(480,720,.16,'triangle',.19);tone(840,1020,.20,'square',.10,.12)}
@@ -194,6 +197,7 @@ function keyboard(i){if(!usesKeyboard(i))return null;for(let k=keyOrder.length-1
 const ballAt=new Map();let ballSeen=0;
 function ballPlace(b,step){let at=ballAt.get(b.id);if(!at||Math.abs(at.x-b.x)+Math.abs(at.y-b.y)>2.5){at={x:b.x,y:b.y};ballAt.set(b.id,at)}for(const k of ['x','y']){const gap=b[k]-at[k];at[k]=Math.abs(gap)<=step?b[k]:at[k]+Math.sign(gap)*step}return {x:Math.round(at.x*TILE)/TILE,y:Math.round(at.y*TILE)/TILE}}
 // Two steps per tile while the dog walks, standing pose when it waits.
+const ITEM_ICONS=['kick','catnip','mega'];
 function dogPose(d){return state==='playing'&&d.progress<1?d.progress<.5?1:2:0}
 function drawSprite(img,x,y,w,h=w){if(!img)return;let s=Math.min(w/img.width,h/img.height),iw=Math.round(img.width*s),ih=Math.round(img.height*s);ctx.drawImage(img,Math.round(x+(w-iw)/2),Math.round(y+h-ih),iw,ih)}
 function drawCat(p,x,y){
@@ -237,7 +241,7 @@ function draw(){if(!ready)return;
  for(let i=0;i<5;i++){let x=(i*111+sim*7)%W,y=(i*53+sim*13)%H;if(x<OX||x>=OX+COLS*TILE||y<OY||y>=OY+ROWS*TILE){ctx.fillStyle='#f9a5c5';ctx.fillRect(x|0,y|0,3,2)}}
 }
 function renderHUD(force=false){if(!force&&performance.now()-hudAt<120)return;hudAt=performance.now();const fmt=n=>String(n).padStart(2,'0'),seconds=Math.ceil(remaining),clockText=fmt(Math.floor(seconds/60))+':'+fmt(seconds%60);
- let markup='';for(let i=0;i<4;i++){if(i===2)markup+='<div class="clock"><small>'+t('hud.round')+'</small><span>'+clockText+'</span></div>';const p=players[i];if(!p){markup+='<div class="player out"><div class="pface"></div><div class="pinfo"><div class="pname">'+t('hud.free')+'</div></div></div>';continue}markup+='<div class="player c'+i+(p.alive?'':' out')+'"><div class="pface"><canvas class="portrait" data-cat="'+i+'" width="32" height="32"></canvas><span class="ptag'+(p.human?'':' cpu')+'">'+(p.human?(window.meowOnline?.active&&i===window.meowOnline.slot?t('hud.you'):'P'+(i+1)):'CPU')+'</span></div><div class="pinfo"><div class="prow"><div class="pname">'+escapeText(p.name)+'</div>'+(options.mode==='coop'?'<span class="team-tag">'+t('team.'+(p.team===0?0:1)+'.tag')+'</span>':'')+'</div><div class="hearts">'+'♥'.repeat(p.hp)+'♡'.repeat(3-p.hp)+'</div><div class="pstats"><span>'+t('hud.cap')+p.cap+'</span><span>'+t('hud.range')+p.range+'</span>'+(p.laser?'<span>•'+p.laser+'</span>':'')+'</div></div></div>'}
+ let markup='';for(let i=0;i<4;i++){if(i===2)markup+='<div class="clock"><small>'+t('hud.round')+'</small><span>'+clockText+'</span></div>';const p=players[i];if(!p){markup+='<div class="player out"><div class="pface"></div><div class="pinfo"><div class="pname">'+t('hud.free')+'</div></div></div>';continue}markup+='<div class="player c'+i+(p.alive?'':' out')+'"><div class="pface"><canvas class="portrait" data-cat="'+i+'" width="32" height="32"></canvas><span class="ptag'+(p.human?'':' cpu')+'">'+(p.human?(window.meowOnline?.active&&i===window.meowOnline.slot?t('hud.you'):'P'+(i+1)):'CPU')+'</span></div><div class="pinfo"><div class="prow"><div class="pname">'+escapeText(p.name)+'</div>'+(options.mode==='coop'?'<span class="team-tag">'+t('team.'+(p.team===0?0:1)+'.tag')+'</span>':'')+'</div><div class="hearts">'+'♥'.repeat(p.hp)+'♡'.repeat(3-p.hp)+'</div><div class="pstats"><span>'+t('hud.cap')+p.cap+'</span><span>'+t('hud.range')+p.range+'</span>'+(p.laser?'<span>•'+p.laser+'</span>':'')+(p.kick?'<span>'+t('hud.kick')+'</span>':'')+'</div></div></div>'}
  if(markup===hudMarkup&&!force)return;hudMarkup=markup;$('hud').innerHTML=markup;$('hud').querySelectorAll('canvas[data-cat]').forEach(c=>{let x=c.getContext('2d');x.imageSmoothingEnabled=false;let img=cats[+c.dataset.cat][0],s=Math.min(32/img.width,32/img.height);x.drawImage(img,Math.floor((32-img.width*s)/2),Math.floor((32-img.height*s)/2),Math.round(img.width*s),Math.round(img.height*s))});
 }
 // Fixed 60 Hz simulation, inputs are sampled before stepping. No CSS zoom on a blast.
