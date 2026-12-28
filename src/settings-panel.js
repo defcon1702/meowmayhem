@@ -1,6 +1,6 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
-let settingsReturn='menu',settingsTab='audio',capturing=null,settingsNote='';
-const SETTINGS_TABS=['audio','controls','display'];
+let settingsReturn='menu',settingsTab='display',capturing=null,settingsNote='';
+const SETTINGS_TABS=['display','audio','controls'];
 function openSettings(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;settingsReturn=from;settingsNote='';if(from==='match')matchMenu='settings';else state='settings';renderSettings()}
 function closeSettings(){capturing=null;returnTo(settingsReturn)}
 function levelRow(kind){
@@ -16,8 +16,8 @@ function controlColumn(i){
 }
 function renderSettings(focus=''){
  const body=settingsTab==='audio'?levelRow('music')+levelRow('sound')
-  :settingsTab==='controls'?toggleRow('pads',settings.pads)+'<div class="settings set-players">'+controlColumn(0)+controlColumn(1)+'</div><p class="hint" role="status">'+(settingsNote||t('set.keys.hint'))+'</p><button class="btn" id="keysReset">'+t('set.keys.reset')+'</button>'
-  :toggleRow('rumble',settings.rumble)+toggleRow('shake',settings.shake)+'<div class="set-row"><span>'+t('set.look')+'</span><button class="mode set-toggle" id="setLook">'+t('set.look.'+settings.look)+'</button></div><div class="set-row"><span>'+t('set.language')+'</span><button class="mode set-toggle" id="setLang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div>';
+  :settingsTab==='controls'?toggleRow('pads',settings.pads)+toggleRow('rumble',settings.rumble)+'<div class="settings set-players">'+controlColumn(0)+controlColumn(1)+'</div><p class="hint" role="status">'+(settingsNote||t('set.keys.hint'))+'</p><button class="btn" id="keysReset">'+t('set.keys.reset')+'</button>'
+  :toggleRow('shake',settings.shake)+'<div class="set-row"><span>'+t('set.look')+'</span><button class="mode set-toggle" id="setLook">'+t('set.look.'+settings.look)+'</button></div><div class="set-row"><span>'+t('set.language')+'</span><button class="mode set-toggle" id="setLang" aria-label="'+t('aria.lang')+'">'+t('lang.other')+'</button></div>';
  const panel=$('panel');
  show('<h1>'+t('set.title')+'</h1>'+tabRow(SETTINGS_TABS,settingsTab,'set.tab.')+'<div class="set-body">'+body+'</div><button class="play" id="settingsBack">'+t('btn.back')+'</button>');
  const all=(sel,fn)=>panel.querySelectorAll(sel).forEach(fn),again=sel=>{capturing=null;settingsNote='';renderSettings(sel)};
