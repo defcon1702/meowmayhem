@@ -1,9 +1,12 @@
 // Winner card: decides after a round whether a shareable picture is offered, and draws it.
 // Everything stays in the browser. Specification: docs/spec-teilen.md.
 import {validWorld,DEFAULT_WORLD,NAMES,WORLD_IDS,W,H} from '../shared/index.ts';
+import {$} from './dom.js';
+import {frameCache} from './draw.js';
+import {state,setState} from './game.js';
 import {say,t,worldName,LANG} from './i18n.js';
 import {settings} from './settings.js';
-import {$,frameCache,cats,sprite,imgs,catRect,state,setState} from './game.js';
+import {cats,sprite,imgs,catRect} from './sprites.js';
 (function(){
  const KEY='meow-mayhem.share.v1',DAY=24*60*60*1000;
  // Layout per format in output pixels. Pixel art is only ever scaled by whole numbers.

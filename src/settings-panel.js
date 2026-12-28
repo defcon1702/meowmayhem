@@ -1,8 +1,11 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
+import {sound} from './audio.js';
+import {$} from './dom.js';
+import {setState} from './game.js';
 import {t,setLang,LANG} from './i18n.js';
-import {settings,LEVEL_MAX,DEVICES,KEY_ACTIONS,setLevel,saveSettings,setDevice,keyName,resetControls,LOOKS,bindKey} from './settings.js';
+import {pads} from './input.js';
 import {currentScreen,setMatchMenu,returnTo,show,tabRow} from './menu.js';
-import {setState,pads,$,sound} from './game.js';
+import {settings,LEVEL_MAX,DEVICES,KEY_ACTIONS,setLevel,saveSettings,setDevice,keyName,resetControls,LOOKS,bindKey} from './settings.js';
 export let settingsReturn='menu',settingsTab='display',capturing=null,settingsNote='';
 const SETTINGS_TABS=['display','audio','controls'];
 export function openSettings(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;settingsReturn=from;settingsNote='';if(from==='match')setMatchMenu('settings');else setState('settings');renderSettings()}
