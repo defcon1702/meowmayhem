@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const canvas=$('board'), ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const options={mode:'coop',cpu:2,difficulty:'normal',world:DEFAULT_WORLD};
+const options={mode:'coop',cpu:2,difficulty:'normal',world:DEFAULT_WORLD,ghosts:true};
 const modeCounts={solo:3,coop:2,versus:2};
 // One local ranking per mode: Koop counts team wins, others count cats.
 const RANK_KEY='meow-mayhem.ranking.v1', RANK_MODES=['solo','coop','versus'];
@@ -29,7 +29,7 @@ function worldPicker(value){return '<div class="world-label">'+t('menu.arena')+'
 function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
 function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showSetup()}
 let accumulator=0, shakeFrame=null;
-let state='menu', players=[], board=[], bombs=[], flames=[], items=[], particles=[], laser=null, dog=null, dogAt=45, remaining=150, sim=0, toastUntil=0, winner='', nextBomb=1, last=performance.now();
+let state='menu', players=[], board=[], bombs=[], flames=[], items=[], particles=[], furballs=[], laser=null, dog=null, dogAt=45, remaining=150, sim=0, toastUntil=0, winner='', nextBomb=1, last=performance.now();
 let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null, hudAt=0, hudMarkup='', ready=false, backgroundDirty=true, frameCache=null, shake=0, shakeStrength=0, lastBurst=-Infinity;
 let masterGain=null;
 const SOUND_GAIN=.24;
@@ -94,7 +94,7 @@ function setMode(mode){modeCounts[options.mode]=options.cpu;options.mode=mode;op
 // Empty arena behind the menus; also forgets which gamepad belonged to whom.
 function resetBoard(){
  accumulator=0;shake=0;shakeStrength=0;padSlots.fill(null);capturing=null;
- players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));bombs=[];flames=[];items=[];particles=[];dog=null;laser=null;remaining=150;makeBoard(false);renderHUD(true);
+ players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));bombs=[];flames=[];items=[];particles=[];furballs=[];dog=null;laser=null;remaining=150;makeBoard(false);renderHUD(true);
 }
 // Original procedural effects from v0.1, remixed with short layered retro waveforms.
 function sound(kind,level=1){
@@ -118,6 +118,8 @@ function sound(kind,level=1){
   else if(kind==='pick'){tone(740,860,.075,'square',.14);tone(1040,1320,.10,'triangle',.24,.045)}
   else if(kind==='hit'){tone(370,130,.18,'square',.10);tone(520,175,.14,'triangle',.22)}
   else if(kind==='laser'){tone(1250,330,.18,'square',.09);tone(560,200,.15,'triangle',.10)}
+  else if(kind==='throw'){tone(520,900,.09,'triangle',.14)}
+  else if(kind==='stun'){tone(880,440,.12,'square',.08);tone(660,330,.16,'triangle',.16,.05)}
   else if(kind==='nudge'){tone(210,120,.07,'triangle',.20);tone(420,300,.05,'square',.05,.02)}
   else if(kind==='bark'){tone(160,77,.105,'triangle',.18);tone(250,110,.07,'square',.09,.05)}
   else if(kind==='win'){tone(480,720,.16,'triangle',.19);tone(840,1020,.20,'square',.10,.12)}
@@ -131,7 +133,7 @@ function rumble(b){
   try{const a=pad.vibrationActuator;if(a?.playEffect)Promise.resolve(a.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:strength,weakMagnitude:Math.min(1,strength*.8+.15)})).catch(()=>{});else if(pad.hapticActuators?.[0]?.pulse)Promise.resolve(pad.hapticActuators[0].pulse(strength,duration)).catch(()=>{});}catch(e){}
  });
 }
-function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));accumulator=0;players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();bombs=[];flames=[];items=[];particles=[];laser=null;dog=null;dogAt=45;sim=0;remaining=150;nextBomb=1;shake=0;shakeStrength=0;padUsed.fill(false);state='playing';$('overlay').hidden=true;actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
+function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));accumulator=0;players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();bombs=[];flames=[];items=[];particles=[];furballs=[];laser=null;dog=null;dogAt=45;sim=0;remaining=150;nextBomb=1;shake=0;shakeStrength=0;padUsed.fill(false);state='playing';$('overlay').hidden=true;actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
 // Particles are cosmetic and exist only in the browser; the server engine reports a puff as an event.
 function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
 function toast(s,seconds=1.8){$('toast').textContent=say(s);$('toast').hidden=false;toastUntil=performance.now()+seconds*1000}
@@ -225,7 +227,11 @@ function draw(){if(!ready)return;
  if(laser){let x=OX+(laser.x+.5)*TILE,y=OY+(laser.y+.5)*TILE;ctx.fillStyle='#ff00403b';ctx.fillRect(x-7,y-7,14,14);ctx.fillStyle='#ff3658';ctx.fillRect(x-3,y-3,6,6);ctx.fillStyle='#fff5f5';ctx.fillRect(x-1,y-1,2,2)}
  const online=window.meowOnline?.active?window.meowOnline:null;
  const drawables=players.filter(p=>p.alive).map(p=>({...(online?online.view(p):p),kind:'cat'}));if(dog&&dog.warning<=0)drawables.push({...(online?online.viewDog(dog):dog),kind:'dog'});drawables.sort((a,b)=>position(a).y-position(b).y);
- for(let p of drawables){const pos=position(p);let x=OX+(pos.x+.5)*TILE,y=OY+(pos.y+.5)*TILE;ctx.fillStyle='#263a2d70';ctx.fillRect(Math.round(x-10),Math.round(y+11),20,3);if(p.kind==='dog'){ctx.drawImage(dogPoses[dogPose(p)][p.dir],Math.round(x-16),Math.round(y-20));continue}if(p.inv>0&&Math.floor(p.inv*14)%2===0)continue;drawCat(p,x,y);ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x-7),Math.round(y+14),14,2);if(p.human){ctx.fillStyle='#342a3e';ctx.fillRect(Math.round(x-5),Math.round(y-27),10,7);ctx.fillStyle=COLORS[p.i];ctx.font='7px MeowPixel, monospace';ctx.textAlign='center';ctx.fillText('P'+(p.i+1),Math.round(x),Math.round(y-21))}}
+ for(let p of drawables){const pos=position(p);let x=OX+(pos.x+.5)*TILE,y=OY+(pos.y+.5)*TILE;ctx.fillStyle='#263a2d70';ctx.fillRect(Math.round(x-10),Math.round(y+11),20,3);if(p.kind==='dog'){ctx.drawImage(dogPoses[dogPose(p)][p.dir],Math.round(x-16),Math.round(y-20));continue}if(p.inv>0&&Math.floor(p.inv*14)%2===0)continue;drawCat(p,x,y);if(p.stun>0)for(let k=0;k<3;k++){const a=sim*9+k*2.094;ctx.fillStyle=k%2?'#fff3a8':'#ffd23e';ctx.fillRect(Math.round(x+Math.cos(a)*9)-1,Math.round(y-22+Math.sin(a)*3)-1,3,3)}ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x-7),Math.round(y+14),14,2);if(p.human){ctx.fillStyle='#342a3e';ctx.fillRect(Math.round(x-5),Math.round(y-27),10,7);ctx.fillStyle=COLORS[p.i];ctx.font='7px MeowPixel, monospace';ctx.textAlign='center';ctx.fillText('P'+(p.i+1),Math.round(x),Math.round(y-21))}}
+ // Ghosts float on the rim, half transparent, looking into the arena; a dot in their colour shows that a fur ball is ready.
+ for(const p of players){const g=p.ghost;if(p.alive||!g)continue;const q=ringPos(g.s),a=ghostAim(g.s),x=OX+(q.x+.5)*TILE,y=OY+(q.y+.5)*TILE-Math.round(Math.abs(Math.sin(sim*3+p.i))*2),img=cats[p.i][a?(a.dy>0?0:a.dy<0?2:a.dx>0?3:1):0];
+  ctx.globalAlpha=.7;ctx.drawImage(img,Math.round(x-img.width/2),Math.round(y+12-img.height));ctx.globalAlpha=1;if(a&&g.cool<=0){ctx.fillStyle='#2a1512';ctx.fillRect(Math.round(x+a.dx*15)-3,Math.round(y-4+a.dy*15)-3,6,6);ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x+a.dx*15)-2,Math.round(y-4+a.dy*15)-2,4,4)}}
+ for(const f of furballs){const x=Math.round(OX+(f.x+f.dx*f.go+.5)*TILE),y=Math.round(OY+(f.y+f.dy*f.go+.5)*TILE),h=Math.round(Math.sin(Math.min(1,f.go/FUR_RANGE)*Math.PI)*6);ctx.fillStyle='#263a2d70';ctx.fillRect(x-4,y+8,8,3);ctx.fillStyle='#2a1512';ctx.fillRect(x-5,y-6-h,10,10);ctx.fillStyle='#d9b48a';ctx.fillRect(x-4,y-5-h,8,8);ctx.fillStyle='#f3dcc0';ctx.fillRect(x-3,y-4-h,3,3);ctx.fillStyle='#b98f66';ctx.fillRect(x+1,y-h,2,2)}
  for(let p of particles){ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}
  // scattered petals remain decorative, never obscure gameplay
  for(let i=0;i<5;i++){let x=(i*111+sim*7)%W,y=(i*53+sim*13)%H;if(x<OX||x>=OX+COLS*TILE||y<OY||y>=OY+ROWS*TILE){ctx.fillStyle='#f9a5c5';ctx.fillRect(x|0,y|0,3,2)}}

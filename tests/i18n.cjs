@@ -13,7 +13,7 @@ const used=new Set([...sources.matchAll(/\bt\('([a-z0-9.\-]+)'[,)]/gi)].map(m=>m
 for(const m of sources.matchAll(/data-i18n(?:-aria|-placeholder)?="([^"]+)"/g))used.add(m[1]);
 for(const m of (read('src/rules.js')+read('src/game.js')+read('src/online.js')).matchAll(/\{k:'([a-z0-9.\-]+)'[,}]/gi))used.add(m[1]);
 for(const a of ['up','left','down','right','bomb','laser'])used.add('set.key.'+a);for(const s of ['audio','controls','display'])used.add('set.tab.'+s);for(const s of ['music','sound','pads','rumble','shake','look','look.grid','look.classic','device.auto','device.keyboard'])used.add('set.'+s);
-for(const s of ['controls','extras','rules'])used.add('help.tab.'+s);for(const s of ['cap','range','fish','speed','laser'])used.add('help.extra.'+s);for(const s of ['goal','time','coop','dog'])used.add('help.rule.'+s);
+for(const s of ['controls','extras','rules'])used.add('help.tab.'+s);for(const s of ['cap','range','fish','speed','laser'])used.add('help.extra.'+s);for(const s of ['goal','time','coop','dog','ghost'])used.add('help.rule.'+s);
 for(const type of ['range','cap','speed','fish','laser'])used.add('pickup.'+type);
 for(const m of read('server/rooms.mjs').matchAll(/fail\(c,'([a-z_]+)'|error:'([a-z_]+)'/g))used.add('err.'+(m[1]||m[2]));
 for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){used.add('world.'+id);used.add('world.'+id+'.short')}

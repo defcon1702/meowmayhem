@@ -49,3 +49,9 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  // Time up: the winner on hearts is called by the chosen name as well.
  const e=createEngine(2,2,'normal','koi-sakura',['Mia','Bo']);for(let i=0;i<60*160&&e.state==='playing';i++){if(i===60)e.input(1,{bomb:true});e.step()}assert.equal(e.state,'ended');const w=e.snapshot();if(w.winner.k==='win.cat')assert.ok(['Mia','Bo'].includes(w.winner.name));
  console.log('PASS player names: cleaned, limited, unique, kept on reconnect, used in snapshots and results.');}
+// Ghosts are a room setting of the host: on by default, only a real boolean changes it, and snapshots carry fur balls and ghost state.
+{const got=new Map(),svc=createRoomService({now:()=>time,send:(c,m)=>{if(!got.has(c))got.set(c,[]);got.get(c).push(JSON.parse(JSON.stringify(m)))}}),of=(c,type)=>got.get(c).findLast(m=>m.type===type),p={},q={};
+ svc.attach(p);svc.attach(q);svc.receive(p,{type:'create'});svc.receive(q,{type:'join',code:of(p,'room').code});assert.equal(of(q,'room').ghosts,true);
+ svc.receive(q,{type:'config',ghosts:false});assert.equal(of(p,'room').ghosts,true,'only the host decides');svc.receive(p,{type:'config',ghosts:'no'});assert.equal(of(p,'room').ghosts,true);svc.receive(p,{type:'config',ghosts:false});assert.equal(of(q,'room').ghosts,false);
+ svc.receive(p,{type:'config',total:2});svc.receive(p,{type:'start'});const s=of(q,'snapshot').data;assert.deepEqual(s.furballs,[]);assert.equal(s.players[0].ghost,null);assert.equal(s.players[0].stun,0);
+ console.log('PASS ghosts online: host setting, default on, snapshot fields.');}

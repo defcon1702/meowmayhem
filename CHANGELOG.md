@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.20.0 (Geistmodus)
+- **Ausgeschieden und trotzdem dabei:** Wer keine Herzen mehr hat, läuft als Geist auf dem Rand um die Arena. Die Knäuel-Taste wirft einen Fellball in die Reihe oder Spalte davor; er fliegt über Hindernisse hinweg bis zu fünf Felder weit.
+- **Betäubung:** Die erste lebende Katze in der Bahn sieht 0,7 Sekunden Sterne und kann sich weder bewegen noch Knäuel legen. Danach ist sie drei Sekunden vor weiteren Fellbällen sicher. Ein Geist wirft höchstens alle vier Sekunden; ein Punkt in seiner Farbe zeigt, wann es wieder geht.
+- **Geister gewinnen nicht** und kehren nicht zurück. Im Koop treffen sie den eigenen Partner nicht. CPU-Geister greifen nur auf „Schwer“ ein.
+- **Abschaltbar:** In der Rundeneinrichtung unter „Geister“, online stellt es der Gastgeber im Raum ein.
+- Online braucht die neue Seite (Protokoll 7).
+
 ## v0.19.0 (Kettenreaktion)
 - **Ketten zum Zusehen:** Erreicht eine Wollwelle ein anderes Knäuel, geht es nicht mehr im selben Augenblick hoch, sondern eine Zehntelsekunde später. Eine Kette läuft so sichtbar Knäuel für Knäuel durch die Arena. Gilt für eigene und fremde Knäuel, in allen Modi.
 - Die CPU-Katzen rechnen den Versatz bei ihrer Flucht mit ein.
