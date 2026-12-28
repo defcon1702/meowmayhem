@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
@@ -42,6 +44,12 @@ for(const [lang,p] of Object.entries(PAGES)){
  const left=page.match(/__[A-Z_]{3,}__/);if(left)throw Error('Unfilled placeholder '+left[0]+' in '+p.file);
  fs.writeFileSync(path.join(root,'dist',p.file),page);if(lang==='de')html=page;
 }
+// Compressed copies for the server. Doing it here keeps the server start short; it takes seconds for pages of this size.
+await Promise.all(Object.values(PAGES).map(async p=>{
+ const out=path.join(root,'dist',p.file),body=fs.readFileSync(out);
+ const [br,gz]=await Promise.all([promisify(zlib.brotliCompress)(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:body.length}}),promisify(zlib.gzip)(body,{level:9})]);
+ fs.writeFileSync(out+'.br',br);fs.writeFileSync(out+'.gz',gz);
+}));
 for(const f of ['favicon.png','apple-touch-icon.png','og.jpg','og-en.jpg'])fs.copyFileSync(path.join(root,'assets/web',f),path.join(root,'dist',f));
 fs.writeFileSync(path.join(root,'server/engine.generated.mjs'),read('server/engine.template.mjs').replace('__VERSION__',()=>version).replace('__WORLDS__',()=>read('src/worlds.js')).replace('__RULES__',()=>read('src/rules.js').replace(/^'use strict';\n/,'')));
 console.log('Build ready:', Math.round(Buffer.byteLength(html)/1024)+' KiB');
