@@ -1,24 +1,30 @@
 // Screens around the game: splash, main menu, round setup, help and the menu during an online match.
 // Also moves the focus with arrow keys, D-pad or stick on every screen, including the online and winner card panels.
-let matchMenu='',helpReturn='menu',helpTab='controls',shownScreen='',screenAt=0,focusMemory={};
+import {DROPS,clamp} from '../shared/index.ts';
+import {options,actions} from './round.js';
+import {t} from './i18n.js';
+import {keyName,settings,KEY_ACTIONS} from './settings.js';
+import {settingsReturn,openSettings,capturing,setCapturing,setSettingsNote,renderSettings,closeSettings} from './settings-panel.js';
+import {state,rankReturn,$,setState,resetBoard,openRanking,setActiveWorld,worldPicker,bindWorldPicker,chooseWorld,setMode,cpuMin,cpuMax,modeCounts,start,saveRules,art,pause,keys,keyOrder,closeRanking,ready,imgs} from './game.js';
+export let matchMenu='',helpReturn='menu',helpTab='controls',shownScreen='',screenAt=0,focusMemory={};
 const FRONT_SCREENS=['splash','menu','setup','rules','online-menu','online-lobby'],HELP_TABS=['controls','extras','rules'];
 // Button mashing at the end of a round must not start the next one, so these screens ignore input for a moment.
 const INPUT_PAUSE={ended:900,paused:350,match:350};
-const escapeText=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+export const escapeText=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 // An online match keeps running (and keeps setting "state") while its menu is open, so that menu has its own variable.
-function currentScreen(){return matchMenu||state}
-function isFront(){const s=currentScreen();if(matchMenu)return false;const from={settings:settingsReturn,help:helpReturn,leaderboard:rankReturn}[s];return from?from==='menu':FRONT_SCREENS.includes(s)}
-function show(html){$('overlay').hidden=false;$('panel').innerHTML=html}
-function tabRow(tabs,active,label){return '<div class="modes">'+tabs.map(n=>'<button class="mode '+(n===active?'active':'')+'" data-tab="'+n+'" aria-pressed="'+(n===active)+'">'+t(label+n)+'</button>').join('')+'</div>'}
+export function currentScreen(){return matchMenu||state}
+export function isFront(){const s=currentScreen();if(matchMenu)return false;const from={settings:settingsReturn,help:helpReturn,leaderboard:rankReturn}[s];return from?from==='menu':FRONT_SCREENS.includes(s)}
+export function show(html){$('overlay').hidden=false;$('panel').innerHTML=html}
+export function tabRow(tabs,active,label){return '<div class="modes">'+tabs.map(n=>'<button class="mode '+(n===active?'active':'')+'" data-tab="'+n+'" aria-pressed="'+(n===active)+'">'+t(label+n)+'</button>').join('')+'</div>'}
 
-function showSplash(){state='splash';show('<button class="play" id="splashStart">'+t('splash.start')+'</button>');$('splashStart').onclick=showMenu}
-function showMenu(){
- resetBoard();state='menu';matchMenu='';
+export function showSplash(){setState('splash');show('<button class="play" id="splashStart">'+t('splash.start')+'</button>');$('splashStart').onclick=showMenu}
+export function showMenu(){
+ resetBoard();setState('menu');matchMenu='';
  show('<div class="menu-list"><button class="play" id="play">'+t('menu.play')+'</button><button class="btn" id="onlinePlay">'+t('mode.online')+'</button><button class="btn" id="leaderboard">'+t('rank.title')+'</button><button class="btn" id="settings">'+t('set.title')+'</button><button class="btn" id="help">'+t('help.title')+'</button></div>');
  $('play').onclick=showSetup;$('onlinePlay').onclick=()=>window.meowOnline?.open();$('leaderboard').onclick=openRanking;$('settings').onclick=openSettings;$('help').onclick=openHelp;
 }
-function showSetup(){
- resetBoard();state='setup';if(options.world!=='random')setActiveWorld(options.world);
+export function showSetup(){
+ resetBoard();setState('setup');if(options.world!=='random')setActiveWorld(options.world);
  show('<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'" aria-pressed="'+(options.mode===m)+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div>'+rulesButton('rules',options)+'<button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions"><button class="btn" id="back">'+t('btn.back')+'</button></div>');
  const panel=$('panel');bindWorldPicker(panel,chooseWorld);panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
  const c=$('cpu');for(let i=cpuMin();i<=cpuMax();i++)c.add(new Option(String(i),String(i)));c.value=String(options.cpu);c.onchange=()=>{options.cpu=+c.value;modeCounts[options.mode]=options.cpu};
@@ -27,16 +33,16 @@ function showSetup(){
 
 // Game rules: which pickups crates may drop and which parts of the arena are on. Opened from the round setup, or by the host from the online lobby.
 // Locally a change is stored at once; online it goes to the server and the screen is drawn again when the room comes back.
-let rulesReturn='setup',rulesFocus='';
+export let rulesReturn='setup',rulesFocus='';
 const RULE_SWITCHES=['flaps','ghosts','dog'],ruleName=type=>t('legend.'+(type==='cap'?'ball':type));
 function ruleSource(){return rulesReturn==='online-lobby'?window.meowOnline?.rules():options}
 // One line that says what is off, for the button that opens the screen and for guests in a room.
-function rulesSummary(r){const off=[...Object.keys(DROPS).filter(x=>r.off?.includes(x)).map(ruleName),...RULE_SWITCHES.filter(n=>r[n]===false).map(n=>t('rules.'+n))];return off.length?t('rules.offList',{list:off.join(', ')}):t('rules.all')}
-function rulesButton(id,r){return '<button class="btn rules-open" id="'+id+'">'+t('rules.title')+'<small>'+escapeText(rulesSummary(r))+'</small></button>'}
-function openRules(from){rulesReturn=from;rulesFocus='';state='rules';renderRules()}
+export function rulesSummary(r){const off=[...Object.keys(DROPS).filter(x=>r.off?.includes(x)).map(ruleName),...RULE_SWITCHES.filter(n=>r[n]===false).map(n=>t('rules.'+n))];return off.length?t('rules.offList',{list:off.join(', ')}):t('rules.all')}
+export function rulesButton(id,r){return '<button class="btn rules-open" id="'+id+'">'+t('rules.title')+'<small>'+escapeText(rulesSummary(r))+'</small></button>'}
+export function openRules(from){rulesReturn=from;rulesFocus='';setState('rules');renderRules()}
 function closeRules(){if(rulesReturn==='online-lobby'&&window.meowOnline?.rules())window.meowOnline.lobby();else if(rulesReturn==='online-lobby')showMenu();else showSetup()}
 function changeRules(change,focus){rulesFocus=focus;if(rulesReturn==='online-lobby')window.meowOnline.config(change);else{Object.assign(options,change);saveRules();renderRules(focus)}}
-function renderRules(focus=''){
+export function renderRules(focus=''){
  const r=ruleSource();if(!r){closeRules();return}const off=r.off||[],types=Object.keys(DROPS);
  show('<h1>'+t('rules.title')+'</h1><div class="eyebrow">'+t('rules.items')+'</div><div class="rule-items">'+types.map(type=>{const on=!off.includes(type);return '<div class="rule-item'+(on?'':' off')+'"><img src="'+art[type].toDataURL()+'" alt=""><button class="mode '+(on?'active':'')+'" data-item="'+type+'" role="switch" aria-checked="'+on+'">'+ruleName(type)+'</button></div>'}).join('')+'</div><div class="eyebrow">'+t('rules.arena')+'</div><div class="set-body">'+RULE_SWITCHES.map(n=>{const on=r[n]!==false;return '<div class="set-row"><span>'+t('rules.'+n)+'</span><button class="mode set-toggle '+(on?'active':'')+'" data-rule="'+n+'" role="switch" aria-checked="'+on+'" aria-label="'+t('rules.'+n)+'">'+t(on?'set.on':'set.off')+'</button></div>'}).join('')+'</div><p class="hint">'+t('rules.hint')+'</p><div class="result-actions"><button class="btn" id="rulesReset">'+t('rules.reset')+'</button></div><button class="play" id="rulesBack">'+t('btn.back')+'</button>');
  const panel=$('panel');
@@ -45,9 +51,9 @@ function renderRules(focus=''){
  $('rulesReset').onclick=()=>changeRules({off:[],flaps:true,ghosts:true,dog:true},'#rulesReset');$('rulesBack').onclick=closeRules;
  if(focus)panel.querySelector(focus)?.focus();
 }
-function openHelp(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;helpReturn=from;if(from==='match')matchMenu='help';else state='help';renderHelp()}
+function openHelp(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;helpReturn=from;if(from==='match')matchMenu='help';else setState('help');renderHelp()}
 function closeHelp(){returnTo(helpReturn)}
-function returnTo(screen){if(screen==='match'){matchMenu='match';renderMatchMenu()}else if(screen==='paused'){state='paused';renderPause()}else showMenu()}
+export function returnTo(screen){if(screen==='match'){matchMenu='match';renderMatchMenu()}else if(screen==='paused'){setState('paused');renderPause()}else showMenu()}
 function renderHelp(){
  const key=code=>'<span class="key">'+escapeText(keyName(code))+'</span>',keys=(i,list)=>'<span class="help-keys">'+list.map(a=>key(settings.players[i].keys[a])).join('')+'</span>',pad=s=>'<span class="help-keys">'+s.split(' / ').map(k=>'<span class="key">'+k+'</span>').join('')+'</span>';
  const row=(name,list,button)=>'<strong>'+name+'</strong>'+keys(0,list)+keys(1,list)+pad(button);
@@ -64,10 +70,10 @@ function pausePanel(eyebrow,title,text,resume,leaveLabel,leave){
  show('<div class="eyebrow">'+eyebrow+'</div><h1>'+title+'</h1><p>'+text+'</p><button class="play" id="resume">'+t('pause.resume')+'</button><div class="result-actions"><button class="btn" id="settings">'+t('set.title')+'</button><button class="btn" id="help">'+t('help.title')+'</button><button class="btn" id="back">'+leaveLabel+'</button></div>');
  $('resume').onclick=resume;$('settings').onclick=openSettings;$('help').onclick=openHelp;$('back').onclick=leave;
 }
-function renderPause(lost=''){pausePanel(t('pause.eyebrow'),t('pause.title'),lost?t('pause.padLost',{p:lost}):t('pause.text'),pause,t('btn.toMenu'),showMenu)}
+export function renderPause(lost=''){pausePanel(t('pause.eyebrow'),t('pause.title'),lost?t('pause.padLost',{p:lost}):t('pause.text'),pause,t('btn.toMenu'),showMenu)}
 function renderMatchMenu(lost=''){pausePanel(t('mode.online'),t('match.title'),lost?t('pause.padLost',{p:lost}):t('match.text'),closeMatchMenu,t('online.leave'),()=>window.meowOnline.leave())}
-function openMatchMenu(lost=''){matchMenu='match';keys.clear();keyOrder.length=0;window.meowOnline.neutral();renderMatchMenu(lost)}
-function closeMatchMenu(){matchMenu='';$('overlay').hidden=true;keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false)}
+export function openMatchMenu(lost=''){matchMenu='match';keys.clear();keyOrder.length=0;window.meowOnline.neutral();renderMatchMenu(lost)}
+export function closeMatchMenu(){matchMenu='';$('overlay').hidden=true;keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false)}
 
 // One place that reacts to a changed screen: scene for the CSS, focus, and nothing behind an open screen can be reached by Tab.
 function focusables(){return [...$('overlay').querySelectorAll('button,select,input,a[href]')].filter(e=>!e.disabled&&e.getBoundingClientRect().width>0)}
@@ -76,9 +82,9 @@ function focused(){const el=document.activeElement;return el&&el!==$('panel')&&$
 // How a screen arrives: the panel pops up after the splash and over a round, slides in from the right going deeper and from the left going back.
 // Pure CSS on the panel, started here; it never blocks input and is off with reduced motion. Tabs and redraws of the same screen do not animate.
 const SCREEN_DEPTH={menu:1,setup:2,settings:2,help:2,leaderboard:2,'online-menu':2,'online-lobby':3,rules:4};
-function screenEnter(from,to){const a=SCREEN_DEPTH[from],b=SCREEN_DEPTH[to];return a&&b&&a!==b?(b>a?'forward':'back'):'pop'}
+export function screenEnter(from,to){const a=SCREEN_DEPTH[from],b=SCREEN_DEPTH[to];return a&&b&&a!==b?(b>a?'forward':'back'):'pop'}
 function animatePanel(kind){const p=$('panel');delete p.dataset.enter;void p.offsetWidth;p.dataset.enter=kind}
-function syncScreen(){
+export function syncScreen(){
  const s=currentScreen(),key=s+(isFront()?'':'+'),open=!$('overlay').hidden,changed=key!==shownScreen;
  if(changed){
   if(open&&s!=='splash')animatePanel(screenEnter(document.body.dataset.screen,s));
@@ -115,11 +121,11 @@ function activate(){
  else if(el.tagName!=='INPUT')el.click();
 }
 function goBack(){
- if(inputPaused())return;if(capturing){capturing=null;settingsNote='';renderSettings();return}
+ if(inputPaused())return;if(capturing){setCapturing(null);setSettingsNote('');renderSettings();return}
  const s=currentScreen();
  if(s==='settings')closeSettings();else if(s==='help')closeHelp();else if(s==='leaderboard')closeRanking();else if(s==='share')window.meowShare.close();else if(s==='setup')showMenu();else if(s==='rules')closeRules();else if(s==='paused')pause();else if(s==='match')closeMatchMenu();else if(s==='online-menu')$('onlineBack')?.click();
 }
-function menuKey(e){
+export function menuKey(e){
  const el=focused(),typing=el?.tagName==='INPUT'&&el.type!=='range',s=currentScreen(),stop=()=>e.preventDefault();
  if(s==='splash'){if(!e.repeat&&e.code!=='Tab'){stop();showMenu()}return}
  if(e.code==='Escape'){stop();if(!e.repeat)goBack();return}
@@ -136,7 +142,7 @@ function menuKey(e){
  }
 }
 const padHeld=[];
-function padMenu(p,edge){
+export function padMenu(p,edge){
  const s=currentScreen();
  if(s==='splash'){for(let n=0;n<16;n++)if(edge(n)){showMenu();return}return}
  const b=n=>!!p.buttons[n]?.pressed,x=p.axes[0]||0,y=p.axes[1]||0,dir=b(12)?'up':b(13)?'down':b(14)?'left':b(15)?'right':Math.max(Math.abs(x),Math.abs(y))<.6?'':Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down'),now=performance.now(),held=padHeld[p.index];
@@ -150,4 +156,6 @@ document.addEventListener?.('pointerdown',()=>{delete document.body.dataset.nav;
 document.addEventListener?.('click',()=>{if(ready&&state==='splash')showMenu()});
 
 // Backdrop behind the menus.
-function drawFront(){const c=$('frontArt'),img=imgs.splash;c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);$('logo').src=ASSETS.share.logo}
+export function drawFront(){const c=$('frontArt'),img=imgs.splash;c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);$('logo').src=ASSETS.share.logo}
+// Other modules cannot assign to an imported binding; they change these through a function.
+export function setMatchMenu(v){return matchMenu=v}

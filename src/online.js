@@ -1,4 +1,10 @@
 // Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
+import {DEFAULT_WORLD,WORLDS,WORLD_IDS,validWorld,DIRS,STEP,position} from '../shared/index.ts';
+import {actions,options,game,movement,stepParticles} from './round.js';
+import {t,worldName,say} from './i18n.js';
+import {setMatchMenu,showMenu,rulesButton,rulesSummary,openRules,rulesReturn,renderRules,rulesFocus} from './menu.js';
+import {$,setState,keys,keyOrder,ready,winner,state,toast,setActiveWorld,syncFlaps,sound,activeWorld,setWinner,rumble,puff,renderHUD,keyboard} from './game.js';
+function worldSelectOptions(value,label=id=>id==='random'?'Zufall':WORLDS[id].name){return [...WORLD_IDS,'random'].map(id=>'<option value="'+id+'"'+(id===value?' selected':'')+'>'+label(id)+'</option>').join('')}
 (function(){
  let ws=null,id=null,room=null,slot=0,active=false,seq=0,oldOptions=null,boardKey='',leaving=false;
  let token=null,retryTimer=null,retryDeadline=0,reconnecting=false,pending=[],pred=null,predAcc=0;
@@ -18,7 +24,7 @@
  function cancelRetry(){clearTimeout(retryTimer);retryTimer=null;reconnectDeadlineReset()}
  function reconnectDeadlineReset(){retryDeadline=0;reconnecting=false}
  function renderReconnect(){
-  state='reconnecting';matchMenu='';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.lost.eyebrow')+'</div><h1>'+t('online.lost.title')+'</h1><p>'+t('online.lost.text')+'</p><p class="hint" id="onlineStatus">'+t('online.connecting')+'</p><button class="btn" id="onlineBack">'+t('btn.toMenu')+'</button>';$('onlineBack').onclick=leave;
+  setState('reconnecting');setMatchMenu('');$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.lost.eyebrow')+'</div><h1>'+t('online.lost.title')+'</h1><p>'+t('online.lost.text')+'</p><p class="hint" id="onlineStatus">'+t('online.connecting')+'</p><button class="btn" id="onlineBack">'+t('btn.toMenu')+'</button>';$('onlineBack').onclick=leave;
  }
  function retry(){
   if(leaving||!token)return;
@@ -39,26 +45,26 @@
   if(resume){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(current===ws&&reconnecting){ws=null;current.close();retry()}},4000)}
  }
  function renderEntry(msg=''){
-  state='online-menu';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.eyebrow')+'</div><h1>'+t('online.title')+'</h1><p>'+t('online.text')+'</p><label class="name-label">'+t('online.name')+'<input id="playerName" maxlength="12" value="'+esc(playerName)+'" placeholder="'+t('online.name.placeholder')+'" autocomplete="off" spellcheck="false"></label><button class="play" id="createRoom">'+t('online.create')+'</button><div class="join-row"><input id="roomCode" maxlength="6" placeholder="'+t('online.code.placeholder')+'" aria-label="'+t('online.code')+'" autocomplete="off" autocapitalize="characters"><button class="btn" id="joinRoom">'+t('online.join')+'</button></div><p class="hint" id="onlineStatus">'+esc(msg||(!hosted?t('online.noServer'):''))+'</p><button class="btn" id="onlineBack">'+t('btn.back')+'</button>';
+  setState('online-menu');$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.eyebrow')+'</div><h1>'+t('online.title')+'</h1><p>'+t('online.text')+'</p><label class="name-label">'+t('online.name')+'<input id="playerName" maxlength="12" value="'+esc(playerName)+'" placeholder="'+t('online.name.placeholder')+'" autocomplete="off" spellcheck="false"></label><button class="play" id="createRoom">'+t('online.create')+'</button><div class="join-row"><input id="roomCode" maxlength="6" placeholder="'+t('online.code.placeholder')+'" aria-label="'+t('online.code')+'" autocomplete="off" autocapitalize="characters"><button class="btn" id="joinRoom">'+t('online.join')+'</button></div><p class="hint" id="onlineStatus">'+esc(msg||(!hosted?t('online.noServer'):''))+'</p><button class="btn" id="onlineBack">'+t('btn.back')+'</button>';
   $('createRoom').onclick=()=>connect({type:'create',name:readName()});$('joinRoom').onclick=()=>{const code=$('roomCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){status(t('online.code.invalid'));return}connect({type:'join',code,name:readName()})};$('playerName').onchange=readName;$('onlineBack').onclick=leave;
  }
  function open(){if(!ready)return;oldOptions={...options};renderEntry()}
- function restore(){if(oldOptions)Object.assign(options,oldOptions);oldOptions=null;matchMenu=''}
+ function restore(){if(oldOptions)Object.assign(options,oldOptions);oldOptions=null;setMatchMenu('')}
  function leave(){leaving=true;cancelRetry();active=false;clearPrediction();if(ws){send({type:'leave'});const s=ws;ws=null;s.close()}saveToken(null);room=null;restore();actions.forEach(a=>a.bomb=a.laser=false);showMenu()}
  // Own names keep the cat next to them, so everyone finds their figure.
  const slotLabel=i=>{const name=room.names?.[i]||CATS[i];return name===CATS[i]?name:name+' · '+CATS[i]};
  function renderLobby(){
-  if(!room)return;state='online-lobby';matchMenu='';$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const world=room.world||DEFAULT_WORLD;
+  if(!room)return;setState('online-lobby');setMatchMenu('');$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const world=room.world||DEFAULT_WORLD;
   const rows=Array.from({length:room.total},(_,i)=>'<div class="lobby-slot"><span>'+esc(slotLabel(i))+'</span><span>'+(humans[i]?(humans[i].connected===false?t('online.slot.reconnect'):humans[i].id===id?t('hud.you'):t('online.slot.online')):'CPU')+'</span></div>').join('');
   $('panel').innerHTML='<div class="eyebrow">'+t('online.code')+'</div><h1 class="room-code">'+esc(room.code)+'</h1><button class="btn" id="copyCode">'+t('online.code.copy')+'</button><div class="lobby-slots">'+rows+'</div>'+(host?'<div class="settings"><label>'+t('online.cats')+'<select id="onlineTotal">'+Array.from({length:5-Math.max(2,humans.length)},(_,i)=>{const n=i+Math.max(2,humans.length);return '<option value="'+n+'">'+n+'</option>'}).join('')+'</select></label><label>'+t('online.cpu')+'<select id="onlineDifficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div><label class="world-label">'+t('online.arena')+'<select id="onlineWorld">'+worldSelectOptions(world,worldName)+'</select></label>'+rulesButton('onlineRules',room)+'<button class="play" id="onlineStart">'+t('menu.start')+'</button>':'<p>'+esc(t('online.arenaIs',{world:worldName(validWorld(world)||world==='random'?world:DEFAULT_WORLD)}))+'</p><p>'+esc(t('rules.title')+': '+rulesSummary(room))+'</p><p>'+t('online.waitHost')+'</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">'+t('online.leave')+'</button>';
   $('copyCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>status(t('online.code.copied'))).catch(()=>status(t('online.code.show',{code:room.code})));else status(t('online.code.show',{code:room.code}))};$('onlineBack').onclick=leave;
   if(host){$('onlineTotal').value=room.total;$('onlineDifficulty').value=room.difficulty;$('onlineWorld').value=world;const config=()=>send({type:'config',total:+$('onlineTotal').value,difficulty:$('onlineDifficulty').value,world:$('onlineWorld').value});$('onlineRules').onclick=()=>openRules('online-lobby');$('onlineTotal').onchange=config;$('onlineDifficulty').onchange=config;$('onlineWorld').onchange=config;$('onlineStart').onclick=()=>send({type:'start'});$('onlineStart').disabled=humans.some(p=>p.connected===false)}
  }
- function result(s){matchMenu='';$('overlay').hidden=false;const host=room?.host===id,share=window.meowShare?.markup()||{teaser:'',button:''};$('panel').innerHTML='<div class="eyebrow">'+t('online.result.eyebrow')+'</div><h1>'+esc(say(s.winner))+'</h1><p>'+esc(t('online.room',{code:room?.code||''}))+'</p>'+(host?'<button class="play" id="onlineAgain">'+t('result.again')+'</button>':'<p>'+t('online.waitHost')+'</p>')+share.teaser+'<p class="hint" id="onlineStatus"></p><div class="result-actions">'+share.button+'<button class="btn" id="onlineBack">'+t('online.leave')+'</button></div>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave;window.meowShare?.bind(()=>result({winner}))}
+ function result(s){setMatchMenu('');$('overlay').hidden=false;const host=room?.host===id,share=window.meowShare?.markup()||{teaser:'',button:''};$('panel').innerHTML='<div class="eyebrow">'+t('online.result.eyebrow')+'</div><h1>'+esc(say(s.winner))+'</h1><p>'+esc(t('online.room',{code:room?.code||''}))+'</p>'+(host?'<button class="play" id="onlineAgain">'+t('result.again')+'</button>':'<p>'+t('online.waitHost')+'</p>')+share.teaser+'<p class="hint" id="onlineStatus"></p><div class="result-actions">'+share.button+'<button class="btn" id="onlineBack">'+t('online.leave')+'</button></div>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave;window.meowShare?.bind(()=>result({winner}))}
  // Use exactly the shared movement and collision logic; do not predict hits/drops.
- function stepPrediction(p,dir){if(p?.alive&&!(players[slot]?.stun>0))movement(p,dir===null?null:DIRS[dir],STEP)}
+ function stepPrediction(p,dir){if(p?.alive&&!(game.players[slot]?.stun>0))movement(p,dir===null?null:DIRS[dir],STEP)}
  function reconcile(ack){
-  const me=players[slot],before=pred&&{x:pred.x+err.x,y:pred.y+err.y};pending=pending.filter(x=>x.seq>ack);
+  const me=game.players[slot],before=pred&&{x:pred.x+err.x,y:pred.y+err.y};pending=pending.filter(x=>x.seq>ack);
   if(!me?.alive){pred=null;pending=[];err={x:0,y:0};return}
   pred={...me,predictionLost:[]};
   for(const p of pending)stepPrediction(pred,p.dir);
@@ -94,11 +100,11 @@
    if(m.status==='lobby'||!active&&state!=='reconnecting')renderLobby();else if(state==='ended')result({winner});else if(state==='playing'&&m.humans.some(p=>p.connected===false))toast({k:'online.peerReconnect'},2);return}
   if(m.type==='presence'){if(room)room.host=m.host;return}
   if(m.type==='start'){
-   slot=m.slot;active=true;clearPrediction();boardKey='';particles=[];window.meowShare?.clear();keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);syncFlaps(room?.flaps!==false);state='playing';matchMenu='';$('overlay').hidden=true;sound('pick');return
+   slot=m.slot;active=true;clearPrediction();boardKey='';game.particles=[];window.meowShare?.clear();keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);syncFlaps(room?.flaps!==false);setState('playing');setMatchMenu('');$('overlay').hidden=true;sound('pick');return
   }
   if(m.type==='snapshot'&&active){
-   const s=m.data,was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);
-   bombs=s.bombs;flames=s.flames;items=s.items;furballs=s.furballs||[];laser=s.laser;dog=s.dog;remaining=s.remaining;sim=s.sim;winner=s.winner;state=s.state;record(s);
+   const s=m.data,was=state;game.players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){game.board=s.board;boardKey=k;game.backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);
+   game.bombs=s.bombs;game.flames=s.flames;game.items=s.items;game.furballs=s.furballs||[];game.laser=s.laser;game.dog=s.dog;game.remaining=s.remaining;game.sim=s.sim;setWinner(s.winner);setState(s.state);record(s);
    reconcile(Number.isSafeInteger(m.acks?.[slot])?m.acks[slot]:-1);
    for(const ev of m.events||[]){if(ev.type==='sound')sound(ev.kind,ev.level);else if(ev.type==='rumble')rumble(ev);else if(ev.type==='toast')toast(ev.msg,ev.seconds);else if(ev.type==='puff')puff(ev.x,ev.y,ev.color,ev.n)}
    if(state==='ended'&&was!=='ended'){window.meowShare?.record({mode:'versus',online:true,world:activeWorld,difficulty:room?.difficulty,players:s.players,winningTeam:s.winningTeam,text:s.winner,local:[slot]});result(s)}renderHUD();
@@ -110,7 +116,7 @@
   const d=dirs[0]||keyboard(0),dir=d?d.n:null,a=actions[0];
   predAcc+=Math.min(.1,Math.max(0,dt));
   while(predAcc+1e-9>=STEP){predAcc=Math.max(0,predAcc-STEP);const input={type:'input',seq:++seq,dir,bomb:a.bomb,laser:a.laser};if(!send(input))break;
-   pending.push({seq:input.seq,dir});if(pending.length>120)pending.shift();if(!pred&&players[slot]?.alive)pred={...players[slot],predictionLost:[]};stepPrediction(pred,dir);a.bomb=a.laser=false;
+   pending.push({seq:input.seq,dir});if(pending.length>120)pending.shift();if(!pred&&game.players[slot]?.alive)pred={...game.players[slot],predictionLost:[]};stepPrediction(pred,dir);a.bomb=a.laser=false;
   }
   if(actions[1])actions[1].bomb=actions[1].laser=false;
  }

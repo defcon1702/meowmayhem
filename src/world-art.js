@@ -1,5 +1,7 @@
 // Original pixel-art environment renderer. All coordinates are native pixels.
 // Shared obstacle footprint and silhouettes ensure the same collision rules in every arena.
+import {W,H,OY,OX,ROWS,TILE,COLS,worldFlaps,DEFAULT_WORLD,WORLD_IDS} from '../shared/index.ts';
+import {imgs,art} from './game.js';
 const ARENA_PALETTES={
  'living-room':{base:'#bd895d',alt:'#d3a16f',line:'#9e704e',light:'#ebbf8c',shadow:'#6b413e',wall:'#ab6c75',trim:'#f1b8a2'},
  'vet-clinic':{base:'#a4d5d7',alt:'#c7e6df',line:'#79afb7',light:'#eef5e5',shadow:'#487381',wall:'#6e9aab',trim:'#d8ebdf'},
@@ -91,7 +93,7 @@ function flapArt(c,px,py,p){
  r(6,7,20,19,'#2a151240');r(5,5,22,20,p.shadow);r(6,6,20,18,p.trim);r(8,8,16,15,p.shadow);r(9,9,14,13,'#3b2a3f');r(9,9,14,2,'#5a4560');
  r(10,11,12,11,p.light);r(10,20,12,2,p.line);r(11,8,3,2,p.trim);r(18,8,3,2,p.trim);paw(c,px+11,py+12,p.shadow);
 }
-function drawAlternateWorld(c,id,grid,img,art,flapList=worldFlaps(id)){
+export function drawAlternateWorld(c,id,grid,img,art,flapList=worldFlaps(id)){
  const p=ARENA_PALETTES[id];if(!p)return;c.imageSmoothingEnabled=false;
  const r=(x,y,w,h,col)=>pixelRect(c,x,y,w,h,col);
  if(img){
@@ -119,14 +121,14 @@ function drawAlternateWorld(c,id,grid,img,art,flapList=worldFlaps(id)){
 }
 // Arena cards show a cut-out with the theme, not the whole arena. Values are the top left corner of a 3:2 window:
 // in painting pixels (432 x 288) for the painted arenas, in game pixels (144 x 96) for the ones drawn above.
-const PREVIEW_W=432,PREVIEW_H=288,PREVIEW_CROP={'koi-sakura':[0,385],'living-room':[169,0],'vet-clinic':[168,0],'midnight-matsuri':[0,330],'mochi-workshop':[196,120]};
-function worldPreviewArt(id){
+export const PREVIEW_W=432,PREVIEW_H=288,PREVIEW_CROP={'koi-sakura':[0,385],'living-room':[169,0],'vet-clinic':[168,0],'midnight-matsuri':[0,330],'mochi-workshop':[196,120]};
+export function worldPreviewArt(id){
  const scene=id===DEFAULT_WORLD?imgs.garden:imgs.worlds?.[id],[x,y]=PREVIEW_CROP[id];if(scene)return [scene,x,y,PREVIEW_W,PREVIEW_H];
  const temp=document.createElement('canvas');temp.width=W;temp.height=H;
  const grid=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>x%2&&y%2?1:(x+y*3)%5===0?2:0));
  drawAlternateWorld(temp.getContext('2d'),id,grid,null,art);return [temp,x,y,PREVIEW_W/3,PREVIEW_H/3];
 }
-function drawWorldPreview(canvas,id){
+export function drawWorldPreview(canvas,id){
  const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  if(id!=='random'){c.drawImage(...worldPreviewArt(id),0,0,PREVIEW_W,PREVIEW_H);return}
  // Random: a strip of every arena behind the question mark.
