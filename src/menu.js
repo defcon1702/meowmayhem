@@ -28,8 +28,7 @@ import {
   settingsReturn,
   openSettings,
   capturing,
-  setCapturing,
-  setSettingsNote,
+  cancelCapture,
   renderSettings,
   closeSettings,
 } from './settings-panel.js';
@@ -310,7 +309,7 @@ function openHelp() {
   const from = currentScreen();
   if (!['menu', 'paused', 'match'].includes(from)) return;
   helpReturn = from;
-  if (from === 'match') matchMenu = 'help';
+  if (from === 'match') showInMatch('help');
   else setState('help');
   renderHelp();
 }
@@ -597,8 +596,7 @@ function activate() {
 function goBack() {
   if (inputPaused()) return;
   if (capturing) {
-    setCapturing(null);
-    setSettingsNote('');
+    cancelCapture();
     renderSettings();
     return;
   }
@@ -736,7 +734,11 @@ export function drawFront() {
   c.getContext('2d').drawImage(img, 0, 0);
   $('logo').src = ASSETS.share.logo;
 }
-// Other modules cannot assign to an imported binding; they change these through a function.
-export function setMatchMenu(v) {
-  return (matchMenu = v);
+// A screen laid over the running online match: 'match', 'help' or 'settings'.
+export function showInMatch(screen) {
+  matchMenu = screen;
+}
+// The match is in front again; what the overlay shows is up to the caller.
+export function leaveMatchMenu() {
+  matchMenu = '';
 }

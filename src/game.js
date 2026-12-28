@@ -18,17 +18,7 @@ import {
 } from '../shared/index.ts';
 import { sound, masterGain, SOUND_GAIN } from './audio.js';
 import { $ } from './dom.js';
-import {
-  setShake,
-  setShakeStrength,
-  canvas,
-  draw,
-  presentShake,
-  shakeOffset,
-  rumble,
-  withoutPaintedClock,
-  shake,
-} from './draw.js';
+import { stopShake, canvas, draw, presentShake, shakeOffset, rumble, withoutPaintedClock, shake } from './draw.js';
 import { renderHUD } from './hud.js';
 import { t, worldName, worldShort, say, onLang } from './i18n.js';
 import { padSlots, padUsed, keys, keyOrder, usesKeyboard, gamepads, keyboard } from './input.js';
@@ -46,7 +36,7 @@ import {
 } from './menu.js';
 import { recordRound, openRanking, ranking } from './ranking.js';
 import { game, options, makeBoard, actions, update, hooks, movement, place, castLaser } from './round.js';
-import { setCapturing, capturing, captureKey, setSettingsNote, renderSettings } from './settings-panel.js';
+import { cancelCapture, capturing, captureKey, renderSettings } from './settings-panel.js';
 import { boundAction, settings, volume, onSettings } from './settings.js';
 import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt } from './sprites.js';
 import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.js';
@@ -133,10 +123,9 @@ export function setMode(mode) {
 // Empty arena behind the menus; also forgets which gamepad belonged to whom.
 export function resetBoard() {
   accumulator = 0;
-  setShake(0);
-  setShakeStrength(0);
+  stopShake();
   padSlots.fill(null);
-  setCapturing(null);
+  cancelCapture();
   game.players = Array.from({ length: humans() + options.cpu }, (_, i) =>
     createPlayer(i, i < humans(), options.mode === 'coop' ? (i < 2 ? 0 : 1) : i),
   );
@@ -176,8 +165,7 @@ export function start() {
   game.sim = 0;
   game.remaining = 150;
   game.nextBomb = 1;
-  setShake(0);
-  setShakeStrength(0);
+  stopShake();
   padUsed.fill(false);
   state = 'playing';
   $('overlay').hidden = true;
@@ -311,8 +299,7 @@ window.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => {
   if (capturing) {
-    setCapturing(null);
-    setSettingsNote('');
+    cancelCapture();
     renderSettings();
   }
   keys.clear();
@@ -323,8 +310,7 @@ window.addEventListener('blur', () => {
 function refreshSettings() {
   applyLook();
   if (!settings.shake) {
-    setShake(0);
-    setShakeStrength(0);
+    stopShake();
     canvas.style.transform = 'none';
   }
   if (masterGain) masterGain.gain.value = SOUND_GAIN * volume('sound');
@@ -440,13 +426,14 @@ loadArt().catch((e) => {
   $('panel').textContent = t('error.art') + ' ' + e.message;
   console.error(e);
 });
-// Other modules cannot assign to an imported binding; they change these through a function.
+// Other modules cannot assign to an imported binding; the screen and the winner change through these.
 export function setState(v) {
   return (state = v);
 }
 export function setWinner(v) {
   return (winner = v);
 }
-export function setReady(v) {
-  return (ready = v);
+// All graphics are decoded; rounds can be drawn from now on.
+export function artLoaded() {
+  ready = true;
 }

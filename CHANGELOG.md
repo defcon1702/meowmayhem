@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.10 (Feinschliff: benannte Funktionen statt Setter)
+- Im Spiel ändert sich nichts.
+- Acht von zehn Settern sind durch Funktionen ersetzt, die sagen, was geschieht (`stopShake()`, `cancelCapture()`, `leaveMatchMenu()`, …). Geblieben sind `setState()` und `setWinner()`.
+
 ## v0.25.9 (Feinschliff: Importe statt Fenster)
 - Im Spiel ändert sich nichts.
 - Die Module holen Online, Siegerkarte und Musik per Import statt über das Fenster. Die Typprüfung kennt damit deren Funktionen und meldet falsche Aufrufe.
