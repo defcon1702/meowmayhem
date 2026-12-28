@@ -34,7 +34,7 @@ let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null,
 let masterGain=null;
 const SOUND_GAIN=.24;
 const keys=new Set(), keyOrder=[], actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
-const imgs={}, cats=[], casts={}, art={};
+const imgs={}, cats=[], casts={}, art={}, lidCasts=[];
 const load=(url)=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
 function sprite(image,rect,threshold=165,maxSize=32){
  const [x,y,w,h]=rect, c=document.createElement('canvas');c.width=w;c.height=h;const cctx=c.getContext('2d');cctx.drawImage(image,x,y,w,h,0,0,w,h);
@@ -46,14 +46,20 @@ function sprite(image,rect,threshold=165,maxSize=32){
 // Cell of one cat (0-3) and direction (0-3) in the character sheet.
 function catRect(c,d){const xx=[0,385,725,1045,1456].map(v=>Math.round(v*imgs.cats.width/1456)),yy=[0,305,550,801,1088].map(v=>Math.round(v*imgs.cats.height/1088));return [xx[c],yy[d],xx[c+1]-xx[c],yy[d+1]-yy[d]]}
 // Grid cats are drawn at their final size: whole 32 px cells, no trimming and no scaling.
-function gridCell(c,d){const s=document.createElement('canvas');s.width=s.height=32;s.getContext('2d').drawImage(imgs.cats32,c*32,d*32,32,32,0,0,32,32);return s}
+// The sheet holds one block of four cats per lid position: open, half, closed.
+function gridCell(c,d,lid=0){const s=document.createElement('canvas');s.width=s.height=32;s.getContext('2d').drawImage(imgs.cats32,(lid*4+c)*32,d*32,32,32,0,0,32,32);return s}
+// Blinking is decoration: every cat has its own clock in this browser, nothing of it is part of the rules or the network.
+const BLINK_MS=210,blinks=Array.from({length:4},()=>({at:0,again:false})),calmMotion=(()=>{try{return window.matchMedia?.('(prefers-reduced-motion: reduce)')||null}catch(e){return null}})();
+function lidFrame(ms){return ms<0||ms>=BLINK_MS?0:ms<60||ms>=150?1:2}
+// Lid position of cat i at time now (ms). After a blink the next one is 2.4 to 6.6 s away, now and then a second one follows at once.
+function lidOf(i,now){const b=blinks[i];if(now>=b.at+BLINK_MS){if(b.again){b.again=false;b.at=now+90}else{b.at=now+2400+Math.random()*4200;b.again=Math.random()<.18}}return lidFrame(now-b.at)}
 function applyLook(){const cast=casts[settings.look];if(!cast||cats[0]===cast[0])return;cats.splice(0,cats.length,...cast);if(ready)renderHUD(true)}
 async function loadArt(){
  [imgs.cats,imgs.cats32,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
  imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
  const cast=cell=>Array.from({length:4},(_,c)=>Array.from({length:4},(_,d)=>cell(c,d)));
- casts.grid=cast(gridCell);casts.classic=cast((c,d)=>sprite(imgs.cats,catRect(c,d),190,30));applyLook();
+ casts.grid=cast(gridCell);lidCasts.push(cast((c,d)=>gridCell(c,d,1)),cast((c,d)=>gridCell(c,d,2)));casts.classic=cast((c,d)=>sprite(imgs.cats,catRect(c,d),190,30));applyLook();
  // Longest side in game pixels, so that nothing but the pulsing yarn ball is scaled again while drawing.
  const ART_SIZE={lantern:32,planter:30,crate:30,ball:28,charged:28,dog:32};
  const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
@@ -166,7 +172,7 @@ const KEY_DIRS=['down','left','up','right'];
 function keyboard(i){if(!usesKeyboard(i))return null;for(let k=keyOrder.length-1;k>=0;k--){const b=boundAction(keyOrder[k]);if(b?.player===i&&KEY_DIRS.includes(b.action))return DIRS[KEY_DIRS.indexOf(b.action)]}return null}
 function drawSprite(img,x,y,w,h=w){if(!img)return;let s=Math.min(w/img.width,h/img.height),iw=Math.round(img.width*s),ih=Math.round(img.height*s);ctx.drawImage(img,Math.round(x+(w-iw)/2),Math.round(y+h-ih),iw,ih)}
 function drawCat(p,x,y){
- const img=cats[p.i][p.dir],w=img.width,h=img.height;
+ const lid=settings.look==='grid'&&!calmMotion?.matches?lidOf(p.i,performance.now()):0,img=lid?lidCasts[lid-1][p.i][p.dir]:cats[p.i][p.dir],w=img.width,h=img.height;
  const sx=Math.round(x-w/2),sy=Math.round(y+12-h);const paw=Math.min(2,h);
  // The body never bobs. Only alternating paws change by one native pixel.
  ctx.drawImage(img,0,0,w,h-paw,sx,sy,w,h-paw);

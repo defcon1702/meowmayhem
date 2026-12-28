@@ -1,7 +1,7 @@
 """Überträgt die vier Originalkatzen aus assets/concepts/cat-cast-directions-v4.png formtreu in Zellen von 32 x 32 px.
 Form und Fell kommen aus der Vorlage, Palette und Kontur werden bereinigt, Augen und Mund nachgesetzt.
 Braucht Pillow und NumPy. Ausgabe: python3 tools/cats_sprites.py ziel.png
-Bogen: Spalten Cleo, Leo, Suri, Kiana; Zeilen vorn, links, hinten, rechts; Füße auf der letzten Zeile."""
+Bogen: je Lidstellung (offen, halb, zu) vier Spalten Cleo, Leo, Suri, Kiana; Zeilen vorn, links, hinten, rechts; Füße auf der letzten Zeile."""
 import sys
 from collections import Counter,deque
 from pathlib import Path
@@ -67,8 +67,9 @@ def img(g,name):
   for (x,y),c in g.items():
     if 0<=x<N and 0<=y<N:i.putpixel((x,y),rgb(P[name][c])+(255,))
   return i
-EYE=['..kkk.','.kwwkk','kekwkk','kekkkk','keekkk','.kkkk.']
-SIDE=['.kk.','kwwk','kkke','kkke','.ke.']
+# Lidstellungen für das Zwinkern: offen, halb, zu. Wo ein Punkt steht, bleibt das Fell darunter sichtbar.
+EYES=[['..kkk.','.kwwkk','kekwkk','kekkkk','keekkk','.kkkk.'],['......','......','.kkkk.','kekkkk','keekkk','.kkkk.'],['......','......','......','k....k','.kkkk.','......']]
+SIDES=[['.kk.','kwwk','kkke','kkke','.ke.'],['....','.kk.','kkke','kkke','.ke.'],['....','....','k..k','.kk.','....']]
 nb=lambda x,y:((x+1,y),(x-1,y),(x,y+1),(x,y-1))
 def load(n,d):
   'Ansicht d (vorn, links, hinten, rechts) formtreu verkleinern; rechts wird gespiegelt'
@@ -107,19 +108,19 @@ def mirror(g,a,rows,src):
     for x in keep:g.pop((x,y))
     for x in lim:
       if 0<=2*a-x<N:g[2*a-x,y]=line[x]
-def front(n,a,t,src,rows,mouth,base=None,after=None):
+def front(n,a,t,src,rows,mouth,base=None,after=None,lid=0):
   g=load(n,0);orig=dict(g);mirror(g,a,rows,src)
   if after:after(g,orig,a)
   heal(g,[(x,y) for x in range(a-13,a+14) for y in range(t-1,t+9)]);despeckle(g)
-  put(g,EYE,a-8,t,a)
+  put(g,EYES[lid],a-8,t,a)
   # Nase, breiter W-Mund, bei offenem Maul die Zungenspitze
   put(g,['ooo' if n=='Cleo' else 'ppp'],a-1,t+4);put(g,['o..o..o'],a-3,t+5);put(g,['oo.oo'],a-2,t+6)
   if mouth=='open':g[a,t+6]='p';g[a,t+7]='o'
   put(g,['oo'],a-11,t+6,a);put(g,['oo'],a-10,t+8,a)
   return g
-def side(n,d,ex,ey,nose,mouth,wh):
+def side(n,d,ex,ey,nose,mouth,wh,lid=0):
   g=load(n,d);heal(g,[(x,y) for x in range(2,15) for y in range(ey-1,ey+8)]);despeckle(g)
-  put(g,SIDE,ex,ey);g[1,nose]='p';g[2,nose]='p'
+  put(g,SIDES[lid],ex,ey);g[1,nose]='p';g[2,nose]='p'
   for x,y,c in mouth:g[x,y]=c
   put(g,['ooo','...','ooo'],*wh);return g
 def back(n):
@@ -128,22 +129,23 @@ def leo_tail(g,o,a):
   for (x,y),c in o.items():
     if y<15 and x>=23 and (x,y) not in g:g[x,y]=c
 smile=lambda y:[(2,y+1,'o'),(3,y+1,'o'),(4,y,'o')]
-def cast():
+def cast(lid=0):
   R={}
-  R['Cleo']=[front('Cleo',16,13,'R',range(0,22),'open'),side('Cleo',1,4,15,18,smile(21),(10,18)),back('Cleo')]
-  R['Leo']=[front('Leo',14,15,'L',range(4,31),'w',after=leo_tail),side('Leo',3,4,16,19,[(1,21,'o'),(2,21,'o'),(3,21,'o'),(4,21,'o'),(2,22,'p'),(3,22,'p'),(4,22,'o'),(2,23,'o'),(3,23,'o')],(10,19)),back('Leo')]
-  R['Suri']=[front('Suri',15,15,'L',range(0,32),'open'),side('Suri',3,4,16,19,smile(21),(10,18)),back('Suri')]
+  R['Cleo']=[front('Cleo',16,13,'R',range(0,22),'open',lid=lid),side('Cleo',1,4,15,18,smile(21),(10,18),lid=lid),back('Cleo')]
+  R['Leo']=[front('Leo',14,15,'L',range(4,31),'w',after=leo_tail,lid=lid),side('Leo',3,4,16,19,[(1,21,'o'),(2,21,'o'),(3,21,'o'),(4,21,'o'),(2,22,'p'),(3,22,'p'),(4,22,'o'),(2,23,'o'),(3,23,'o')],(10,19),lid=lid),back('Leo')]
+  R['Suri']=[front('Suri',15,15,'L',range(0,32),'open',lid=lid),side('Suri',3,4,16,19,smile(21),(10,18),lid=lid),back('Suri')]
   # Suris Ohrpinsel gehen beim Verkleinern verloren
   for g,pts in zip(R['Suri'],(((7,0),(6,0),(23,0),(24,0)),((7,6),(6,6),(15,5),(16,5)),((6,0),(5,0),(24,1),(25,1)))):
     for q in pts:g[q]='o'
-  R['Kiana']=[front('Kiana',16,13,'R',range(0,22),'w'),side('Kiana',3,4,15,19,smile(21),(10,18)),back('Kiana')]
+  R['Kiana']=[front('Kiana',16,13,'R',range(0,22),'w',lid=lid),side('Kiana',3,4,15,19,smile(21),(10,18),lid=lid),back('Kiana')]
   return R
-def sprites():
+def sprites(lid=0):
   R={}
-  for n,(f,l,b) in cast().items():R[n]=[img(g,n) for g in(f,l,b,{(N-1-x,y):c for (x,y),c in l.items()})]
+  for n,(f,l,b) in cast(lid).items():R[n]=[img(g,n) for g in(f,l,b,{(N-1-x,y):c for (x,y),c in l.items()})]
   return R
 if __name__=='__main__':
-  sheet=Image.new('RGBA',(4*N,4*N))
-  for c,v in enumerate(sprites().values()):
-    for d,i in enumerate(v):sheet.paste(i,(c*N,d*N))
+  sheet=Image.new('RGBA',(len(EYES)*4*N,4*N))
+  for lid in range(len(EYES)):
+    for c,v in enumerate(sprites(lid).values()):
+      for d,i in enumerate(v):sheet.paste(i,((lid*4+c)*N,d*N))
   sheet.save(sys.argv[1])
