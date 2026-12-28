@@ -123,11 +123,53 @@ def side(n,d,ex,ey,nose,mouth,wh,lid=0):
   put(g,SIDES[lid],ex,ey);g[1,nose]='p';g[2,nose]='p'
   for x,y,c in mouth:g[x,y]=c
   put(g,['ooo','...','ooo'],*wh);return g
+# Von hinten liegt der Schwanz der beiden Nevas auf dem Fell und hatte eine doppelte Kontur: Kästen und Schwanzfarben.
+SLIM={'Cleo':([(12,23,15,20),(12,22,21,28)],'m'),'Kiana':([(10,29,16,30)],'md')}
+def slim(g,boxes,colors):
+  'Im Kasten bleibt nur die Kontur, die am Schwanz oder am Außenrand anliegt; die zweite Lage wird Fell'
+  for x0,x1,y0,y1 in boxes:
+   for q in [q for q,c in g.items() if c=='o' and x0<=q[0]<=x1 and y0<=q[1]<=y1 and all((g.get(p) or '-') not in colors+'-' for p in nb(*q))]:g[q]='f'
 def back(n):
-  g=load(n,2);despeckle(g);return g
+  g=load(n,2);despeckle(g)
+  if n in SLIM:slim(g,*SLIM[n])
+  return g
 def leo_tail(g,o,a):
   for (x,y),c in o.items():
     if y<15 and x>=23 and (x,y) not in g:g[x,y]=c
+# Schwanz je Katze und Ansicht (vorn, links, hinten): Achse, Kasten x0,x1,y0,y1, Drehpunkt, Ausschlag an der Spitze; eine 1 dahinter füllt die Lücke aus der Nachbarzelle statt mit Fell.
+# 'h' neigt einen stehenden Schwanz seitlich (Drehpunkt ist eine Zeile), 'v' hebt einen liegenden (Drehpunkt ist eine Spalte).
+TAILS={'Cleo':[('v',0,7,20,31,7,1),('h',24,31,11,20,21,2),('h',11,24,15,25,26,1)],
+'Leo':[('h',23,31,0,8,9,1),('h',21,31,14,22,23,2),('h',16,27,19,23,25,1,1)],
+'Suri':[None,('h',22,31,12,21,22,2),('h',15,27,18,22,23,1,1)],
+'Kiana':[('v',0,6,20,31,7,1),('h',23,31,11,20,21,2),('h',13,28,16,26,27,1)]}
+def wag(g,spec,s,fur='f'):
+  'Schwanz um s (-1, 0, 1) auslenken: Zeilen oder Spalten im Kasten verschieben, je weiter vom Drehpunkt, desto mehr'
+  if not spec or not s:return g
+  axis,x0,x1,y0,y1,pv,amp=spec[:7];stretch=len(spec)>7;old=g;g=dict(g);box={q:c for q,c in g.items() if x0<=q[0]<=x1 and y0<=q[1]<=y1};h=axis=='h';span=pv-(y0 if h else x0)
+  lines={}
+  for (x,y),c in box.items():lines.setdefault(y if h else x,[]).append(x if h else y)
+  moved={}
+  for (x,y),c in box.items():
+    line,pos=(y,x) if h else (x,y);k=s*int(amp*max(0,pv-line)/span+.5);k=max(-min(lines[line]),min(k,N-1-max(lines[line])))
+    moved[(x+k,y) if h else (x,y+k)]=c
+  gone=set(box)-set(moved)
+  for q in gone:g.pop(q)
+  g.update(moved)
+  # Was frei wird, ist außen leer oder innen Fell; frei gelegte Ränder bekommen wieder eine Kontur
+  out=set();todo=[(-1,-1)]
+  while todo:
+    q=todo.pop()
+    if q in out or q in g or not(-1<=q[0]<=N and -1<=q[1]<=N):continue
+    out.add(q);todo+=nb(*q)
+  for q in gone:
+    if q not in out:g[q]=old.get((q[0]-s,q[1]) if h else (q[0],q[1]-s),fur) if stretch else fur
+    else:
+      for p in nb(*q):
+        if p in g and g[p]!='o':g[p]='o'
+  # Konturreste, die neben dem Kasten stehen geblieben sind und an keiner Fläche mehr hängen, entfernen
+  for (x,y),c in list(g.items()):
+    if c=='o' and x0-2<=x<=x1+2 and y0-2<=y<=y1+2 and not any(g.get((x+i,y+j),'o')!='o' for i in(-1,0,1) for j in(-1,0,1)):g.pop((x,y))
+  return g
 smile=lambda y:[(2,y+1,'o'),(3,y+1,'o'),(4,y,'o')]
 def cast(lid=0):
   R={}
@@ -139,13 +181,16 @@ def cast(lid=0):
     for q in pts:g[q]='o'
   R['Kiana']=[front('Kiana',16,13,'R',range(0,22),'w',lid=lid),side('Kiana',3,4,15,19,smile(21),(10,18),lid=lid),back('Kiana')]
   return R
-def sprites(lid=0):
+def sprites(lid=0,tail=0):
   R={}
-  for n,(f,l,b) in cast(lid).items():R[n]=[img(g,n) for g in(f,l,b,{(N-1-x,y):c for (x,y),c in l.items()})]
+  for n,views in cast(lid).items():
+    f,l,b=[wag(g,spec,tail) for g,spec in zip(views,TAILS[n])];R[n]=[img(g,n) for g in(f,l,b,{(N-1-x,y):c for (x,y),c in l.items()})]
   return R
 if __name__=='__main__':
-  sheet=Image.new('RGBA',(len(EYES)*4*N,4*N))
-  for lid in range(len(EYES)):
-    for c,v in enumerate(sprites(lid).values()):
-      for d,i in enumerate(v):sheet.paste(i,((lid*4+c)*N,d*N))
+  # Ein Block aus vier Katzen je Schwanzstellung (Ruhe, links, rechts) und Lidstellung
+  sheet=Image.new('RGBA',(3*len(EYES)*4*N,4*N))
+  for t,tail in enumerate((0,-1,1)):
+    for lid in range(len(EYES)):
+      for c,v in enumerate(sprites(lid,tail).values()):
+        for d,i in enumerate(v):sheet.paste(i,(((t*len(EYES)+lid)*4+c)*N,d*N))
   sheet.save(sys.argv[1])
