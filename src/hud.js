@@ -1,4 +1,5 @@
 // The bar above the arena: players, hearts, extras and the clock.
+import { meowOnline } from './online.js';
 import { $ } from './dom.js';
 import { t } from './i18n.js';
 import { escapeText } from './menu.js';
@@ -34,7 +35,7 @@ export function renderHUD(force = false) {
       '" width="32" height="32"></canvas><span class="ptag' +
       (p.human ? '' : ' cpu') +
       '">' +
-      (p.human ? (window.meowOnline?.active && i === window.meowOnline.slot ? t('hud.you') : 'P' + (i + 1)) : 'CPU') +
+      (p.human ? (meowOnline?.active && i === meowOnline.slot ? t('hud.you') : 'P' + (i + 1)) : 'CPU') +
       '</span></div><div class="pinfo"><div class="prow"><div class="pname">' +
       escapeText(p.name) +
       '</div>' +

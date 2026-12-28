@@ -1,4 +1,5 @@
 // Cat and dog sprites: loading the sheets, cutting frames, and the small gestures (blink, tail, ear).
+import { meowOnline } from './online.js';
 import { W, H } from '../shared/index.ts';
 import { withoutPaintedClock, ITEM_ICONS, setFrameCache, frameCache, setShakeFrame, shakeFrame } from './draw.js';
 import { ready, setReady, frame, state } from './game.js';
@@ -182,7 +183,7 @@ export async function loadArt() {
   makeBoard(false);
   drawFront();
   showSplash();
-  window.meowOnline?.autoResume();
+  meowOnline?.autoResume();
   requestAnimationFrame(frame);
 }
 export function dogPose(d) {

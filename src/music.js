@@ -2,7 +2,8 @@
 import { activeWorld } from './game.js';
 import { currentScreen, isFront, matchMenu } from './menu.js';
 import { settings, volume, onSettings } from './settings.js';
-(function () {
+// The soundtrack. Other modules import this; the window keeps a handle for tests.
+export const meowMusic = (function () {
   const BASE = 0.37,
     track = new Audio();
   track.loop = true;
@@ -69,6 +70,8 @@ import { settings, volume, onSettings } from './settings.js';
     });
   window.addEventListener('pagehide', () => track.pause());
   onSettings(sync);
-  window.meowMusic = { adjustable };
   requestAnimationFrame(watch);
+  const api = { adjustable };
+  window.meowMusic = api;
+  return api;
 })();

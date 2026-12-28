@@ -1,3 +1,5 @@
+import { meowOnline } from './online.js';
+import { meowShare } from './share.js';
 import {
   DEFAULT_WORLD,
   worldFlaps,
@@ -150,12 +152,12 @@ export function resetBoard() {
   renderHUD(true);
 }
 export function start() {
-  if (window.meowOnline?.active) {
-    window.meowOnline.restart();
+  if (meowOnline?.active) {
+    meowOnline.restart();
     return;
   }
   if (!ready) return;
-  window.meowShare?.clear();
+  meowShare?.clear();
   setActiveWorld(resolveWorld(options.world, activeWorld));
   syncFlaps(options.flaps !== false);
   accumulator = 0;
@@ -210,7 +212,7 @@ export function toast(s, seconds = 1.8) {
 // Online the match cannot stop: the menu opens on top and the cat stands still.
 export function pause(lost) {
   const note = typeof lost === 'string' ? lost : '';
-  if (window.meowOnline?.active) {
+  if (meowOnline?.active) {
     if (state === 'playing') {
       if (matchMenu) closeMatchMenu();
       else openMatchMenu(note);
@@ -233,7 +235,7 @@ export function pause(lost) {
 function finish(text, winningTeam = null) {
   if (state !== 'playing') return;
   recordRound(options.mode, winningTeam);
-  window.meowShare?.record({
+  meowShare?.record({
     mode: options.mode,
     online: false,
     world: activeWorld,
@@ -251,7 +253,7 @@ function finish(text, winningTeam = null) {
 }
 export function renderResult() {
   const text = say(winner),
-    share = window.meowShare?.markup() || { teaser: '', button: '' };
+    share = meowShare?.markup() || { teaser: '', button: '' };
   $('overlay').hidden = false;
   $('panel').innerHTML =
     '<div class="eyebrow">' +
@@ -274,7 +276,7 @@ export function renderResult() {
   $('again').onclick = start;
   $('back').onclick = showMenu;
   $('leaderboard').onclick = openRanking;
-  window.meowShare?.bind(renderResult);
+  meowShare?.bind(renderResult);
 }
 $('pause').onclick = pause;
 window.addEventListener('keydown', (e) => {
@@ -315,7 +317,7 @@ window.addEventListener('blur', () => {
   }
   keys.clear();
   keyOrder.length = 0;
-  if (window.meowOnline?.active) window.meowOnline.neutral();
+  if (meowOnline?.active) meowOnline.neutral();
   else if (state === 'playing') pause();
 });
 function refreshSettings() {
@@ -360,7 +362,7 @@ export function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.1);
   last = now;
   const d = gamepads();
-  if (window.meowOnline?.active) window.meowOnline.tick(d, dt);
+  if (meowOnline?.active) meowOnline.tick(d, dt);
   else runFixedSteps(dt, d);
   if (performance.now() > toastUntil) $('toast').hidden = true;
   draw();

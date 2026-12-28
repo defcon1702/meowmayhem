@@ -1,5 +1,6 @@
 // Ranking: wins and draws per mode, kept in the browser, and its screen.
 // One local ranking per mode: Koop counts team wins, others count cats.
+import { meowOnline } from './online.js';
 import { NAMES, COLORS } from '../shared/index.ts';
 import { $ } from './dom.js';
 import { state, setState, renderResult } from './game.js';
@@ -64,7 +65,7 @@ function rankTotal(mode) {
   return r.draws + r.wins.reduce((a, b) => a + b, 0);
 }
 export function openRanking() {
-  if (window.meowOnline?.active) return;
+  if (meowOnline?.active) return;
   if (state !== 'menu' && state !== 'ended') return;
   rankReturn = state;
   rankMode = options.mode;

@@ -17,11 +17,12 @@ declare const ASSETS: {
   [more: string]: unknown;
 };
 
-// The handles some modules leave at the window for each other and for tests. They are not typed yet.
+// Online, winner card and soundtrack also hang at the window, where tests and the browser console reach them.
+// Modules import them instead.
 interface Window {
-  meowOnline?: any;
-  meowShare?: any;
-  meowMusic?: any;
+  meowOnline?: typeof import('./online.js').meowOnline;
+  meowShare?: typeof import('./share.js').meowShare;
+  meowMusic?: typeof import('./music.js').meowMusic;
   meowDebug?: any;
   // Safari before 14.1.
   webkitAudioContext?: typeof AudioContext;
