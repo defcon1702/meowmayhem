@@ -1,80 +1,450 @@
-import {DEFAULT_WORLD,worldFlaps,validWorld,WORLD_IDS,clamp,createPlayer,resolveWorld,OX,TILE,OY,rand,STEP,NAMES,DIRS} from '../shared/index.ts';
-import {sound,masterGain,SOUND_GAIN} from './audio.js';
-import {$} from './dom.js';
-import {setShake,setShakeStrength,canvas,draw,presentShake,shakeOffset,rumble,withoutPaintedClock,shake} from './draw.js';
-import {renderHUD} from './hud.js';
-import {t,worldName,worldShort,say,onLang} from './i18n.js';
-import {padSlots,padUsed,keys,keyOrder,usesKeyboard,gamepads,keyboard} from './input.js';
-import {showSetup,matchMenu,closeMatchMenu,openMatchMenu,renderPause,showMenu,menuKey,currentScreen,syncScreen,screenEnter} from './menu.js';
-import {recordRound,openRanking,ranking} from './ranking.js';
-import {game,options,makeBoard,actions,update,hooks,movement,place,castLaser} from './round.js';
-import {setCapturing,capturing,captureKey,setSettingsNote,renderSettings} from './settings-panel.js';
-import {boundAction,settings,volume,onSettings} from './settings.js';
-import {applyLook,tailFrame,poseOf,lidFrame,earFrame,dogPose,cats,loadArt} from './sprites.js';
-import {PREVIEW_W,PREVIEW_H,drawWorldPreview,worldPreviewArt} from './world-art.js';
-export const modeCounts={solo:3,coop:2,versus:2};
-export let activeWorld=DEFAULT_WORLD,flapsOn=true;
-game.flaps=worldFlaps(activeWorld);
-export function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;game.flaps=flapsOn?worldFlaps(next):[];game.backgroundDirty=true}}
+import {
+  DEFAULT_WORLD,
+  worldFlaps,
+  validWorld,
+  WORLD_IDS,
+  clamp,
+  createPlayer,
+  resolveWorld,
+  OX,
+  TILE,
+  OY,
+  rand,
+  STEP,
+  NAMES,
+  DIRS,
+} from '../shared/index.ts';
+import { sound, masterGain, SOUND_GAIN } from './audio.js';
+import { $ } from './dom.js';
+import {
+  setShake,
+  setShakeStrength,
+  canvas,
+  draw,
+  presentShake,
+  shakeOffset,
+  rumble,
+  withoutPaintedClock,
+  shake,
+} from './draw.js';
+import { renderHUD } from './hud.js';
+import { t, worldName, worldShort, say, onLang } from './i18n.js';
+import { padSlots, padUsed, keys, keyOrder, usesKeyboard, gamepads, keyboard } from './input.js';
+import {
+  showSetup,
+  matchMenu,
+  closeMatchMenu,
+  openMatchMenu,
+  renderPause,
+  showMenu,
+  menuKey,
+  currentScreen,
+  syncScreen,
+  screenEnter,
+} from './menu.js';
+import { recordRound, openRanking, ranking } from './ranking.js';
+import { game, options, makeBoard, actions, update, hooks, movement, place, castLaser } from './round.js';
+import { setCapturing, capturing, captureKey, setSettingsNote, renderSettings } from './settings-panel.js';
+import { boundAction, settings, volume, onSettings } from './settings.js';
+import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt } from './sprites.js';
+import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.js';
+export const modeCounts = { solo: 3, coop: 2, versus: 2 };
+export let activeWorld = DEFAULT_WORLD,
+  flapsOn = true;
+game.flaps = worldFlaps(activeWorld);
+export function setActiveWorld(id) {
+  const next = validWorld(id) ? id : DEFAULT_WORLD;
+  if (next !== activeWorld) {
+    activeWorld = next;
+    game.flaps = flapsOn ? worldFlaps(next) : [];
+    game.backgroundDirty = true;
+  }
+}
 // Cat flaps can be switched off in the game rules; the arena then has none, in the rules and in the picture.
-export function syncFlaps(on){if(on===flapsOn)return;flapsOn=on;game.flaps=on?worldFlaps(activeWorld):[];game.backgroundDirty=true}
-export function worldPicker(value){return '<div class="world-label">'+t('menu.arena')+'</div><div class="world-picker">'+[...WORLD_IDS,'random'].map(id=>'<button class="world-card '+(id===value?'active':'')+'" data-world="'+id+'" aria-pressed="'+(id===value)+'" aria-label="'+worldName(id)+'"><canvas width="'+PREVIEW_W+'" height="'+PREVIEW_H+'" data-preview="'+id+'"></canvas><span>'+(id==='random'?t('world.random'):worldShort(id))+'</span></button>').join('')+'</div>'}
-export function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
-export function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showSetup()}
-let accumulator=0;
-export let state='menu', toastUntil=0, winner='', last=performance.now();
-export let ready=false;
-export function humans(){return options.mode==='solo'?1:2}
-export function cpuMin(){return options.mode==='versus'?0:1}
-export function cpuMax(){return 4-humans()}
-export function setMode(mode){modeCounts[options.mode]=options.cpu;options.mode=mode;options.cpu=clamp(modeCounts[mode],cpuMin(),cpuMax());showSetup()}
+export function syncFlaps(on) {
+  if (on === flapsOn) return;
+  flapsOn = on;
+  game.flaps = on ? worldFlaps(activeWorld) : [];
+  game.backgroundDirty = true;
+}
+export function worldPicker(value) {
+  return (
+    '<div class="world-label">' +
+    t('menu.arena') +
+    '</div><div class="world-picker">' +
+    [...WORLD_IDS, 'random']
+      .map(
+        (id) =>
+          '<button class="world-card ' +
+          (id === value ? 'active' : '') +
+          '" data-world="' +
+          id +
+          '" aria-pressed="' +
+          (id === value) +
+          '" aria-label="' +
+          worldName(id) +
+          '"><canvas width="' +
+          PREVIEW_W +
+          '" height="' +
+          PREVIEW_H +
+          '" data-preview="' +
+          id +
+          '"></canvas><span>' +
+          (id === 'random' ? t('world.random') : worldShort(id)) +
+          '</span></button>',
+      )
+      .join('') +
+    '</div>'
+  );
+}
+export function bindWorldPicker(panel, onSelect) {
+  panel.querySelectorAll('[data-world]').forEach((b) => (b.onclick = () => onSelect(b.dataset.world)));
+  panel.querySelectorAll('[data-preview]').forEach((c) => drawWorldPreview(c, c.dataset.preview));
+}
+export function chooseWorld(id) {
+  if (id !== 'random' && !validWorld(id)) return;
+  options.world = id;
+  if (id !== 'random') setActiveWorld(id);
+  showSetup();
+}
+let accumulator = 0;
+export let state = 'menu',
+  toastUntil = 0,
+  winner = '',
+  last = performance.now();
+export let ready = false;
+export function humans() {
+  return options.mode === 'solo' ? 1 : 2;
+}
+export function cpuMin() {
+  return options.mode === 'versus' ? 0 : 1;
+}
+export function cpuMax() {
+  return 4 - humans();
+}
+export function setMode(mode) {
+  modeCounts[options.mode] = options.cpu;
+  options.mode = mode;
+  options.cpu = clamp(modeCounts[mode], cpuMin(), cpuMax());
+  showSetup();
+}
 // Empty arena behind the menus; also forgets which gamepad belonged to whom.
-export function resetBoard(){
- accumulator=0;setShake(0);setShakeStrength(0);padSlots.fill(null);setCapturing(null);
- game.players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));game.bombs=[];game.flames=[];game.items=[];game.particles=[];game.furballs=[];game.dog=null;game.laser=null;game.remaining=150;makeBoard(false);renderHUD(true);
+export function resetBoard() {
+  accumulator = 0;
+  setShake(0);
+  setShakeStrength(0);
+  padSlots.fill(null);
+  setCapturing(null);
+  game.players = Array.from({ length: humans() + options.cpu }, (_, i) =>
+    createPlayer(i, i < humans(), options.mode === 'coop' ? (i < 2 ? 0 : 1) : i),
+  );
+  game.bombs = [];
+  game.flames = [];
+  game.items = [];
+  game.particles = [];
+  game.furballs = [];
+  game.dog = null;
+  game.laser = null;
+  game.remaining = 150;
+  makeBoard(false);
+  renderHUD(true);
 }
-export function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));syncFlaps(options.flaps!==false);accumulator=0;game.players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();game.bombs=[];game.flames=[];game.items=[];game.particles=[];game.furballs=[];game.laser=null;game.dog=null;game.dogAt=45;game.sim=0;game.remaining=150;game.nextBomb=1;setShake(0);setShakeStrength(0);padUsed.fill(false);state='playing';$('overlay').hidden=true;actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
+export function start() {
+  if (window.meowOnline?.active) {
+    window.meowOnline.restart();
+    return;
+  }
+  if (!ready) return;
+  window.meowShare?.clear();
+  setActiveWorld(resolveWorld(options.world, activeWorld));
+  syncFlaps(options.flaps !== false);
+  accumulator = 0;
+  game.players = Array.from({ length: humans() + options.cpu }, (_, i) =>
+    createPlayer(i, i < humans(), options.mode === 'coop' ? (i < 2 ? 0 : 1) : i),
+  );
+  makeBoard();
+  game.bombs = [];
+  game.flames = [];
+  game.items = [];
+  game.particles = [];
+  game.furballs = [];
+  game.laser = null;
+  game.dog = null;
+  game.dogAt = 45;
+  game.sim = 0;
+  game.remaining = 150;
+  game.nextBomb = 1;
+  setShake(0);
+  setShakeStrength(0);
+  padUsed.fill(false);
+  state = 'playing';
+  $('overlay').hidden = true;
+  actions.forEach((a) => (a.bomb = a.laser = false));
+  keys.clear();
+  keyOrder.length = 0;
+  sound('pick');
+  renderHUD(true);
+  toast({ k: options.mode === 'coop' ? 'start.coop' : 'start.go' }, 2);
+}
 // Particles are cosmetic and exist only in the browser; the server engine reports a puff as an event.
-export function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;game.particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
-export function toast(s,seconds=1.8){$('toast').textContent=say(s);$('toast').hidden=false;toastUntil=performance.now()+seconds*1000}
-// Online the match cannot stop: the menu opens on top and the cat stands still.
-export function pause(lost){
- const note=typeof lost==='string'?lost:'';
- if(window.meowOnline?.active){if(state==='playing'){if(matchMenu)closeMatchMenu();else openMatchMenu(note)}return}
- if(state==='playing'){accumulator=0;state='paused';keys.clear();keyOrder.length=0;renderPause(note)}
- else if(state==='paused'){accumulator=0;state='playing';$('overlay').hidden=true;actions.forEach(a=>a.bomb=a.laser=false)}
+export function puff(x, y, color, n = 8) {
+  for (let j = 0; j < n; j++) {
+    let a = Math.random() * Math.PI * 2,
+      s = 10 + Math.random() * 32;
+    game.particles.push({
+      x: OX + (x + 0.5) * TILE,
+      y: OY + (y + 0.5) * TILE,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      t: 0.25 + Math.random() * 0.35,
+      color,
+      size: 1 + rand(3),
+    });
+  }
 }
-function finish(text,winningTeam=null){if(state!=='playing')return;recordRound(options.mode,winningTeam);window.meowShare?.record({mode:options.mode,online:false,world:activeWorld,difficulty:options.difficulty,players:game.players,winningTeam,text,local:game.players.filter(p=>p.human).map(p=>p.i)});state='ended';winner=text;renderResult();sound('win');renderHUD(true)}
-export function renderResult(){const text=say(winner),share=window.meowShare?.markup()||{teaser:'',button:''};$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('result.eyebrow')+'</div><h1>'+text+'</h1><p>'+(options.mode==='coop'?t('result.team'):t('result.quiet',{world:worldName(activeWorld)}))+'</p><button class="play" id="again">'+t('result.again')+'</button>'+share.teaser+'<div class="result-actions"><button class="btn" id="leaderboard">'+t('rank.title')+'</button>'+share.button+'<button class="btn" id="back">'+t('btn.toMenu')+'</button></div>';$('again').onclick=start;$('back').onclick=showMenu;$('leaderboard').onclick=openRanking;window.meowShare?.bind(renderResult);}
-$('pause').onclick=pause;
-window.addEventListener('keydown',e=>{if(capturing){captureKey(e);return}if(e.ctrlKey||e.metaKey||e.altKey)return;if(state!=='playing'||matchMenu){menuKey(e);return}const bound=boundAction(e.code),pauseKey=e.code==='Escape'||(e.code==='KeyP'&&!bound);if(bound||pauseKey)e.preventDefault();if(e.repeat)return;if(pauseKey){pause();return}if(!keys.has(e.code)){keys.add(e.code);keyOrder.push(e.code)}if(bound&&usesKeyboard(bound.player)&&(bound.action==='bomb'||bound.action==='laser'))actions[bound.player][bound.action]=true});
-window.addEventListener('keyup',e=>{keys.delete(e.code);let i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});
-window.addEventListener('blur',()=>{if(capturing){setCapturing(null);setSettingsNote('');renderSettings()}keys.clear();keyOrder.length=0;if(window.meowOnline?.active)window.meowOnline.neutral();else if(state==='playing')pause()});
-function refreshSettings(){
- applyLook();
- if(!settings.shake){setShake(0);setShakeStrength(0);canvas.style.transform='none'}
- if(masterGain)masterGain.gain.value=SOUND_GAIN*volume('sound');
- // A changed device is not a lost gamepad.
- padUsed.fill(false);
+export function toast(s, seconds = 1.8) {
+  $('toast').textContent = say(s);
+  $('toast').hidden = false;
+  toastUntil = performance.now() + seconds * 1000;
+}
+// Online the match cannot stop: the menu opens on top and the cat stands still.
+export function pause(lost) {
+  const note = typeof lost === 'string' ? lost : '';
+  if (window.meowOnline?.active) {
+    if (state === 'playing') {
+      if (matchMenu) closeMatchMenu();
+      else openMatchMenu(note);
+    }
+    return;
+  }
+  if (state === 'playing') {
+    accumulator = 0;
+    state = 'paused';
+    keys.clear();
+    keyOrder.length = 0;
+    renderPause(note);
+  } else if (state === 'paused') {
+    accumulator = 0;
+    state = 'playing';
+    $('overlay').hidden = true;
+    actions.forEach((a) => (a.bomb = a.laser = false));
+  }
+}
+function finish(text, winningTeam = null) {
+  if (state !== 'playing') return;
+  recordRound(options.mode, winningTeam);
+  window.meowShare?.record({
+    mode: options.mode,
+    online: false,
+    world: activeWorld,
+    difficulty: options.difficulty,
+    players: game.players,
+    winningTeam,
+    text,
+    local: game.players.filter((p) => p.human).map((p) => p.i),
+  });
+  state = 'ended';
+  winner = text;
+  renderResult();
+  sound('win');
+  renderHUD(true);
+}
+export function renderResult() {
+  const text = say(winner),
+    share = window.meowShare?.markup() || { teaser: '', button: '' };
+  $('overlay').hidden = false;
+  $('panel').innerHTML =
+    '<div class="eyebrow">' +
+    t('result.eyebrow') +
+    '</div><h1>' +
+    text +
+    '</h1><p>' +
+    (options.mode === 'coop' ? t('result.team') : t('result.quiet', { world: worldName(activeWorld) })) +
+    '</p><button class="play" id="again">' +
+    t('result.again') +
+    '</button>' +
+    share.teaser +
+    '<div class="result-actions"><button class="btn" id="leaderboard">' +
+    t('rank.title') +
+    '</button>' +
+    share.button +
+    '<button class="btn" id="back">' +
+    t('btn.toMenu') +
+    '</button></div>';
+  $('again').onclick = start;
+  $('back').onclick = showMenu;
+  $('leaderboard').onclick = openRanking;
+  window.meowShare?.bind(renderResult);
+}
+$('pause').onclick = pause;
+window.addEventListener('keydown', (e) => {
+  if (capturing) {
+    captureKey(e);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state !== 'playing' || matchMenu) {
+    menuKey(e);
+    return;
+  }
+  const bound = boundAction(e.code),
+    pauseKey = e.code === 'Escape' || (e.code === 'KeyP' && !bound);
+  if (bound || pauseKey) e.preventDefault();
+  if (e.repeat) return;
+  if (pauseKey) {
+    pause();
+    return;
+  }
+  if (!keys.has(e.code)) {
+    keys.add(e.code);
+    keyOrder.push(e.code);
+  }
+  if (bound && usesKeyboard(bound.player) && (bound.action === 'bomb' || bound.action === 'laser'))
+    actions[bound.player][bound.action] = true;
+});
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.code);
+  let i = keyOrder.indexOf(e.code);
+  if (i >= 0) keyOrder.splice(i, 1);
+});
+window.addEventListener('blur', () => {
+  if (capturing) {
+    setCapturing(null);
+    setSettingsNote('');
+    renderSettings();
+  }
+  keys.clear();
+  keyOrder.length = 0;
+  if (window.meowOnline?.active) window.meowOnline.neutral();
+  else if (state === 'playing') pause();
+});
+function refreshSettings() {
+  applyLook();
+  if (!settings.shake) {
+    setShake(0);
+    setShakeStrength(0);
+    canvas.style.transform = 'none';
+  }
+  if (masterGain) masterGain.gain.value = SOUND_GAIN * volume('sound');
+  // A changed device is not a lost gamepad.
+  padUsed.fill(false);
 }
 // The language can be changed in the main menu and in the settings; both are simply drawn again.
-function refreshLanguage(){if(!ready)return;const s=currentScreen();if(s==='menu')showMenu();else if(s==='settings')renderSettings();renderHUD(true)}
+function refreshLanguage() {
+  if (!ready) return;
+  const s = currentScreen();
+  if (s === 'menu') showMenu();
+  else if (s === 'settings') renderSettings();
+  renderHUD(true);
+}
 onSettings(refreshSettings);
 onLang(refreshLanguage);
 refreshSettings();
 // Fixed 60 Hz simulation, inputs are sampled before stepping. No CSS zoom on a blast.
-function runFixedSteps(dt,padDirs){
- if(state!=='playing'){accumulator=0;return 0}accumulator+=clamp(dt,0,.1);let steps=0;
- while(accumulator+1e-9>=STEP&&steps<6&&state==='playing'){accumulator=Math.max(0,accumulator-STEP);update(STEP,padDirs);steps++}
- if(state!=='playing')accumulator=0;return steps;
+function runFixedSteps(dt, padDirs) {
+  if (state !== 'playing') {
+    accumulator = 0;
+    return 0;
+  }
+  accumulator += clamp(dt, 0, 0.1);
+  let steps = 0;
+  while (accumulator + 1e-9 >= STEP && steps < 6 && state === 'playing') {
+    accumulator = Math.max(0, accumulator - STEP);
+    update(STEP, padDirs);
+    steps++;
+  }
+  if (state !== 'playing') accumulator = 0;
+  return steps;
 }
-export function frame(now){const dt=clamp((now-last)/1000,0,.1);last=now;const d=gamepads();if(window.meowOnline?.active)window.meowOnline.tick(d,dt);else runFixedSteps(dt,d);if(performance.now()>toastUntil)$('toast').hidden=true;draw();presentShake(shakeOffset(dt));renderHUD();syncScreen();requestAnimationFrame(frame)}
+export function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.1);
+  last = now;
+  const d = gamepads();
+  if (window.meowOnline?.active) window.meowOnline.tick(d, dt);
+  else runFixedSteps(dt, d);
+  if (performance.now() > toastUntil) $('toast').hidden = true;
+  draw();
+  presentShake(shakeOffset(dt));
+  renderHUD();
+  syncScreen();
+  requestAnimationFrame(frame);
+}
 // Exposed diagnostics for automated local regression tests, no network or data collection.
 // What the rules need from the page (see Host in shared/rules.ts). The functions are looked up at call time.
-Object.assign(hooks,{sound:(kind,level)=>sound(kind,level),rumble:b=>rumble(b),puff:(x,y,color,n)=>puff(x,y,color,n),toast:(msg,seconds)=>toast(msg,seconds),finish:(msg,team)=>finish(msg,team),keyboard:i=>keyboard(i)});
-window.meowDebug={screenEnter,worldPreviewArt,withoutPaintedClock,tailFrame,poseOf,lidFrame,earFrame,dogPose,ranking:()=>JSON.parse(JSON.stringify(ranking)),spriteInfo:()=>cats.map((dirs,c)=>({name:NAMES[c],directions:dirs.map(s=>({w:s.width,h:s.height,opaque:[...s.getContext('2d').getImageData(0,0,s.width,s.height).data].filter((v,i)=>i%4===3&&v>0).length}))})),snapshot:()=>({state,world:activeWorld,options:{...options},players:game.players.map(p=>({...p})),bombs:game.bombs.map(b=>({...b})),flames:game.flames.map(f=>({...f})),board:game.board.map(r=>[...r]),items:game.items.map(i=>({...i})),remaining:game.remaining,sim:game.sim,dog:game.dog,laser:game.laser,shake,settings:JSON.parse(JSON.stringify(settings))}),setMode,chooseWorld,start,pause,move:(i,d)=>movement(game.players[i],DIRS[d],STEP),place:i=>place(game.players[i]),setLaser:i=>{game.players[i].laser=1},castLaser:i=>castLaser(game.players[i]),advance:(seconds)=>{for(let i=0;i<Math.round(seconds*60)&&state==='playing';i++)update(1/60,[])},setHP:(i,hp)=>{game.players[i].hp=hp;game.players[i].alive=hp>0}};
-loadArt().catch(e=>{$('panel').textContent=t('error.art')+' '+e.message;console.error(e)});
+Object.assign(hooks, {
+  sound: (kind, level) => sound(kind, level),
+  rumble: (b) => rumble(b),
+  puff: (x, y, color, n) => puff(x, y, color, n),
+  toast: (msg, seconds) => toast(msg, seconds),
+  finish: (msg, team) => finish(msg, team),
+  keyboard: (i) => keyboard(i),
+});
+window.meowDebug = {
+  screenEnter,
+  worldPreviewArt,
+  withoutPaintedClock,
+  tailFrame,
+  poseOf,
+  lidFrame,
+  earFrame,
+  dogPose,
+  ranking: () => JSON.parse(JSON.stringify(ranking)),
+  spriteInfo: () =>
+    cats.map((dirs, c) => ({
+      name: NAMES[c],
+      directions: dirs.map((s) => ({
+        w: s.width,
+        h: s.height,
+        opaque: [...s.getContext('2d').getImageData(0, 0, s.width, s.height).data].filter(
+          (v, i) => i % 4 === 3 && v > 0,
+        ).length,
+      })),
+    })),
+  snapshot: () => ({
+    state,
+    world: activeWorld,
+    options: { ...options },
+    players: game.players.map((p) => ({ ...p })),
+    bombs: game.bombs.map((b) => ({ ...b })),
+    flames: game.flames.map((f) => ({ ...f })),
+    board: game.board.map((r) => [...r]),
+    items: game.items.map((i) => ({ ...i })),
+    remaining: game.remaining,
+    sim: game.sim,
+    dog: game.dog,
+    laser: game.laser,
+    shake,
+    settings: JSON.parse(JSON.stringify(settings)),
+  }),
+  setMode,
+  chooseWorld,
+  start,
+  pause,
+  move: (i, d) => movement(game.players[i], DIRS[d], STEP),
+  place: (i) => place(game.players[i]),
+  setLaser: (i) => {
+    game.players[i].laser = 1;
+  },
+  castLaser: (i) => castLaser(game.players[i]),
+  advance: (seconds) => {
+    for (let i = 0; i < Math.round(seconds * 60) && state === 'playing'; i++) update(1 / 60, []);
+  },
+  setHP: (i, hp) => {
+    game.players[i].hp = hp;
+    game.players[i].alive = hp > 0;
+  },
+};
+loadArt().catch((e) => {
+  $('panel').textContent = t('error.art') + ' ' + e.message;
+  console.error(e);
+});
 // Other modules cannot assign to an imported binding; they change these through a function.
-export function setState(v){return state=v}
-export function setWinner(v){return winner=v}
-export function setReady(v){return ready=v}
+export function setState(v) {
+  return (state = v);
+}
+export function setWinner(v) {
+  return (winner = v);
+}
+export function setReady(v) {
+  return (ready = v);
+}
