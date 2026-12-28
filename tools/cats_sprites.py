@@ -181,16 +181,23 @@ def cast(lid=0):
     for q in pts:g[q]='o'
   R['Kiana']=[front('Kiana',16,13,'R',range(0,22),'w',lid=lid),side('Kiana',3,4,15,19,smile(21),(10,18),lid=lid),back('Kiana')]
   return R
-def sprites(lid=0,tail=0):
+# Ein Ohr je Katze und Ansicht (vorn, links, hinten), Kasten wie bei TAILS, dahinter die Richtung nach außen.
+# Vorn zuckt das linke Ohr im Bild, hinten dasselbe Ohr der Katze, seitlich das vordere.
+EARS={'Cleo':[(('h',6,14,0,4,5,1),-1),(('h',11,17,3,6,7,1),1),(('h',18,27,0,4,5,1),1)],
+'Leo':[(('h',4,12,3,6,7,1),-1),(('h',11,17,8,11,12,1),1),(('h',18,26,5,8,9,1),1)],
+'Suri':[(('h',5,13,0,5,6,1),-1),(('h',12,18,4,8,8,1),1),(('h',18,26,0,5,6,1),1)],
+'Kiana':[(('h',5,13,0,4,5,1),-1),(('h',11,17,7,10,11,1),1),(('h',18,27,0,4,5,1),1)]}
+def sprites(lid=0,tail=0,ear=0):
   R={}
   for n,views in cast(lid).items():
-    f,l,b=[wag(g,spec,tail) for g,spec in zip(views,TAILS[n])];R[n]=[img(g,n) for g in(f,l,b,{(N-1-x,y):c for (x,y),c in l.items()})]
+    f,l,b=[wag(wag(g,spec,tail),e[0],e[1]*ear) for g,spec,e in zip(views,TAILS[n],EARS[n])];R[n]=[img(g,n) for g in(f,l,b,{(N-1-x,y):c for (x,y),c in l.items()})]
   return R
 if __name__=='__main__':
-  # Ein Block aus vier Katzen je Schwanzstellung (Ruhe, links, rechts) und Lidstellung
-  sheet=Image.new('RGBA',(3*len(EYES)*4*N,4*N))
-  for t,tail in enumerate((0,-1,1)):
-    for lid in range(len(EYES)):
-      for c,v in enumerate(sprites(lid,tail).values()):
-        for d,i in enumerate(v):sheet.paste(i,(((t*len(EYES)+lid)*4+c)*N,d*N))
+  # Ein Block aus vier Katzen je Pose: Ruhe, Lid halb, Lid zu, Schwanz links, Schwanz rechts, Ohr gezuckt.
+  # Die Gesten laufen im Spiel nie gleichzeitig, deshalb gibt es keine Mischposen.
+  POSES=[(0,0,0),(1,0,0),(2,0,0),(0,-1,0),(0,1,0),(0,0,1)]
+  sheet=Image.new('RGBA',(len(POSES)*4*N,4*N))
+  for b,pose in enumerate(POSES):
+    for c,v in enumerate(sprites(*pose).values()):
+      for d,i in enumerate(v):sheet.paste(i,((b*4+c)*N,d*N))
   sheet.save(sys.argv[1])

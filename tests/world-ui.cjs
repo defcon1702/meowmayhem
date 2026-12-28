@@ -37,10 +37,15 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  d.querySelector('[data-world="koi-sakura"]').click();d.querySelector('[data-mode="solo"]').click();d.getElementById('start').click();for(const p of w.meowDebug.snapshot().players)if(!p.human)w.meowDebug.setHP(p.i,0);w.meowDebug.advance(.1);assert.equal(w.meowDebug.snapshot().state,'ended');
  assert.match(d.getElementById('shareOpen').textContent,/Erster Sieg!/);assert.ok(d.getElementById('again'));d.getElementById('shareOpen').click();assert.equal(w.meowDebug.snapshot().state,'share');await new Promise(r=>setTimeout(r,25));assert.equal(d.querySelector('#sharePreview canvas').width,1080);
  d.getElementById('shareBack').click();assert.equal(w.meowDebug.snapshot().state,'ended');assert.ok(d.getElementById('shareOpen'));d.getElementById('again').click();assert.equal(w.meowDebug.snapshot().state,'playing');assert.equal(w.meowShare.available,false);toMenu();
- // Blinking: three lid positions per cat in the sheet, one blink lasts 210 ms, every position turns up over time.
- {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/cat-cast-32.webp'))),[1152,128]);assert.deepEqual([-1,0,59,60,149,150,209,210].map(ms=>w.lidFrame(ms)),[0,1,1,2,2,1,1,0]);const seen=new Set(),gaps=[];let last=null;for(let t=0;t<60000;t+=10){const f=w.lidOf(3,t);seen.add(f);if(f===2&&last!==2)gaps.push(t);last=f}assert.deepEqual([...seen].sort(),[0,1,2]);assert.ok(gaps.length>=8&&gaps.length<=26,'blinks every few seconds')}
- // Tail wagging: nine poses per cat in the sheet (three tails times three lids), one wag is two swings of 130 ms per position.
- {assert.deepEqual([-1,0,129,130,260,389,390,520,780,1039,1040].map(ms=>w.tailFrame(ms)),[0,1,1,0,2,2,0,1,2,0,0]);const seen=new Set(),starts=[];let last=0;for(let t=0;t<120000;t+=10){const f=w.tailOf(2,t);seen.add(f);if(f&&!last&&(!starts.length||t-starts.at(-1)>1100))starts.push(t);last=f}assert.deepEqual([...seen].sort(),[0,1,2]);assert.ok(starts.length>=12&&starts.length<=34,'wags every few seconds')}
+ // Cat gestures: six poses per cat in the sheet; blink 210 ms, wag two swings of 130 ms per position, ear two flicks of 90 ms.
+ {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/cat-cast-32.webp'))),[768,128]);
+  assert.deepEqual([-1,0,59,60,149,150,209,210].map(ms=>w.lidFrame(ms)),[0,1,1,2,2,1,1,0]);
+  assert.deepEqual([-1,0,129,130,260,389,390,520,780,1039,1040].map(ms=>w.tailFrame(ms)),[0,1,1,0,2,2,0,1,2,0,0]);
+  assert.deepEqual([-1,0,89,90,179,180,269,270].map(ms=>w.earFrame(ms)),[0,1,1,0,0,1,1,0]);
+  // One gesture at a time per cat: within a run of poses only one family (lids 1-2, tail 3-4, ear 5) appears, and runs are separated by rest.
+  const family=p=>p===0?0:p<3?1:p<5?2:3,seen=new Set(),runs=[];let run=null,rest=0;
+  for(let t=0;t<180000;t+=10){const p=w.poseOf(3,t);seen.add(p);if(p){if(!run||rest>400){run={start:t,kinds:new Set()};runs.push(run)}run.kinds.add(family(p));rest=0}else rest+=10}
+  assert.deepEqual([...seen].sort(),[0,1,2,3,4,5]);assert.ok(runs.every(r=>r.kinds.size===1),'no mixed gestures');assert.ok(runs.length>=30&&runs.length<=80,'a gesture every few seconds')}
  // The garden painting is repainted once on load so its mock-up clock is gone.
  {const clean=w.withoutPaintedClock({width:1448,height:1086});assert.equal(clean.tagName,'CANVAS');assert.equal(clean.width,1448);assert.equal(clean.height,1086)}
  // Player cards: portrait block first, role tag on it, then name, hearts and power-ups.
