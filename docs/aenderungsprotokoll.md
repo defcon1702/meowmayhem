@@ -190,12 +190,19 @@ Umami ist serverseitig angebunden (`countView` in `server/server.mjs`), nicht al
 - **Gamepads:** Jeder Spieler behält seinen Platz, bis das Menü geöffnet wird. Ein getrenntes Gamepad gibt seinen Platz nur an ein bisher freies weiter. Fehlt ein fest gewähltes Gamepad, gilt solange die Tastatur.
 - **Nicht geprüft:** echte Gamepads, iPhone (Lautstärke), Firefox und Safari.
 
-## 12. Hinweise zum lokalen Git-Setup
+## 12. Menü (0.10.0)
+
+- **Aufbau:** `src/menu.js` enthält alle Bildschirme außer Einstellungen, Rangliste, Online-Räumen und Siegerkarte und bedient auch diese per Tastatur und Gamepad. `currentScreen()` nennt den sichtbaren Bildschirm. `matchMenu` ist getrennt von `state`, weil eine laufende Online-Partie `state` mit jedem Schnappschuss neu setzt.
+- **Fokus:** `syncScreen()` läuft einmal je Bild, merkt sich den Fokus je Bildschirm und sperrt den Hintergrund (`inert`). Neue Bildschirme brauchen dafür nichts zu tun, außer ihren Hauptknopf mit `.play` auszuzeichnen.
+- **Startbild tauschen:** `assets/game/splash.webp` ersetzen, Querformat, mindestens 1920 × 1080, ohne Schriftzug.
+- **Nicht geprüft:** echte Gamepads, Firefox, Safari, Screenreader.
+
+## 13. Hinweise zum lokalen Git-Setup
 
 - Der Remote `origin` zeigt auf `git@github.com:defcon1702/meowmayhem.git`. Push per SSH scheiterte mit `Permission denied (publickey)`; gepusht wurde einmalig per HTTPS mit dem `gh`-Login. `main` hat deshalb noch keinen Upstream: `git push -u origin main`, sobald der SSH-Schlüssel verfügbar ist.
 - GitHub lehnte die private Commit-Adresse ab. Für dieses Repository ist lokal die GitHub-noreply-Adresse als `user.email` gesetzt.
 
-## 13. Befehle
+## 14. Befehle
 
 ```sh
 npm ci

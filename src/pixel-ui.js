@@ -19,17 +19,17 @@ function installPixelUI(){
    const wrap=document.createElement('span');wrap.className='pixel-label';
    const text=document.createElement('span');text.className='pixel-sr';text.textContent=original;
    const visual=document.createElement('span');visual.className='pixel-visual';visual.setAttribute('aria-hidden','true');const color=getComputedStyle(host).color;
-   const wrapWords=host.matches('.panel h1,.panel p,.controls>div,.padstate,.toast');
+   const wrapWords=host.matches('.panel h1,.panel p,.toast');
    if(wrapWords){wrap.classList.add('pixel-wrap');for(const word of label.split(/\s+/))visual.append(bitmap(word,color))}else visual.append(bitmap(label,color));
    wrap.append(text,visual);node.replaceWith(wrap);
   }
  };
  const paintSelect=(select)=>{
-  let wrapper=select.parentElement;if(!wrapper.classList.contains('pixel-select')){wrapper=document.createElement('span');wrapper.className='pixel-select';select.before(wrapper);wrapper.append(select);const preview=document.createElement('span');preview.className='pixel-select-preview';preview.setAttribute('aria-hidden','true');wrapper.append(preview);select.addEventListener('change',()=>paintSelect(select))}
+  let wrapper=select.parentElement;if(!wrapper.classList.contains('pixel-select')){wrapper=document.createElement('span');wrapper.className='pixel-select';const focus=document.activeElement===select;select.before(wrapper);wrapper.append(select);if(focus)select.focus({preventScroll:true});const preview=document.createElement('span');preview.className='pixel-select-preview';preview.setAttribute('aria-hidden','true');wrapper.append(preview);select.addEventListener('change',()=>paintSelect(select))}
   const preview=wrapper.querySelector('.pixel-select-preview'),label=select.selectedOptions[0]?.textContent?.trim()||'';
   if(preview.dataset.value===label)return;preview.dataset.value=label;preview.replaceChildren();if(label&&Array.from(label).every(ch=>PIXEL_GLYPHS[ch])){const holder=document.createElement('span');holder.className='pixel-label';holder.append(bitmap(label,getComputedStyle(preview).color));preview.append(holder);wrapper.classList.add('pixel-selected')}else wrapper.classList.remove('pixel-selected');
  };
- const targets='button,button small,.clock>span:not(.pixel-label),.clock>small,.logo strong,.logo small,.pname,.ptag,.team-tag,.pstats,.pstats>span:not(.pixel-label),.hearts,.panel .eyebrow,.panel h1,.panel p,.settings label,.world-card>span:not(.pixel-label),.world-label,.controls>div,.controls>div>span,.controls strong,.key,.padstate,.legend b,.toast,.rank-summary>span,.rank-caption,.rank-num,.rank-name,.rank-name small,.rank-wins,.lobby-slot>span,.set-row>span,.set-player strong,.key-row>span';
+ const targets='button,button small,.clock>span:not(.pixel-label),.clock>small,.logo strong,.logo small,.pname,.ptag,.team-tag,.pstats,.pstats>span:not(.pixel-label),.hearts,.panel .eyebrow,.panel h1,.panel p,.settings label,.world-card>span:not(.pixel-label),.world-label,.key,.help-grid>strong,.help-item strong,.help-text,.toast,.rank-summary>span,.rank-caption,.rank-num,.rank-name,.rank-name small,.rank-wins,.lobby-slot>span,.set-row>span,.set-player strong,.key-row>span';
  const config={childList:true,subtree:true,characterData:true};
  const scan=()=>{mo.disconnect();try{shell.querySelectorAll(targets).forEach(paint);shell.querySelectorAll('.settings select,.world-label select').forEach(paintSelect)}finally{mo.observe(shell,config)}};
  const mo=new MutationObserver(scan);scan();
