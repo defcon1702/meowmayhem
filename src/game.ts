@@ -23,6 +23,7 @@ import { stopShake, canvas, draw, presentShake, shakeOffset, rumble, withoutPain
 import { renderHUD } from './hud.ts';
 import { t, worldName, worldShort, say, onLang } from './i18n.ts';
 import { padSlots, padUsed, keys, keyOrder, usesKeyboard, gamepads, keyboard } from './input.ts';
+import { touchDir, syncTouch } from './touch.ts';
 import {
   showSetup,
   matchMenu,
@@ -39,7 +40,7 @@ import { recordRound, openRanking, ranking } from './ranking.ts';
 import { game, options, makeBoard, actions, update, hooks, movement, place, castLaser } from './round.ts';
 import { cancelCapture, capturing, captureKey, renderSettings } from './settings-panel.ts';
 import { boundAction, settings, volume, onSettings } from './settings.ts';
-import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt } from './sprites.ts';
+import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt, art } from './sprites.ts';
 import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.ts';
 export type Mode = 'solo' | 'coop' | 'versus';
 // Every screen the page can be on; a running round is 'playing'.
@@ -373,6 +374,7 @@ export function frame(now: number) {
   presentShake(shakeOffset(dt));
   renderHUD();
   syncScreen();
+  syncTouch(game.players[meowOnline?.active ? meowOnline.slot : 0], art);
   requestAnimationFrame(frame);
 }
 // Exposed diagnostics for automated local regression tests, no network or data collection.
@@ -383,7 +385,7 @@ Object.assign(hooks, {
   puff: (x, y, color, n) => puff(x, y, color, n),
   toast: (msg, seconds) => toast(msg, seconds),
   finish: (msg, team) => finish(msg, team),
-  keyboard: (i) => keyboard(i),
+  keyboard: (i) => keyboard(i) || (i === 0 ? touchDir() : null),
 } satisfies Host);
 window.meowDebug = {
   screenEnter,
