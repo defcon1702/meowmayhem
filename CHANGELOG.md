@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.1 (Sicherheit)
+- **Raumcodes lassen sich nicht mehr durchprobieren:** Nach acht falschen Codes in einer Minute muss eine Adresse warten („Zu viele Versuche“).
+- Die Seite darf nur noch mit dem eigenen Server sprechen (`connect-src` nennt den eigenen Host statt aller `ws:`- und `wss:`-Ziele).
+- Die Besucheradresse aus `X-Forwarded-For` zählt nur noch, wenn die Anfrage von einem Proxy im privaten Netz kommt. Wer den Port direkt erreicht, kann sich keine Adresse mehr aussuchen.
+- CI: GitHub-Actions sind auf feste Commits gelegt.
+
 ## v0.25.0 (Spielregeln)
 - **Neuer Bildschirm „Spielregeln“:** In der Rundeneinrichtung lässt sich jedes Sammelstück einzeln ab- und anschalten, dazu Katzenklappen, Geister und Hund. Was aus ist, fällt nicht mehr aus Kisten. Der Knopf zeigt in einer Zeile, was gerade aus ist.
 - **Bleibt gespeichert:** Die Auswahl gilt auch beim nächsten Besuch.
