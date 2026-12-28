@@ -20,7 +20,7 @@ import { renderHUD } from './hud.js';
 import { t, worldName, say } from './i18n.js';
 import { keys, keyOrder, keyboard } from './input.js';
 import {
-  setMatchMenu,
+  leaveMatchMenu,
   showMenu,
   rulesButton,
   rulesSummary,
@@ -122,7 +122,7 @@ export const meowOnline = (function () {
   }
   function renderReconnect() {
     setState('reconnecting');
-    setMatchMenu('');
+    leaveMatchMenu();
     $('overlay').hidden = false;
     $('panel').innerHTML =
       '<div class="eyebrow">' +
@@ -287,7 +287,7 @@ export const meowOnline = (function () {
   function restore() {
     if (oldOptions) Object.assign(options, oldOptions);
     oldOptions = null;
-    setMatchMenu('');
+    leaveMatchMenu();
   }
   function leave() {
     leaving = true;
@@ -314,7 +314,7 @@ export const meowOnline = (function () {
   function renderLobby() {
     if (!room) return;
     setState('online-lobby');
-    setMatchMenu('');
+    leaveMatchMenu();
     $('overlay').hidden = false;
     const host = room.host === id,
       humans = room.humans;
@@ -408,7 +408,7 @@ export const meowOnline = (function () {
     }
   }
   function result(s) {
-    setMatchMenu('');
+    leaveMatchMenu();
     $('overlay').hidden = false;
     const host = room?.host === id,
       share = meowShare?.markup() || { teaser: '', button: '' };
@@ -563,7 +563,7 @@ export const meowOnline = (function () {
       setActiveWorld(m.world || DEFAULT_WORLD);
       syncFlaps(room?.flaps !== false);
       setState('playing');
-      setMatchMenu('');
+      leaveMatchMenu();
       $('overlay').hidden = true;
       sound('pick');
       return;

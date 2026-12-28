@@ -5,7 +5,7 @@ import { $ } from './dom.js';
 import { setState } from './game.js';
 import { t, setLang, LANG } from './i18n.js';
 import { pads } from './input.js';
-import { currentScreen, setMatchMenu, returnTo, show, tabRow } from './menu.js';
+import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.js';
 import {
   settings,
   LEVEL_MAX,
@@ -29,7 +29,7 @@ export function openSettings() {
   if (!['menu', 'paused', 'match'].includes(from)) return;
   settingsReturn = from;
   settingsNote = '';
-  if (from === 'match') setMatchMenu('settings');
+  if (from === 'match') showInMatch('settings');
   else setState('settings');
   renderSettings();
 }
@@ -251,10 +251,8 @@ export function captureKey(e) {
   }
   renderSettings('[data-key="' + id + '"]');
 }
-// Other modules cannot assign to an imported binding; they change these through a function.
-export function setCapturing(v) {
-  return (capturing = v);
-}
-export function setSettingsNote(v) {
-  return (settingsNote = v);
+// Stops waiting for a key to assign and drops the hint that goes with it.
+export function cancelCapture() {
+  capturing = null;
+  settingsNote = '';
 }

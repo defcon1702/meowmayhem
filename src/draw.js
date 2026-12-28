@@ -361,8 +361,7 @@ export function draw() {
 }
 export function shakeOffset(dt) {
   if (!settings.shake || shake <= 0) {
-    shake = 0;
-    shakeStrength = 0;
+    stopShake();
     return { x: 0, y: 0 };
   }
   const amount = Math.round(shakeStrength);
@@ -380,16 +379,15 @@ export function presentShake(offset) {
   ctx.fillRect(0, 0, W, H);
   ctx.drawImage(shakeFrame, offset.x, offset.y);
 }
-// Other modules cannot assign to an imported binding; they change these through a function.
-export function setShake(v) {
-  return (shake = v);
+// Ends a running screen shake at once.
+export function stopShake() {
+  shake = 0;
+  shakeStrength = 0;
 }
-export function setShakeStrength(v) {
-  return (shakeStrength = v);
-}
-export function setFrameCache(v) {
-  return (frameCache = v);
-}
-export function setShakeFrame(v) {
-  return (shakeFrame = v);
+// The two off-screen copies of the board: the cached background and the frame that is shifted while shaking.
+export function createFrameBuffers() {
+  frameCache = document.createElement('canvas');
+  shakeFrame = document.createElement('canvas');
+  frameCache.width = shakeFrame.width = W;
+  frameCache.height = shakeFrame.height = H;
 }
