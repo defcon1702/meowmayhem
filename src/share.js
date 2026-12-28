@@ -1,5 +1,9 @@
 // Winner card: decides after a round whether a shareable picture is offered, and draws it.
 // Everything stays in the browser. Specification: docs/spec-teilen.md.
+import {validWorld,DEFAULT_WORLD,NAMES,WORLD_IDS,W,H} from '../shared/index.ts';
+import {say,t,worldName,LANG} from './i18n.js';
+import {settings} from './settings.js';
+import {$,frameCache,cats,sprite,imgs,catRect,state,setState} from './game.js';
 (function(){
  const KEY='meow-mayhem.share.v1',DAY=24*60*60*1000;
  // Layout per format in output pixels. Pixel art is only ever scaled by whole numbers.
@@ -101,8 +105,8 @@
  function save(){if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);note(t('share.saved'))}
  function native(){if(!blob)return;try{Promise.resolve(navigator.share({files:[file()],title:'Meow Mayhem',text:headline()+' #MeowMayhem',url:pageUrl()})).catch(()=>{})}catch(e){}}
  function copy(){const url=pageUrl();if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>note(t('share.copied'))).catch(()=>note(url));else note(url)}
- function open(){if(!last||state!=='ended')return;state='share';format='portrait';render()}
- function close(){if(state!=='share')return;state='ended';blob=null;if(back)back()}
+ function open(){if(!last||state!=='ended')return;setState('share');format='portrait';render()}
+ function close(){if(state!=='share')return;setState('ended');blob=null;if(back)back()}
  function clear(){last=null;blob=null}
  window.meowShare=Object.assign(api,{record,markup,bind,open,close,clear,get available(){return !!last},
   // For tests: what was decided, and a fresh page session.

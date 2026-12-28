@@ -1,13 +1,14 @@
 // Settings: storage, bindings, device choice, gamepad assignment and disconnects.
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),KEY='meow-mayhem.settings.v1';
+const {bundle,withoutArt}=require('./bundle.cjs'),CODE=withoutArt(bundle('src/game.js'));
 function boot(raw,{calm=false,blocked=false}={}){
  const stored=new Map(raw===undefined?[]:[[KEY,typeof raw==='string'?raw:JSON.stringify(raw)]]),elems=new Map(),handlers={},world={pads:[]};
  const stub=()=>({hidden:false,innerHTML:'',textContent:'',style:{},classList:{toggle(){},add(){}},setAttribute(){},focus(){},getContext:()=>({}),querySelectorAll:()=>[],querySelector:()=>null,add(){},value:''});
  const localStorage={getItem:k=>{if(blocked)throw Error('blocked');return stored.get(k)??null},setItem:(k,v)=>{if(blocked)throw Error('blocked');stored.set(k,v)}};
  const ctx=vm.createContext({console,performance:{now:()=>1000},document:{getElementById(id){if(!elems.has(id))elems.set(id,stub());return elems.get(id)},activeElement:{}},navigator:{language:'de-DE',getGamepads:()=>world.pads},window:{addEventListener(k,f){handlers[k]=f},localStorage,matchMedia:()=>({matches:calm})},Option:function(){},Math});
- vm.runInContext(['src/i18n.js','src/settings.js','.test/shared.js','src/shared-globals.js','src/rules-bridge.js','src/settings-panel.js','src/menu.js','src/game.js'].map(read).join('\n').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,''),ctx);
- const ev=s=>vm.runInContext(s,ctx),json=s=>JSON.parse(ev('JSON.stringify('+s+')'));ev('ready=true;renderHUD=()=>{};sound=()=>{}');
+ vm.runInContext(CODE,ctx);
+ const ev=s=>ctx.__ev(s),json=s=>JSON.parse(ev('JSON.stringify('+s+')'));ev('ready=true;renderHUD=()=>{};sound=()=>{}');
  return {ev,json,stored,world,elems,key:(code,extra={})=>handlers.keydown({code,key:code,preventDefault(){this.stopped=true},...extra})};
 }
 const pad=(index,{x=0,press=[]}={})=>({index,connected:true,axes:[x,0],buttons:Array.from({length:16},(_,i)=>({pressed:press.includes(i)}))});

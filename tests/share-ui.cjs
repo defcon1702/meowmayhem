@@ -8,7 +8,11 @@ const dom=new JSDOM('<div id="overlay" hidden><div id="panel"></div></div>',{run
  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:t=>{copied=t;return Promise.resolve()}}});
 }}),w=dom.window,d=w.document;
 const frames=JSON.stringify(Object.fromEntries(['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop'].map(id=>[id,'data:image/png;base64,AA=='])));
-Object.defineProperty(w.navigator,'language',{value:'de-DE',configurable:true});w.eval(fs.readFileSync(path.join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'../.test/shared.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'../src/shared-globals.js'),'utf8')+'\n'+`const $=id=>document.getElementById(id);let state='ended',frameCache=null;const settings={look:'grid'},cats=Array.from({length:4},()=>[{width:32,height:32}]);const W=480,H=360,NAMES=['Cleo','Leo','Suri','Kiana'],imgs={cats:{}},ASSETS={site:'https://meow.example.test',share:{logo:'data:image/png;base64,AA==',frames:${frames}}};function catRect(){return [0,0,1,1]}function sprite(){return {width:20,height:24}}window.setState=s=>{state=s};window.getState=()=>state;`+'\n'+fs.readFileSync(path.join(__dirname,'../src/share.js'),'utf8'));
+Object.defineProperty(w.navigator,'language',{value:'de-DE',configurable:true});// share.js is the real module; settings and game are replaced by the stand-ins below.
+w.eval(`const $=id=>document.getElementById(id);let state='ended',frameCache=null;const settings={look:'grid'},cats=Array.from({length:4},()=>[{width:32,height:32}]);const imgs={cats:{}};window.ASSETS={site:'https://meow.example.test',share:{logo:'data:image/png;base64,AA==',frames:${frames}}};function catRect(){return [0,0,1,1]}function sprite(){return {width:20,height:24}}
+const modules={'./settings.js':{settings},'./game.js':{$,cats,sprite,imgs,catRect,setState:v=>state=v,get frameCache(){return frameCache},get state(){return state}}};
+window.require=id=>modules[id];window.setState=s=>{state=s};window.getState=()=>state;`);
+w.eval(require('./bundle.cjs').bundle('src/share.js',{external:['./settings.js','./game.js']}));
 // Values created inside the page belong to another realm; compare their plain content.
 const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
 const S=w.meowShare,KEY='meow-mayhem.share.v1',HOUR=3600000;let now=1e12;S.clock=()=>now;
