@@ -12,15 +12,18 @@ function block(c,x,y,w,h,body,top,dark,edge,front=7){
  r(2,0,w-4,h,dark);r(0,2,w,h-4,dark);r(2,2,w-4,h-4,body);r(3,2,w-6,h-front-2,top);
  r(3,2,w-6,1,edge);r(2,3,1,h-6,edge);r(3,h-front,w-6,1,dark);r(3,h-3,w-6,1,body);r(w-3,3,1,h-6,dark);
 }
-function paw(c,x,y,col){for(const [a,b,w,h] of [[3,4,8,5],[0,2,3,4],[4,0,3,3],[8,0,3,3],[12,2,3,4],[4,8,6,2]])pixelRect(c,x+a,y+b,w,h,col)}
-function cushion(c,x,y,body='#c36682',light='#efafad',dark='#663d5c'){
- block(c,x,y,24,19,body,light,dark,'#ffe0c4',5);pixelRect(c,x+5,y+5,3,2,body);pixelRect(c,x+16,y+5,3,2,body);pixelRect(c,x+11,y+10,2,2,dark);
+function paw(c,x,y,col){for(const [a,b,w,h] of [[2,0,2,2],[6,0,2,2],[0,2,2,2],[8,2,2,2],[3,3,4,1],[2,4,6,2],[3,6,4,1]])pixelRect(c,x+a,y+b,w,h,col)}
+// Tufted cushion: a button with four creases, or a paw print instead.
+function cushion(c,x,y,body='#c36682',light='#efafad',dark='#663d5c',print=''){
+ block(c,x,y,24,19,body,light,dark,'#ffe0c4',5);
+ if(print){paw(c,x+7,y+4,print);return}
+ pixelRect(c,x+11,y+7,2,2,dark);for(const [a,b] of [[8,4],[15,4],[8,11],[15,11]])pixelRect(c,x+a,y+b,1,1,body);for(const [a,b] of [[9,5],[14,5],[9,10],[14,10]])pixelRect(c,x+a,y+b,1,1,body);
 }
 function boxArt(c,x,y,body='#bc854c',top='#e4b772',dark='#74503e'){
  block(c,x,y,24,23,body,top,dark,'#f8deb0',8);
  pixelRect(c,x+10,y+2,4,13,'#f2dfb6');pixelRect(c,x+10,y+15,4,5,'#c79861');pixelRect(c,x+4,y+17,5,1,dark);pixelRect(c,x+5,y+19,3,1,dark);
 }
-// Drawn on 28 px; drawAlternateWorld centres it on the tile until the obstacles are redrawn for the 32 px grid.
+// Drawn on 28 px and centred on the 32 px tile by drawAlternateWorld: the floor stays visible around every obstacle.
 function obstacle(c,id,type,x,y,variant=0){
  const r=(a,b,w,h,col)=>pixelRect(c,x+a,y+b,w,h,col);
  r(2,24,24,3,'#20192d55');
@@ -31,7 +34,7 @@ function obstacle(c,id,type,x,y,variant=0){
    block(c,x+2,y+1,24,13,'#8c556d','#d09199','#5d3b53','#f0b9ab',5);r(8,5,12,3,'#e6a5a9');
   }else if(variant%3===0){cushion(c,x+2,y+7,'#ac637d','#eb9da8','#734359')}
   else if(variant%3===1){boxArt(c,x+2,y+4)}
-  else{cushion(c,x+2,y+7,'#518f89','#87b7aa','#365f63');paw(c,x+7,y+10,'#c7e1bc')}
+  else{cushion(c,x+2,y+7,'#518f89','#87b7aa','#365f63','#e3f4d3')}
  }else if(id==='vet-clinic'){
   if(type===1){ // bolted examination pedestal
    block(c,x+3,y+20,22,7,'#568492','#7faab2','#3b586c','#b9d6d3',3);r(10,10,8,12,'#416c7e');r(12,11,4,10,'#d7e5df');
@@ -42,7 +45,7 @@ function obstacle(c,id,type,x,y,variant=0){
    for(let i=8;i<21;i+=3)r(i,12,1,9,'#dce4dc');r(6,15,16,1,'#395f73');r(14,18,2,2,'#f8d08b');
   }else{block(c,x+2,y+5,24,21,'#b4d9cb','#e6efe2','#4a7881','#fff9da',7);r(12,8,4,11,'#cc7886');r(8,12,12,4,'#cc7886');r(5,21,18,1,'#6a9ca0')}
  }else if(id==='midnight-matsuri'){
-  if(type===1){block(c,x+1,y+1,26,26,'#47417e','#817cbb','#27254b','#aca0d7',11);paw(c,x+7,y+13,'#dfbfbc');r(3,23,22,1,'#59518c')}
+  if(type===1){block(c,x+1,y+1,26,26,'#47417e','#817cbb','#27254b','#aca0d7',13);paw(c,x+9,y+16,'#dfbfbc')}
   else{block(c,x+1,y+4,26,23,'#a83648','#d94d49','#4f2846','#ffc96f',10);r(4,8,20,3,'#ffd05e');r(12,5,4,19,'#ffb84c');r(8,3,4,4,'#ffda78');r(16,3,4,4,'#ffda78');r(9,7,10,2,'#965040')}
  }else{
   if(type===1){block(c,x+3,y+1,22,26,'#4e8d86','#a8d7ba','#315e65','#e6f4cc',10);r(6,6,16,2,'#eaf6d8');r(8,18,12,5,'#75b9a2');r(6,23,16,1,'#c6e7c9')}

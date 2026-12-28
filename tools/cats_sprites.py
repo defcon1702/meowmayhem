@@ -67,8 +67,8 @@ def img(g,name):
   for (x,y),c in g.items():
     if 0<=x<N and 0<=y<N:i.putpixel((x,y),rgb(P[name][c])+(255,))
   return i
-EYE=['..kkk.','.kkwwk','kekwwk','keekkk','keeekk','.kkkk.']
-SIDE=['.kk.','kwwe','kkke','kkke','.ee.']
+EYE=['..kkk.','.kwwkk','kekwkk','kekkkk','keekkk','.kkkk.']
+SIDE=['.kk.','kwwk','kkke','kkke','.ke.']
 nb=lambda x,y:((x+1,y),(x-1,y),(x,y+1),(x,y-1))
 def load(n,d):
   'Ansicht d (vorn, links, hinten, rechts) formtreu verkleinern; rechts wird gespiegelt'
