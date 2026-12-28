@@ -11,7 +11,7 @@ const ctx = vm.createContext({
   navigator: { language: 'de-DE' },
   URLSearchParams,
 });
-const I18N_CODE = require('./bundle.cjs').bundle('src/i18n.js');
+const I18N_CODE = require('./bundle.cjs').bundle('src/i18n.ts');
 vm.runInContext(I18N_CODE, ctx);
 ctx.api = ctx.__ev('({I18N,t,say,setLang,worldName,get LANG(){return LANG}})');
 const { I18N, t, say, setLang } = ctx.api,
@@ -29,12 +29,12 @@ for (const k of de) {
 }
 // Keys written out in the code, plus the ones the rules and the server build from parts.
 const sources = [
-  'src/game.js',
-  'src/online.js',
-  'src/share.js',
-  'src/music.js',
-  'src/settings-panel.js',
-  'src/menu.js',
+  'src/game.ts',
+  'src/online.ts',
+  'src/share.ts',
+  'src/music.ts',
+  'src/settings-panel.ts',
+  'src/menu.ts',
   'src/index.template.html',
 ]
   .map(read)
@@ -44,8 +44,8 @@ for (const m of sources.matchAll(/data-i18n(?:-aria|-placeholder)?="([^"]+)"/g))
 for (const m of (
   read('shared/rules.ts') +
   read('server/engine.ts') +
-  read('src/game.js') +
-  read('src/online.js')
+  read('src/game.ts') +
+  read('src/online.ts')
 ).matchAll(/\{\s*k:\s*'([a-z0-9.\-]+)'\s*[,}]/gi))
   used.add(m[1]);
 for (const a of ['up', 'left', 'down', 'right', 'bomb', 'laser']) used.add('set.key.' + a);
@@ -131,7 +131,7 @@ assert.equal(detect('de-DE', '?lang=en'), 'en');
 assert.equal(detect('de-DE', '', 'en'), 'en');
 assert.equal(detect('en-US', '?lang=de'), 'de');
 // The pixel font has a glyph for everything except the ellipsis, which falls back to the web font.
-const glyphs = vm.runInNewContext('(' + read('src/pixel-ui.js').match(/PIXEL_GLYPHS\s*=\s*(\{.*?\});/s)[1] + ')');
+const glyphs = vm.runInNewContext('(' + read('src/pixel-ui.ts').match(/PIXEL_GLYPHS[^=]*=\s*(\{.*?\});/s)[1] + ')');
 for (const lang of ['de', 'en'])
   for (const [k, s] of Object.entries(I18N[lang]))
     for (const ch of s.replace(/\{\w+\}/g, ''))

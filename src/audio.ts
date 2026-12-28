@@ -1,11 +1,11 @@
 // Sound effects, synthesised with Web Audio.
-import { settings, volume } from './settings.js';
-let audioCtx = null,
+import { settings, volume } from './settings.ts';
+let audioCtx: AudioContext | null = null,
   lastBurst = -Infinity;
-export let masterGain = null;
+export let masterGain: GainNode | null = null;
 export const SOUND_GAIN = 0.24;
 // Original procedural effects from v0.1, remixed with short layered retro waveforms.
-export function sound(kind, level = 1) {
+export function sound(kind: string, level = 1) {
   if (!settings.sound.on) return;
   try {
     audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -20,9 +20,9 @@ export function sound(kind, level = 1) {
       limiter.connect(audioCtx.destination);
     }
     const t = audioCtx.currentTime;
-    const tone = (freq, end, dur, type = 'square', amp = 0.13, delay = 0) => {
-      const o = audioCtx.createOscillator(),
-        g = audioCtx.createGain(),
+    const tone = (freq: number, end: number, dur: number, type: OscillatorType = 'square', amp = 0.13, delay = 0) => {
+      const o = audioCtx!.createOscillator(),
+        g = audioCtx!.createGain(),
         at = t + delay;
       o.type = type;
       o.frequency.setValueAtTime(freq, at);
@@ -31,7 +31,7 @@ export function sound(kind, level = 1) {
       g.gain.linearRampToValueAtTime(amp * level, at + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, at + dur);
       o.connect(g);
-      g.connect(masterGain);
+      g.connect(masterGain!);
       o.start(at);
       o.stop(at + dur + 0.01);
     };

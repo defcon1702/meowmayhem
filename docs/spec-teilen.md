@@ -1,6 +1,6 @@
 # Spezifikation: Siegerkarte zum Teilen
 
-Status: Stufe 1 umgesetzt in v0.7.0 (`src/share.js`) · Stand 26.12.2026 · Auftraggeber: Sebastian · Grafiken und Texte: Sol · Code: Claude
+Status: Stufe 1 umgesetzt in v0.7.0 (`src/share.ts`) · Stand 26.12.2026 · Auftraggeber: Sebastian · Grafiken und Texte: Sol · Code: Claude
 
 Arbeitsregeln stehen in [`AGENTS.md`](../AGENTS.md). Diese Spezifikation beschreibt, was gebaut ist und woran es gemessen wird. Abweichungen vom ersten Entwurf stehen in Abschnitt 11.
 
@@ -20,7 +20,7 @@ Das Angebot darf nie zwischen Runde und Revanche stehen. Wer weiterspielen will,
 
 ## 3. Wo es erscheint
 
-Im Ergebnisbildschirm, sowohl offline (`renderResult` in `src/game.js`) als auch online (`result` in `src/online.js`).
+Im Ergebnisbildschirm, sowohl offline (`renderResult` in `src/game.ts`) als auch online (`result` in `src/online.ts`).
 
 - **Immer:** ein kleiner Button „Teilen“ neben „Rangliste“ und „Zum Menü“, aber nur, wenn ein Mensch an diesem Gerät gewonnen hat (Abschnitt 4.1). Ein Klick öffnet die Siegerkarte.
 - **Hervorgehoben:** Trifft ein Anlass aus Abschnitt 4.2 zu und lässt der Deckel aus Abschnitt 4.3 es zu, steht statt des kleinen Buttons eine goldene Zeile unter „Revanche“: „★ Makellos! Siegerkarte ansehen“.
@@ -58,7 +58,7 @@ Jeder Anlass hat eine Kennung und eine Zeile Text für das Bild. Treffen mehrere
 
 Ohne Anlass ist der Text der Runde die Überschrift („Cleo gewinnt!“).
 
-Die Bedingungen müssen sich offline und online aus dem ableiten lassen, was der Browser am Rundenende ohnehin kennt (Spielerliste mit Herzen, Modus, Schwierigkeit, Arena, Raum). `src/rules.js` und das Snapshot-Format werden dafür nicht geändert.
+Die Bedingungen müssen sich offline und online aus dem ableiten lassen, was der Browser am Rundenende ohnehin kennt (Spielerliste mit Herzen, Modus, Schwierigkeit, Arena, Raum). `src/rules.ts` und das Snapshot-Format werden dafür nicht geändert.
 
 ### 4.3 Deckel
 
@@ -78,7 +78,7 @@ Ein Eintrag im `localStorage`, Schlüssel `meow-mayhem.share.v1`, als JSON:
 { "wins": 0, "streak": 0, "arenas": [], "lastShown": 0, "optOut": false }
 ```
 
-- Gelesen und geschrieben nach dem Muster der Rangliste in `src/game.js` (`normalizeRanking`): fremde oder kaputte Werte werden verworfen, ein gesperrter Speicher führt nicht zu Fehlern. Ohne Speicher gilt der Deckel nur für die Sitzung.
+- Gelesen und geschrieben nach dem Muster der Rangliste in `src/game.ts` (`normalizeRanking`): fremde oder kaputte Werte werden verworfen, ein gesperrter Speicher führt nicht zu Fehlern. Ohne Speicher gilt der Deckel nur für die Sitzung.
 - `streak` zählt Siege an diesem Gerät in Folge und fällt bei Niederlage oder Remis auf 0. Abgebrochene Runden zählen nicht.
 - Der Speicher wird genau einmal je beendeter Runde fortgeschrieben, an derselben Stelle, an der die Rangliste zählt.
 
@@ -121,7 +121,7 @@ In dieser Reihenfolge in der Karte:
 
 1. **Teilen** (nur wenn verfügbar): Web Share API mit Datei. Vorher mit `navigator.canShare({files:[…]})` prüfen; fehlt die Unterstützung, wird der Button nicht gezeigt. Auf Mobilgeräten öffnet das den Teilen-Dialog des Systems und erreicht damit auch Instagram und TikTok.
 2. **Bild speichern:** Download des PNG. Das ist der Hauptweg am Desktop.
-3. **Link kopieren:** kopiert `https://meow.mycatisfat.de` in die Zwischenablage, mit sichtbarer Bestätigung und Ausweichtext, falls die Zwischenablage gesperrt ist (Muster: „Code kopieren“ in `src/online.js`).
+3. **Link kopieren:** kopiert `https://meow.mycatisfat.de` in die Zwischenablage, mit sichtbarer Bestätigung und Ausweichtext, falls die Zwischenablage gesperrt ist (Muster: „Code kopieren“ in `src/online.ts`).
 Buttons für Facebook und LinkedIn gibt es nicht; siehe Abschnitt 9.
 
 Für Instagram und TikTok steht in der Karte ein Satz: „Für Instagram und TikTok: Bild speichern und in der App hochladen.“
@@ -132,7 +132,7 @@ Für Instagram und TikTok steht in der Karte ein Satz: „Für Instagram und Tik
 - Die Content-Security-Policy bleibt unverändert. `blob:` und `data:` sind bereits erlaubt; Links zu Netzwerken sind Navigation und brauchen keine Freigabe.
 - Offline (Datei direkt geöffnet) funktionieren Speichern und Vorschau. Was dort nicht geht (Zwischenablage, Web Share), wird ausgeblendet statt mit Fehler zu enden.
 - Online: Die Karte darf den Gastgeber nicht daran hindern, die Revanche zu starten, und muss verschwinden, sobald die nächste Runde beginnt (`start`-Nachricht). Bei „Verbindung unterbrochen“ wird sie geschlossen.
-- Neuer Code in einer eigenen Datei `src/share.js`, eingebunden in `build.mjs`. `src/game.js` und `src/online.js` rufen nur eine Funktion auf (Vorschlag: `meowShare.offer(result)`), die Regeln und Darstellung liegen in `share.js`.
+- Neuer Code in einer eigenen Datei `src/share.ts`, eingebunden in `build.mjs`. `src/game.ts` und `src/online.ts` rufen nur eine Funktion auf (Vorschlag: `meowShare.offer(result)`), die Regeln und Darstellung liegen in `share.js`.
 - Barrierefreiheit: alle Buttons mit Text, per Tastatur erreichbar, Vorschaubild mit `alt`-Text, der Anlass und Sieger nennt.
 - Texte auf Deutsch, in der Tonlage der vorhandenen Oberfläche.
 

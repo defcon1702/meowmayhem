@@ -1,37 +1,35 @@
 // Local input: keyboard state, gamepads and which player uses what.
-import { meowOnline } from './online.js';
-import { DIRS } from '../shared/index.ts';
-import { humans, pause } from './game.js';
-import { currentScreen, padMenu } from './menu.js';
-import { actions } from './round.js';
-import { settingsTab, capturing, renderSettings } from './settings-panel.js';
-import { settings, boundAction } from './settings.js';
-export let previousPads = [],
-  padSlots = [null, null],
+import { meowOnline } from './online.ts';
+import { DIRS, type Dir } from '../shared/index.ts';
+import { humans, pause } from './game.ts';
+import { currentScreen, padMenu } from './menu.ts';
+import { actions } from './round.ts';
+import { settingsTab, capturing, renderSettings } from './settings-panel.ts';
+import { settings, boundAction } from './settings.ts';
+export let previousPads: boolean[][] = [],
+  padSlots: (number | null)[] = [null, null],
   padUsed = [false, false];
-export const keys = new Set(),
-  keyOrder = [];
-export function pads() {
+export const keys = new Set<string>(),
+  keyOrder: string[] = [];
+export function pads(): Gamepad[] {
   return !settings.pads
     ? []
-    : Array.from(navigator.getGamepads?.() || [])
-        .filter(Boolean)
-        .filter((p) => p.connected);
+    : (Array.from(navigator.getGamepads?.() || []).filter(Boolean) as Gamepad[]).filter((p) => p.connected);
 }
 function localPlayers() {
   return meowOnline?.active ? 1 : humans();
 }
-export function usesKeyboard(i) {
+export function usesKeyboard(i: number) {
   const d = settings.players[i].device;
   return !d.startsWith('pad') || !pads().some((p) => 'pad' + p.index === d);
 }
 // The gamepad of each local player, or null. A slot stays with its gamepad: when one disconnects, the others keep their player.
-export function playerPads(pp) {
+export function playerPads(pp: Gamepad[]) {
   const n = localPlayers(),
-    find = (index) => pp.find((p) => p.index === index) || null,
-    claimed = new Set(),
-    device = (i) => settings.players[i].device,
-    auto = [];
+    find = (index: number | null) => pp.find((p) => p.index === index) || null,
+    claimed = new Set<number | null>(),
+    device = (i: number): string => settings.players[i].device,
+    auto: number[] = [];
   for (let i = 0; i < n; i++) {
     if (device(i) === 'auto') auto.push(i);
     else {
@@ -61,12 +59,12 @@ export function gamepads() {
     padList = list;
     if (currentScreen() === 'settings' && settingsTab === 'controls' && !capturing) renderSettings();
   }
-  const out = [],
+  const out: (Dir | null)[] = [],
     own = playerPads(pp),
-    pressed = (p, n) => !!p.buttons[n]?.pressed,
-    edgeOf = (p) => {
+    pressed = (p: Gamepad, n: number) => !!p.buttons[n]?.pressed,
+    edgeOf = (p: Gamepad) => {
       const old = previousPads[p.index] || [];
-      return (n) => pressed(p, n) && !old[n];
+      return (n: number) => pressed(p, n) && !old[n];
     };
   const before = currentScreen();
   if (before === 'playing') {
@@ -79,7 +77,7 @@ export function gamepads() {
         out[i] = null;
         return;
       }
-      const b = (n) => pressed(p, n),
+      const b = (n: number) => pressed(p, n),
         edge = edgeOf(p);
       let x = p.axes[0] || 0,
         y = p.axes[1] || 0;
@@ -87,7 +85,7 @@ export function gamepads() {
       if (b(15)) x = 1;
       if (b(12)) y = -1;
       if (b(13)) y = 1;
-      let d = null;
+      let d: Dir | null = null;
       if (Math.max(Math.abs(x), Math.abs(y)) > 0.25)
         d = Math.abs(x) > Math.abs(y) ? (x < 0 ? DIRS[1] : DIRS[3]) : y < 0 ? DIRS[2] : DIRS[0];
       if (d || p.buttons.some((z) => z.pressed)) padUsed[i] = true;
@@ -105,7 +103,7 @@ export function gamepads() {
   return out;
 }
 const KEY_DIRS = ['down', 'left', 'up', 'right'];
-export function keyboard(i) {
+export function keyboard(i: number): Dir | null {
   if (!usesKeyboard(i)) return null;
   for (let k = keyOrder.length - 1; k >= 0; k--) {
     const b = boundAction(keyOrder[k]);

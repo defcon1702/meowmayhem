@@ -7,7 +7,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'),
   KEY = 'meow-mayhem.settings.v1';
 const { bundle, withoutArt } = require('./bundle.cjs'),
   // Online, winner card and soundtrack are left out: the settings do not need them.
-  CODE = withoutArt(bundle('src/game.js', { external: ['./online.js', './share.js', './music.js'] }));
+  CODE = withoutArt(bundle('src/game.ts', { external: ['./online.ts', './share.ts', './music.ts'] }));
 function boot(raw, { calm = false, blocked = false } = {}) {
   const stored = new Map(raw === undefined ? [] : [[KEY, typeof raw === 'string' ? raw : JSON.stringify(raw)]]),
     elems = new Map(),

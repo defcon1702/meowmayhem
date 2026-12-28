@@ -1,11 +1,11 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
-import { meowMusic } from './music.js';
-import { sound } from './audio.js';
-import { $, $one } from './dom.js';
-import { setState } from './game.js';
-import { t, setLang, LANG } from './i18n.js';
-import { pads } from './input.js';
-import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.js';
+import { meowMusic } from './music.ts';
+import { sound } from './audio.ts';
+import { $, $one } from './dom.ts';
+import { setState } from './game.ts';
+import { t, setLang, LANG } from './i18n.ts';
+import { pads } from './input.ts';
+import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.ts';
 import {
   settings,
   LEVEL_MAX,
@@ -18,10 +18,14 @@ import {
   resetControls,
   LOOKS,
   bindKey,
-} from './settings.js';
+  type KeyAction,
+} from './settings.ts';
+// The two volumes, and the settings that are a plain on or off.
+type LevelKind = 'music' | 'sound';
+type ToggleName = 'music' | 'rumble' | 'shake' | 'pads';
 export let settingsReturn = 'menu',
   settingsTab = 'display',
-  capturing = null,
+  capturing: { id: string; player: number; action: KeyAction } | null = null,
   settingsNote = '';
 const SETTINGS_TABS = ['display', 'audio', 'controls'];
 export function openSettings() {
@@ -37,7 +41,7 @@ export function closeSettings() {
   capturing = null;
   returnTo(settingsReturn);
 }
-function levelRow(kind) {
+function levelRow(kind: LevelKind) {
   const s = settings[kind],
     level = s.on ? s.level : 0,
     name = t('set.' + kind);
@@ -61,7 +65,7 @@ function levelRow(kind) {
     ' %</span></label>'
   );
 }
-function toggleRow(name, on) {
+function toggleRow(name: ToggleName, on: boolean) {
   return (
     '<div class="set-row"><span>' +
     t('set.' + name) +
@@ -78,7 +82,7 @@ function toggleRow(name, on) {
     '</button></div>'
   );
 }
-function controlColumn(i) {
+function controlColumn(i: number) {
   const connected = new Set(pads().map((p) => p.index)),
     p = settings.players[i],
     label = 'P' + (i + 1);
@@ -157,8 +161,9 @@ export function renderSettings(focus = '') {
       t('btn.back') +
       '</button>',
   );
-  const all = (sel, fn) => panel.querySelectorAll(sel).forEach(fn),
-    again = (sel) => {
+  const all = <E extends HTMLElement = HTMLElement>(sel: string, fn: (el: E) => void) =>
+      panel.querySelectorAll<E>(sel).forEach(fn),
+    again = (sel: string) => {
       capturing = null;
       settingsNote = '';
       renderSettings(sel);
@@ -167,15 +172,15 @@ export function renderSettings(focus = '') {
     '[data-tab]',
     (b) =>
       (b.onclick = () => {
-        settingsTab = b.dataset.tab;
+        settingsTab = b.dataset.tab!;
         again('[data-tab="' + settingsTab + '"]');
       }),
   );
-  all('[data-level]', (r) => {
-    const kind = r.dataset.level;
+  all<HTMLInputElement>('[data-level]', (r) => {
+    const kind = r.dataset.level as LevelKind;
     r.oninput = () => {
       setLevel(kind, +r.value);
-      panel.querySelector('[data-value="' + kind + '"]').textContent = +r.value * 10 + ' %';
+      panel.querySelector('[data-value="' + kind + '"]')!.textContent = +r.value * 10 + ' %';
     };
     if (kind === 'sound') r.onchange = () => sound('pick');
   });
@@ -183,23 +188,23 @@ export function renderSettings(focus = '') {
     '[data-toggle]',
     (b) =>
       (b.onclick = () => {
-        const n = b.dataset.toggle;
+        const n = b.dataset.toggle as ToggleName;
         if (n === 'music') settings.music.on = !settings.music.on;
         else settings[n] = !settings[n];
         saveSettings();
         again('[data-toggle="' + n + '"]');
       }),
   );
-  all(
+  all<HTMLSelectElement>(
     '[data-device]',
     (s) =>
       (s.onchange = () => {
-        setDevice(+s.dataset.device, s.value);
+        setDevice(+s.dataset.device!, s.value);
         again('[data-device="' + s.dataset.device + '"]');
       }),
   );
   all('[data-key]', (b) => {
-    const [i, action] = b.dataset.key.split('.'),
+    const [i, action] = b.dataset.key!.split('.') as [`${number}`, KeyAction],
       active = capturing?.id === b.dataset.key,
       name = keyName(settings.players[i].keys[action]);
     // Key names can come from storage, so they are only ever set as text.
@@ -211,7 +216,7 @@ export function renderSettings(focus = '') {
         again('[data-key="' + b.dataset.key + '"]');
         return;
       }
-      capturing = { id: b.dataset.key, player: +i, action };
+      capturing = { id: b.dataset.key!, player: +i, action };
       settingsNote = t('set.key.pressHint');
       renderSettings('[data-key="' + b.dataset.key + '"]');
     };
@@ -232,10 +237,10 @@ export function renderSettings(focus = '') {
   if (focus) $one(panel, focus)?.focus();
 }
 // The next key press belongs to the binding that is being changed.
-export function captureKey(e) {
+export function captureKey(e: KeyboardEvent) {
   e.preventDefault();
   if (e.repeat) return;
-  const { id, player, action } = capturing;
+  const { id, player, action } = capturing!;
   if (e.code === 'Escape') {
     capturing = null;
     settingsNote = '';

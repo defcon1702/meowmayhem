@@ -1,19 +1,25 @@
 // Ranking: wins and draws per mode, kept in the browser, and its screen.
 // One local ranking per mode: Koop counts team wins, others count cats.
-import { meowOnline } from './online.js';
+import { meowOnline } from './online.ts';
 import { NAMES, COLORS } from '../shared/index.ts';
-import { $, $all } from './dom.js';
-import { state, setState, renderResult } from './game.js';
-import { t } from './i18n.js';
-import { showMenu } from './menu.js';
-import { options } from './round.js';
+import { $, $all } from './dom.ts';
+import { state, setState, renderResult } from './game.ts';
+import type { Mode } from './game.ts';
+import { t } from './i18n.ts';
+import { showMenu } from './menu.ts';
+import { options } from './round.ts';
 const RANK_KEY = 'meow-mayhem.ranking.v1',
-  RANK_MODES = ['solo', 'coop', 'versus'];
+  RANK_MODES: Mode[] = ['solo', 'coop', 'versus'];
+export type Ranking = Record<Mode, { wins: number[]; draws: number }>;
 const emptyRanking = () =>
-  Object.fromEntries(RANK_MODES.map((m) => [m, { wins: Array(m === 'coop' ? 2 : 4).fill(0), draws: 0 }]));
-function normalizeRanking(raw) {
+  Object.fromEntries(
+    RANK_MODES.map((m) => [m, { wins: Array<number>(m === 'coop' ? 2 : 4).fill(0), draws: 0 }]),
+  ) as Ranking;
+// raw is any: stored text of unknown shape, read field by field and checked by num().
+function normalizeRanking(raw: any) {
   const result = emptyRanking();
-  const num = (n) => (Number.isSafeInteger(n) && n >= 0 && n <= 1000000000 ? n : 0);
+  const num = (n: unknown) =>
+    Number.isSafeInteger(n) && (n as number) >= 0 && (n as number) <= 1000000000 ? (n as number) : 0;
   for (const m of RANK_MODES) {
     const r = raw?.[m];
     result[m].wins = result[m].wins.map((_, i) => num(r?.wins?.[i]));
@@ -23,17 +29,17 @@ function normalizeRanking(raw) {
 }
 export let ranking = emptyRanking(),
   rankingPersistent = false,
-  rankMode = 'coop',
-  rankReturn = 'menu';
+  rankMode: Mode = 'coop',
+  rankReturn: 'menu' | 'ended' = 'menu';
 try {
   const store = window.localStorage;
   ranking = normalizeRanking(JSON.parse(store.getItem(RANK_KEY) || 'null'));
   store.setItem(RANK_KEY, JSON.stringify(ranking));
   rankingPersistent = true;
 } catch (e) {}
-export function recordRound(mode, team) {
-  if (!RANK_MODES.includes(mode)) return;
-  const r = ranking[mode];
+export function recordRound(mode: string, team: number | null) {
+  if (!RANK_MODES.includes(mode as Mode)) return;
+  const r = ranking[mode as Mode];
   if (team === null) r.draws++;
   else if (Number.isInteger(team) && team >= 0 && team < r.wins.length) r.wins[team]++;
   else return;
@@ -44,7 +50,7 @@ export function recordRound(mode, team) {
     rankingPersistent = false;
   }
 }
-function rankingRows(mode) {
+function rankingRows(mode: Mode) {
   const names = mode === 'coop' ? [t('team.0'), t('team.1')] : NAMES;
   const roles =
     mode === 'coop'
@@ -60,7 +66,7 @@ function rankingRows(mode) {
       rank: i && r.wins === rows[i - 1].wins ? rows.findIndex((x) => x.wins === r.wins) + 1 : i + 1,
     }));
 }
-function rankTotal(mode) {
+function rankTotal(mode: Mode) {
   const r = ranking[mode];
   return r.draws + r.wins.reduce((a, b) => a + b, 0);
 }
@@ -68,7 +74,7 @@ export function openRanking() {
   if (meowOnline?.active) return;
   if (state !== 'menu' && state !== 'ended') return;
   rankReturn = state;
-  rankMode = options.mode;
+  rankMode = options.mode as Mode;
   setState('leaderboard');
   renderRanking();
 }
@@ -77,10 +83,6 @@ export function closeRanking() {
     setState('ended');
     renderResult();
   } else showMenu();
-}
-function rankSwitch(delta) {
-  rankMode = RANK_MODES[(RANK_MODES.indexOf(rankMode) + delta + 3) % 3];
-  renderRanking();
 }
 function renderRanking() {
   $('overlay').hidden = false;
@@ -137,7 +139,7 @@ function renderRanking() {
   $all($('panel'), '[data-rank]').forEach(
     (b) =>
       (b.onclick = () => {
-        rankMode = b.dataset.rank;
+        rankMode = b.dataset.rank as Mode;
         renderRanking();
       }),
   );

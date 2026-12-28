@@ -1,16 +1,16 @@
 // The bar above the arena: players, hearts, extras and the clock.
-import { meowOnline } from './online.js';
-import { $, $all } from './dom.js';
-import { t } from './i18n.js';
-import { escapeText } from './menu.js';
-import { game, options } from './round.js';
-import { cats } from './sprites.js';
+import { meowOnline } from './online.ts';
+import { $, $all } from './dom.ts';
+import { t } from './i18n.ts';
+import { escapeText } from './menu.ts';
+import { game, options } from './round.ts';
+import { cats } from './sprites.ts';
 let hudAt = 0,
   hudMarkup = '';
 export function renderHUD(force = false) {
   if (!force && performance.now() - hudAt < 120) return;
   hudAt = performance.now();
-  const fmt = (n) => String(n).padStart(2, '0'),
+  const fmt = (n: number) => String(n).padStart(2, '0'),
     seconds = Math.ceil(game.remaining),
     clockText = fmt(Math.floor(seconds / 60)) + ':' + fmt(seconds % 60);
   let markup = '';
@@ -61,10 +61,10 @@ export function renderHUD(force = false) {
   hudMarkup = markup;
   $('hud').innerHTML = markup;
   $all($('hud'), 'canvas[data-cat]').forEach((el) => {
-    const c = /** @type {HTMLCanvasElement} */ (el);
-    let x = c.getContext('2d');
+    const c = el as HTMLCanvasElement;
+    let x = c.getContext('2d')!;
     x.imageSmoothingEnabled = false;
-    let img = cats[+c.dataset.cat][0],
+    let img = cats[+c.dataset.cat!][0],
       s = Math.min(32 / img.width, 32 / img.height);
     x.drawImage(
       img,

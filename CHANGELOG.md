@@ -2,8 +2,26 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
-## v0.25.13 (Geist: Fellknäuel-Anzeige)
+## v0.25.17 (Geist: Fellknäuel-Anzeige)
 - Die Anzeige, dass ein Geist wieder werfen kann, ist jetzt ein kleines Fellknäuel vor der Katze. Vorher war es ein farbiges Quadrat, das auf der Figur saß und wie ein Bildfehler aussah.
+
+## v0.25.16 (Steuerung auf dem Handy)
+- Auf Touch-Geräten lässt sich spielen: Links erscheint ein Steuerknüppel dort, wo der Daumen aufsetzt, und wandert mit. Rechts liegen durchscheinende Knöpfe für Knäuel und Laser; der Laser-Knopf zeigt sich nur, solange eine Ladung da ist.
+- Die Bedienung erscheint erst nach der ersten Berührung und nur in der Runde. Sie steuert die erste Katze, auch online.
+
+## v0.25.15 (Darstellung auf dem Handy)
+- Handy quer: Das Spielfeld nutzt die volle Höhe und ist rund ein Fünftel größer. Uhr und Katzen stehen links und rechts daneben statt gestaucht darüber.
+- Handy hochkant: Die Uhr passt in ihren Kasten, die Porträts sind nicht mehr verzerrt.
+
+## v0.25.14 (Seite in TypeScript)
+- Im Spiel ändert sich nichts.
+- Die Skripte der Seite sind jetzt TypeScript und werden streng geprüft, wie Server und Regeln.
+- Die ausgelieferte Seite läuft jetzt im Strict-Modus von JavaScript, so wie sie schon immer getestet wurde. Bisher fehlte er im Docker-Build.
+
+## v0.25.12 (Aufräumen)
+- Im Spiel ändert sich nichts.
+- Eine nicht mehr benutzte Funktion der Rangliste ist entfernt; die Reiter der Rangliste haben dafür einen Test an der fertigen Seite.
+- Build und Tests bündeln mit denselben Optionen aus einer Datei (`bundle-options.json`).
 
 ## v0.25.11 (Feinschliff: schärfere Typprüfung der Seite)
 - Im Spiel ändert sich nichts.

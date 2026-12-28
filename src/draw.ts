@@ -1,5 +1,5 @@
 // Drawing the arena, the cats and everything on the board, including screen shake.
-import { meowOnline } from './online.js';
+import { meowOnline } from './online.ts';
 import {
   clamp,
   dist,
@@ -20,23 +20,32 @@ import {
   FUR_RANGE,
   rand,
 } from '../shared/index.ts';
-import { $canvas } from './dom.js';
-import { state, activeWorld, ready } from './game.js';
-import { playerPads, pads } from './input.js';
-import { game } from './round.js';
-import { settings } from './settings.js';
-import { calmMotion, poseOf, poseCasts, cats, imgs, art, dogPoses, dogPose } from './sprites.js';
-import { drawAlternateWorld } from './world-art.js';
+import { $canvas } from './dom.ts';
+import { state, activeWorld, ready } from './game.ts';
+import { playerPads, pads } from './input.ts';
+import { game } from './round.ts';
+import { settings } from './settings.ts';
+import { calmMotion, poseOf, poseCasts, cats, imgs, art, dogPoses, dogPose } from './sprites.ts';
+import type { Pic } from './sprites.ts';
+import type { Bomb, Cell, Dog, Player } from '../shared/index.ts';
+import { drawAlternateWorld } from './world-art.ts';
+// What is sorted by depth and drawn standing on the board.
+// Firefox's older rumble interface, which the DOM typings no longer carry.
+interface LegacyPad extends Gamepad {
+  hapticActuators?: { pulse?(strength: number, duration: number): Promise<unknown> }[];
+}
+type Drawable = (Player & { kind: 'cat' }) | (Dog & { kind: 'dog' });
 export const canvas = $canvas('board'),
-  ctx = canvas.getContext('2d', { alpha: false });
+  ctx = canvas.getContext('2d', { alpha: false })!;
 ctx.imageSmoothingEnabled = false;
 const SHAKE_TIME = 0.25,
   SHAKE_PIXELS = 2;
-export let shakeFrame = null;
-export let frameCache = null,
+export let shakeFrame: HTMLCanvasElement | null = null;
+export let frameCache: HTMLCanvasElement | null = null,
   shake = 0,
   shakeStrength = 0;
-export function rumble(b) {
+// Shakes the screen and the gamepads for a blast at this cell.
+export function rumble(b: Cell) {
   if (settings.shake) {
     shake = SHAKE_TIME;
     shakeStrength = SHAKE_PIXELS;
@@ -59,21 +68,21 @@ export function rumble(b) {
             weakMagnitude: Math.min(1, strength * 0.8 + 0.15),
           }),
         ).catch(() => {});
-      else if (pad.hapticActuators?.[0]?.pulse)
-        Promise.resolve(pad.hapticActuators[0].pulse(strength, duration)).catch(() => {});
+      else if ((pad as LegacyPad).hapticActuators?.[0]?.pulse)
+        Promise.resolve((pad as LegacyPad).hapticActuators![0]!.pulse!(strength, duration)).catch(() => {});
     } catch (e) {}
   });
 }
 // A rolling yarn ball changes its cell at once in the rules; on screen it follows at rolling speed, offline and online alike.
-const ballAt = new Map();
+const ballAt = new Map<number, Cell>();
 let ballSeen = 0;
-function ballPlace(b, step) {
+function ballPlace(b: Bomb, step: number) {
   let at = ballAt.get(b.id);
   if (!at || Math.abs(at.x - b.x) + Math.abs(at.y - b.y) > 2.5) {
     at = { x: b.x, y: b.y };
     ballAt.set(b.id, at);
   }
-  for (const k of ['x', 'y']) {
+  for (const k of ['x', 'y'] as const) {
     const gap = b[k] - at[k];
     at[k] = Math.abs(gap) <= step ? b[k] : at[k] + Math.sign(gap) * step;
   }
@@ -101,7 +110,7 @@ const CURSE_SPIRAL = [
   [3, 0],
   [3, 1],
 ];
-function drawCurse(x, y, time) {
+function drawCurse(x: number, y: number, time: number) {
   ctx.fillStyle = '#2a1512';
   ctx.fillRect(x - 4, y - 4, 10, 9);
   CURSE_SPIRAL.forEach(([a, b], k) => {
@@ -109,14 +118,14 @@ function drawCurse(x, y, time) {
     ctx.fillRect(x - 1 + a, y - 1 + b, 1, 1);
   });
 }
-function drawSprite(img, x, y, w, h = w) {
+function drawSprite(img: Pic | undefined, x: number, y: number, w: number, h = w) {
   if (!img) return;
   let s = Math.min(w / img.width, h / img.height),
     iw = Math.round(img.width * s),
     ih = Math.round(img.height * s);
   ctx.drawImage(img, Math.round(x + (w - iw) / 2), Math.round(y + h - ih), iw, ih);
 }
-function drawCat(p, x, y) {
+function drawCat(p: Player, x: number, y: number) {
   const pose = settings.look === 'grid' && !calmMotion?.matches ? poseOf(p.i, performance.now()) : 0,
     img = pose ? poseCasts[pose][p.i][p.dir] : cats[p.i][p.dir],
     w = img.width,
@@ -143,7 +152,7 @@ function drawCat(p, x, y) {
   );
 }
 // The garden painting carries a mock-up clock on its roof. Cover it with the roof next to it; the real clock lives in the HUD.
-export function withoutPaintedClock(img) {
+export function withoutPaintedClock(img: Pic): Pic {
   const c = document.createElement('canvas');
   c.width = img.width;
   c.height = img.height;
@@ -199,7 +208,7 @@ export function draw() {
   if (game.backgroundDirty || !frameCache) {
     drawFrame();
     if (frameCache) {
-      const bc = frameCache.getContext('2d');
+      const bc = frameCache.getContext('2d')!;
       bc.imageSmoothingEnabled = false;
       bc.drawImage(canvas, 0, 0);
     }
@@ -276,7 +285,9 @@ export function draw() {
     ctx.fillRect(x - 1, y - 1, 2, 2);
   }
   const online = meowOnline?.active ? meowOnline : null;
-  const drawables = game.players.filter((p) => p.alive).map((p) => ({ ...(online ? online.view(p) : p), kind: 'cat' }));
+  const drawables: Drawable[] = game.players
+    .filter((p) => p.alive)
+    .map((p): Drawable => ({ ...(online ? online.view(p) : p), kind: 'cat' }));
   if (game.dog && game.dog.warning <= 0)
     drawables.push({ ...(online ? online.viewDog(game.dog) : game.dog), kind: 'dog' });
   drawables.sort((a, b) => position(a).y - position(b).y);
@@ -355,8 +366,9 @@ export function draw() {
     ctx.fillRect(x + 1, y - h, 2, 2);
   }
   for (let p of game.particles) {
-    ctx.fillStyle = p.color;
-    ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    // Colour and size are optional in the rules' Particle; the page's puff() always sets both.
+    ctx.fillStyle = p.color!;
+    ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size!, p.size!);
   }
   // scattered petals remain decorative, never obscure gameplay
   for (let i = 0; i < 5; i++) {
@@ -368,7 +380,7 @@ export function draw() {
     }
   }
 }
-export function shakeOffset(dt) {
+export function shakeOffset(dt: number) {
   if (!settings.shake || shake <= 0) {
     stopShake();
     return { x: 0, y: 0 };
@@ -379,9 +391,9 @@ export function shakeOffset(dt) {
   if (!shake) shakeStrength = 0;
   return v;
 }
-export function presentShake(offset) {
+export function presentShake(offset: Cell) {
   if (!shakeFrame || (!offset.x && !offset.y)) return;
-  const sc = shakeFrame.getContext('2d');
+  const sc = shakeFrame.getContext('2d')!;
   sc.imageSmoothingEnabled = false;
   sc.drawImage(canvas, 0, 0);
   ctx.fillStyle = '#422a47';
