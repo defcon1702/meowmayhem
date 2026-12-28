@@ -19,7 +19,7 @@ const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../dist/index.html'),'u
  // Splash, then the whole way with the keyboard.
  frame();assert.equal(scr(),'splash');assert.equal(d.body.dataset.scene,'front');assert.equal(d.getElementById('stage').inert,true);key('KeyX');assert.equal(st(),'menu');
  key('ArrowDown');assert.equal(on(),'play');key('ArrowDown');assert.equal(on(),'onlinePlay');key('ArrowDown');key('ArrowDown');assert.equal(on(),'settings');key('Enter');assert.equal(st(),'settings');
- key('Escape');assert.equal(st(),'menu');assert.equal(on(),'settings','focus returns to where it was');key('ArrowDown');key('Enter');assert.equal(st(),'help');assert.match(d.getElementById('panel').textContent,/Laufen/);assert.equal(d.querySelectorAll('.help-grid .key').length,18);
+ key('Escape');assert.equal(st(),'menu');assert.equal(on(),'settings','focus returns to where it was');key('ArrowDown');key('Enter');assert.equal(st(),'help');assert.match(d.getElementById('panel').textContent,/Laufen/);assert.equal(d.querySelectorAll('.help-grid .key').length,21);
  key('ArrowDown');key('ArrowUp');key('ArrowLeft');key('ArrowLeft');key('ArrowRight');assert.equal(on(),'extras');key('Enter');assert.equal(d.querySelectorAll('.help-item').length,5);assert.equal(on(),'extras','redrawn screen keeps the focus');key('Escape');
  key('ArrowUp');key('ArrowUp');key('ArrowUp');key('ArrowUp');assert.equal(on(),'play');key('Enter');assert.equal(st(),'setup');key('Escape');assert.equal(st(),'menu');
  // The same with a gamepad only: mode, difficulty, start, pause, settings, help, back to the menu.

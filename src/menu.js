@@ -29,7 +29,7 @@ function openHelp(){const from=currentScreen();if(!['menu','paused','match'].inc
 function closeHelp(){returnTo(helpReturn)}
 function returnTo(screen){if(screen==='match'){matchMenu='match';renderMatchMenu()}else if(screen==='paused'){state='paused';renderPause()}else showMenu()}
 function renderHelp(){
- const key=code=>'<span class="key">'+escapeText(keyName(code))+'</span>',keys=(i,list)=>'<span class="help-keys">'+list.map(a=>key(settings.players[i].keys[a])).join('')+'</span>',pad=s=>'<span class="help-keys"><span class="key">'+s+'</span></span>';
+ const key=code=>'<span class="key">'+escapeText(keyName(code))+'</span>',keys=(i,list)=>'<span class="help-keys">'+list.map(a=>key(settings.players[i].keys[a])).join('')+'</span>',pad=s=>'<span class="help-keys">'+s.split(' / ').map(k=>'<span class="key">'+k+'</span>').join('')+'</span>';
  const row=(name,list,button)=>'<strong>'+name+'</strong>'+keys(0,list)+keys(1,list)+pad(button);
  const body=helpTab==='controls'
   ?'<div class="help-grid"><span></span><strong>P1</strong><strong>P2</strong><strong>PAD</strong>'+row(t('help.move'),KEY_ACTIONS.slice(0,4),t('help.stick'))+row(t('set.key.bomb'),['bomb'],'A / B')+row(t('set.key.laser'),['laser'],'X / Y')+'<strong>'+t('pause.eyebrow')+'</strong><span class="help-keys"><span class="key">ESC</span></span><span class="help-keys"><span class="key">ESC</span></span>'+pad('START')+'</div><p class="help-text">'+t('help.pad')+'</p>'
