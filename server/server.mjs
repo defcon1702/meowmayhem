@@ -30,10 +30,11 @@ const MAX_PER_IP=12,perIp=new Map();
 const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'';
 const service=createRoomService({send:(c,msg)=>{if(c.readyState===WebSocket.OPEN&&c.bufferedAmount<512*1024)c.send(JSON.stringify(msg))}});
 const server=http.createServer((req,res)=>{
- const u=new URL(req.url,'http://localhost');
  const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','Cache-Control':'no-store'};
  // The proxy terminates TLS; only then is the promise to stay on HTTPS true.
  if(req.headers['x-forwarded-proto']==='https')headers['Strict-Transport-Security']='max-age=31536000';
+ // A request target like "//" is no valid URL; it gets a 400 instead of an exception that would stop the server.
+ let u;try{u=new URL(req.url,'http://localhost')}catch{res.writeHead(400,headers);res.end();return}
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,headers);res.end();return}
  const p=pages[u.pathname];
  if(u.pathname==='/en'){res.writeHead(301,{...headers,'Location':'/en/'});res.end();return}
