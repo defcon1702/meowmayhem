@@ -1,11 +1,11 @@
 // Cat and dog sprites: loading the sheets, cutting frames, and the small gestures (blink, tail, ear).
-import { meowOnline } from './online.js';
-import { withoutPaintedClock, ITEM_ICONS, createFrameBuffers } from './draw.js';
-import { ready, artLoaded, frame, state } from './game.js';
-import { renderHUD } from './hud.js';
-import { drawFront, showSplash } from './menu.js';
-import { makeBoard } from './round.js';
-import { settings } from './settings.js';
+import { meowOnline } from './online.ts';
+import { withoutPaintedClock, ITEM_ICONS, createFrameBuffers } from './draw.ts';
+import { ready, artLoaded, frame, state } from './game.ts';
+import { renderHUD } from './hud.ts';
+import { drawFront, showSplash } from './menu.ts';
+import { makeBoard } from './round.ts';
+import { settings } from './settings.ts';
 export const imgs = {},
   cats = [],
   casts = {},

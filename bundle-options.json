@@ -6,5 +6,11 @@
   "legalComments": "none",
   "treeShaking": false,
   "write": false,
-  "logLevel": "warning"
+  "logLevel": "warning",
+  "tsconfigRaw": {
+    "compilerOptions": {
+      "verbatimModuleSyntax": true,
+      "alwaysStrict": true
+    }
+  }
 }

@@ -1,5 +1,5 @@
-import { meowOnline } from './online.js';
-import { meowShare } from './share.js';
+import { meowOnline } from './online.ts';
+import { meowShare } from './share.ts';
 import {
   DEFAULT_WORLD,
   worldFlaps,
@@ -16,12 +16,12 @@ import {
   NAMES,
   DIRS,
 } from '../shared/index.ts';
-import { sound, masterGain, SOUND_GAIN } from './audio.js';
-import { $ } from './dom.js';
-import { stopShake, canvas, draw, presentShake, shakeOffset, rumble, withoutPaintedClock, shake } from './draw.js';
-import { renderHUD } from './hud.js';
-import { t, worldName, worldShort, say, onLang } from './i18n.js';
-import { padSlots, padUsed, keys, keyOrder, usesKeyboard, gamepads, keyboard } from './input.js';
+import { sound, masterGain, SOUND_GAIN } from './audio.ts';
+import { $ } from './dom.ts';
+import { stopShake, canvas, draw, presentShake, shakeOffset, rumble, withoutPaintedClock, shake } from './draw.ts';
+import { renderHUD } from './hud.ts';
+import { t, worldName, worldShort, say, onLang } from './i18n.ts';
+import { padSlots, padUsed, keys, keyOrder, usesKeyboard, gamepads, keyboard } from './input.ts';
 import {
   showSetup,
   matchMenu,
@@ -33,13 +33,13 @@ import {
   currentScreen,
   syncScreen,
   screenEnter,
-} from './menu.js';
-import { recordRound, openRanking, ranking } from './ranking.js';
-import { game, options, makeBoard, actions, update, hooks, movement, place, castLaser } from './round.js';
-import { cancelCapture, capturing, captureKey, renderSettings } from './settings-panel.js';
-import { boundAction, settings, volume, onSettings } from './settings.js';
-import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt } from './sprites.js';
-import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.js';
+} from './menu.ts';
+import { recordRound, openRanking, ranking } from './ranking.ts';
+import { game, options, makeBoard, actions, update, hooks, movement, place, castLaser } from './round.ts';
+import { cancelCapture, capturing, captureKey, renderSettings } from './settings-panel.ts';
+import { boundAction, settings, volume, onSettings } from './settings.ts';
+import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt } from './sprites.ts';
+import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.ts';
 export const modeCounts = { solo: 3, coop: 2, versus: 2 };
 export let activeWorld = DEFAULT_WORLD,
   flapsOn = true;

@@ -1,7 +1,7 @@
 // Independent, looped soundtrack: one embedded track per arena, played in menus and rounds.
-import { activeWorld } from './game.js';
-import { currentScreen, isFront, matchMenu } from './menu.js';
-import { settings, volume, onSettings } from './settings.js';
+import { activeWorld } from './game.ts';
+import { currentScreen, isFront, matchMenu } from './menu.ts';
+import { settings, volume, onSettings } from './settings.ts';
 // The soundtrack. Other modules import this; the window keeps a handle for tests.
 export const meowMusic = (function () {
   const BASE = 0.37,

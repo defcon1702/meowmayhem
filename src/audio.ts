@@ -1,5 +1,5 @@
 // Sound effects, synthesised with Web Audio.
-import { settings, volume } from './settings.js';
+import { settings, volume } from './settings.ts';
 let audioCtx = null,
   lastBurst = -Infinity;
 export let masterGain = null;

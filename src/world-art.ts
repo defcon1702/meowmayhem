@@ -1,7 +1,7 @@
 // Original pixel-art environment renderer. All coordinates are native pixels.
 // Shared obstacle footprint and silhouettes ensure the same collision rules in every arena.
 import { W, H, OY, OX, ROWS, TILE, COLS, worldFlaps, DEFAULT_WORLD, WORLD_IDS } from '../shared/index.ts';
-import { imgs, art } from './sprites.js';
+import { imgs, art } from './sprites.ts';
 const ARENA_PALETTES = {
   'living-room': {
     base: '#bd895d',

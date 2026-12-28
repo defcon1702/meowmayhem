@@ -1,6 +1,6 @@
 // Two languages, one dictionary. German is the reference; a key missing in English falls back to German.
 // The shared rules and the server never send sentences, only messages like {k:'win.cat',name:'Cleo'}; say() turns them into text here.
-import { $all } from './dom.js';
+import { $all } from './dom.ts';
 const I18N = {
   de: {
     'btn.back': '← Zurück',

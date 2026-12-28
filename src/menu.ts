@@ -1,9 +1,9 @@
 // Screens around the game: splash, main menu, round setup, help and the menu during an online match.
 // Also moves the focus with arrow keys, D-pad or stick on every screen, including the online and winner card panels.
-import { meowOnline } from './online.js';
-import { meowShare } from './share.js';
+import { meowOnline } from './online.ts';
+import { meowShare } from './share.ts';
 import { DROPS, clamp } from '../shared/index.ts';
-import { $, $all, $one, $canvas, $image, $select } from './dom.js';
+import { $, $all, $one, $canvas, $image, $select } from './dom.ts';
 import {
   state,
   setState,
@@ -19,11 +19,11 @@ import {
   start,
   pause,
   ready,
-} from './game.js';
-import { t } from './i18n.js';
-import { keys, keyOrder } from './input.js';
-import { rankReturn, openRanking, closeRanking } from './ranking.js';
-import { options, saveRules, actions } from './round.js';
+} from './game.ts';
+import { t } from './i18n.ts';
+import { keys, keyOrder } from './input.ts';
+import { rankReturn, openRanking, closeRanking } from './ranking.ts';
+import { options, saveRules, actions } from './round.ts';
 import {
   settingsReturn,
   openSettings,
@@ -31,9 +31,9 @@ import {
   cancelCapture,
   renderSettings,
   closeSettings,
-} from './settings-panel.js';
-import { keyName, settings, KEY_ACTIONS } from './settings.js';
-import { art, imgs } from './sprites.js';
+} from './settings-panel.ts';
+import { keyName, settings, KEY_ACTIONS } from './settings.ts';
+import { art, imgs } from './sprites.ts';
 export let matchMenu = '',
   helpReturn = 'menu',
   helpTab = 'controls',
@@ -161,7 +161,7 @@ export function showSetup() {
     modeCounts[options.mode] = options.cpu;
   };
   $select('difficulty').value = options.difficulty;
-  $('difficulty').onchange = (e) => (options.difficulty = /** @type {HTMLSelectElement} */ (e.target).value);
+  $('difficulty').onchange = (e) => (options.difficulty = (e.target as HTMLSelectElement).value);
   $('rules').onclick = () => openRules('setup');
   $('start').onclick = start;
   $('back').onclick = showMenu;
@@ -460,7 +460,7 @@ export function closeMatchMenu() {
 // One place that reacts to a changed screen: scene for the CSS, focus, and nothing behind an open screen can be reached by Tab.
 function focusables() {
   return [...$all($('overlay'), 'button,select,input,a[href]')].filter(
-    (e) => !(/** @type {HTMLButtonElement} */ (e).disabled) && e.getBoundingClientRect().width > 0,
+    (e) => !(e as HTMLButtonElement).disabled && e.getBoundingClientRect().width > 0,
   );
 }
 function focusKey(el) {
@@ -469,7 +469,7 @@ function focusKey(el) {
   return a ? '[' + a.name + '="' + a.value + '"]' : '';
 }
 function focused() {
-  const el = /** @type {HTMLElement | null} */ (document.activeElement);
+  const el = document.activeElement as HTMLElement | null;
   return el && el !== $('panel') && $('overlay').contains(el) ? el : null;
 }
 // How a screen arrives: the panel pops up after the splash and over a round, slides in from the right going deeper and from the left going back.
@@ -508,7 +508,7 @@ export function syncScreen() {
     document.body.dataset.scene = isFront() ? 'front' : 'round';
     $('stage').inert = open;
     if (s === 'playing') focusMemory = {};
-    if (!open) /** @type {HTMLElement | null} */ (document.activeElement)?.blur?.();
+    if (!open) (document.activeElement as HTMLElement | null)?.blur?.();
   }
   // New markup replaces the focused button; put the focus back where it was on this screen.
   if (open && (!$('overlay').contains(document.activeElement) || (changed && !focused()))) {
@@ -551,7 +551,7 @@ function moveFocus(dir) {
     focusOn(primaryButton() || list[0]);
     return;
   }
-  if (!vertical && (el.tagName === 'SELECT' || /** @type {HTMLInputElement} */ (el).type === 'range')) {
+  if (!vertical && (el.tagName === 'SELECT' || (el as HTMLInputElement).type === 'range')) {
     document.body.dataset.nav = '1';
     adjust(el, sign);
     return;
@@ -585,7 +585,7 @@ function activate() {
   const el = focused();
   if (!el) primaryButton()?.click();
   else if (el.tagName === 'SELECT') {
-    const select = /** @type {HTMLSelectElement} */ (el);
+    const select = el as HTMLSelectElement;
     select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
     el.dispatchEvent(new Event('change'));
   } else if (el.tagName !== 'INPUT') el.click();
@@ -610,7 +610,7 @@ function goBack() {
 }
 export function menuKey(e) {
   const el = focused(),
-    typing = el?.tagName === 'INPUT' && /** @type {HTMLInputElement} */ (el).type !== 'range',
+    typing = el?.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'range',
     s = currentScreen(),
     stop = () => e.preventDefault();
   if (s === 'splash') {
@@ -710,7 +710,7 @@ export function padMenu(p, edge) {
   }
 }
 document.addEventListener?.('focusin', (e) => {
-  if ($('overlay').contains(/** @type {Node} */ (e.target)) && e.target !== $('panel'))
+  if ($('overlay').contains(e.target as Node) && e.target !== $('panel'))
     focusMemory[currentScreen()] = focusKey(e.target);
 });
 document.addEventListener?.('pointerdown', () => {

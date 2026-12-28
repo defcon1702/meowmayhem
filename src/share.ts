@@ -1,12 +1,12 @@
 // Winner card: decides after a round whether a shareable picture is offered, and draws it.
 // Everything stays in the browser. Specification: docs/spec-teilen.md.
 import { validWorld, DEFAULT_WORLD, NAMES, WORLD_IDS, W, H } from '../shared/index.ts';
-import { $, $all, $button } from './dom.js';
-import { frameCache } from './draw.js';
-import { state, setState } from './game.js';
-import { say, t, worldName, LANG } from './i18n.js';
-import { settings } from './settings.js';
-import { cats, sprite, imgs, catRect } from './sprites.js';
+import { $, $all, $button } from './dom.ts';
+import { frameCache } from './draw.ts';
+import { state, setState } from './game.ts';
+import { say, t, worldName, LANG } from './i18n.ts';
+import { settings } from './settings.ts';
+import { cats, sprite, imgs, catRect } from './sprites.ts';
 // The winner card. Other modules import this; the window keeps a handle for tests.
 export const meowShare = (function () {
   const KEY = 'meow-mayhem.share.v1',

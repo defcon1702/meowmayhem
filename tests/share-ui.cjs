@@ -68,8 +68,8 @@ w.eval(`const $=id=>document.getElementById(id);let state='ended',frameCache=nul
 const standIn={settings,cats,sprite,imgs,catRect,setState:v=>state=v,get frameCache(){return frameCache},get state(){return state}};
 window.require=()=>standIn;window.setState=s=>{state=s};window.getState=()=>state;`);
 w.eval(
-  require('./bundle.cjs').bundle('src/share.js', {
-    external: ['./settings.js', './game.js', './draw.js', './sprites.js'],
+  require('./bundle.cjs').bundle('src/share.ts', {
+    external: ['./settings.ts', './game.ts', './draw.ts', './sprites.ts'],
   }),
 );
 // Values created inside the page belong to another realm; compare their plain content.

@@ -1,9 +1,9 @@
 // Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
-import { meowShare } from './share.js';
+import { meowShare } from './share.ts';
 import { WORLDS, WORLD_IDS, DEFAULT_WORLD, validWorld, DIRS, STEP, position } from '../shared/index.ts';
-import { sound } from './audio.js';
-import { $, $button, $input, $select } from './dom.js';
-import { rumble } from './draw.js';
+import { sound } from './audio.ts';
+import { $, $button, $input, $select } from './dom.ts';
+import { rumble } from './draw.ts';
 import {
   setState,
   ready,
@@ -15,10 +15,10 @@ import {
   activeWorld,
   setWinner,
   puff,
-} from './game.js';
-import { renderHUD } from './hud.js';
-import { t, worldName, say } from './i18n.js';
-import { keys, keyOrder, keyboard } from './input.js';
+} from './game.ts';
+import { renderHUD } from './hud.ts';
+import { t, worldName, say } from './i18n.ts';
+import { keys, keyOrder, keyboard } from './input.ts';
 import {
   leaveMatchMenu,
   showMenu,
@@ -28,8 +28,8 @@ import {
   rulesReturn,
   renderRules,
   rulesFocus,
-} from './menu.js';
-import { actions, options, game, movement, stepParticles } from './round.js';
+} from './menu.ts';
+import { actions, options, game, movement, stepParticles } from './round.ts';
 function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' : WORLDS[id].name)) {
   return [...WORLD_IDS, 'random']
     .map((id) => '<option value="' + id + '"' + (id === value ? ' selected' : '') + '>' + label(id) + '</option>')

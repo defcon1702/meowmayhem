@@ -1,11 +1,11 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
-import { meowMusic } from './music.js';
-import { sound } from './audio.js';
-import { $, $one } from './dom.js';
-import { setState } from './game.js';
-import { t, setLang, LANG } from './i18n.js';
-import { pads } from './input.js';
-import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.js';
+import { meowMusic } from './music.ts';
+import { sound } from './audio.ts';
+import { $, $one } from './dom.ts';
+import { setState } from './game.ts';
+import { t, setLang, LANG } from './i18n.ts';
+import { pads } from './input.ts';
+import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.ts';
 import {
   settings,
   LEVEL_MAX,
@@ -18,7 +18,7 @@ import {
   resetControls,
   LOOKS,
   bindKey,
-} from './settings.js';
+} from './settings.ts';
 export let settingsReturn = 'menu',
   settingsTab = 'display',
   capturing = null,

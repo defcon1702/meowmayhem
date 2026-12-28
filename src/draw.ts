@@ -1,5 +1,5 @@
 // Drawing the arena, the cats and everything on the board, including screen shake.
-import { meowOnline } from './online.js';
+import { meowOnline } from './online.ts';
 import {
   clamp,
   dist,
@@ -20,13 +20,13 @@ import {
   FUR_RANGE,
   rand,
 } from '../shared/index.ts';
-import { $canvas } from './dom.js';
-import { state, activeWorld, ready } from './game.js';
-import { playerPads, pads } from './input.js';
-import { game } from './round.js';
-import { settings } from './settings.js';
-import { calmMotion, poseOf, poseCasts, cats, imgs, art, dogPoses, dogPose } from './sprites.js';
-import { drawAlternateWorld } from './world-art.js';
+import { $canvas } from './dom.ts';
+import { state, activeWorld, ready } from './game.ts';
+import { playerPads, pads } from './input.ts';
+import { game } from './round.ts';
+import { settings } from './settings.ts';
+import { calmMotion, poseOf, poseCasts, cats, imgs, art, dogPoses, dogPose } from './sprites.ts';
+import { drawAlternateWorld } from './world-art.ts';
 export const canvas = $canvas('board'),
   ctx = canvas.getContext('2d', { alpha: false });
 ctx.imageSmoothingEnabled = false;

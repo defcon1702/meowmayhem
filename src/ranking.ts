@@ -1,12 +1,12 @@
 // Ranking: wins and draws per mode, kept in the browser, and its screen.
 // One local ranking per mode: Koop counts team wins, others count cats.
-import { meowOnline } from './online.js';
+import { meowOnline } from './online.ts';
 import { NAMES, COLORS } from '../shared/index.ts';
-import { $, $all } from './dom.js';
-import { state, setState, renderResult } from './game.js';
-import { t } from './i18n.js';
-import { showMenu } from './menu.js';
-import { options } from './round.js';
+import { $, $all } from './dom.ts';
+import { state, setState, renderResult } from './game.ts';
+import { t } from './i18n.ts';
+import { showMenu } from './menu.ts';
+import { options } from './round.ts';
 const RANK_KEY = 'meow-mayhem.ranking.v1',
   RANK_MODES = ['solo', 'coop', 'versus'];
 const emptyRanking = () =>

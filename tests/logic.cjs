@@ -35,7 +35,7 @@ const context = vm.createContext({
 const { bundle, plainState, withoutArt } = require('./bundle.cjs');
 // Online, winner card and soundtrack are left out: the game runs without them, as it does before they have loaded.
 context.require = () => ({});
-vm.runInContext(withoutArt(bundle('src/game.js', { external: ['./online.js', './share.js', './music.js'] })), context);
+vm.runInContext(withoutArt(bundle('src/game.ts', { external: ['./online.ts', './share.ts', './music.ts'] })), context);
 const ev = (s) => context.__ev(s);
 ev(plainState);
 ev("ready=true; settings.sound.on=false; renderHUD=()=>{}; options.mode='coop'; options.cpu=2; start()");

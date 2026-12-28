@@ -41,8 +41,8 @@ const standIn={actions,options,game,movement,stepParticles,leaveMatchMenu:()=>ma
  keys,keyOrder,toast,setActiveWorld,syncFlaps,sound,rumble,puff,renderHUD,keyboard,setState:v=>state=v,setWinner:v=>winner=v,get ready(){return ready},get winner(){return winner},get state(){return state},get activeWorld(){return activeWorld}};
 window.require=()=>standIn;window.getState=()=>({state,options,players:game.players,activeWorld,particles:game.particles,flapsOn});window.fire=()=>{actions[0].bomb=true};`);
 w.eval(
-  bundle('src/online.js', {
-    external: ['./round.js', './menu.js', './game.js', './audio.js', './draw.js', './hud.js', './input.js'],
+  bundle('src/online.ts', {
+    external: ['./round.ts', './menu.ts', './game.ts', './audio.ts', './draw.ts', './hud.ts', './input.ts'],
   }),
 );
 // A page older than the server's protocol is told to reload and never enters a room.

@@ -1,11 +1,11 @@
 // Local input: keyboard state, gamepads and which player uses what.
-import { meowOnline } from './online.js';
+import { meowOnline } from './online.ts';
 import { DIRS } from '../shared/index.ts';
-import { humans, pause } from './game.js';
-import { currentScreen, padMenu } from './menu.js';
-import { actions } from './round.js';
-import { settingsTab, capturing, renderSettings } from './settings-panel.js';
-import { settings, boundAction } from './settings.js';
+import { humans, pause } from './game.ts';
+import { currentScreen, padMenu } from './menu.ts';
+import { actions } from './round.ts';
+import { settingsTab, capturing, renderSettings } from './settings-panel.ts';
+import { settings, boundAction } from './settings.ts';
 export let previousPads = [],
   padSlots = [null, null],
   padUsed = [false, false];
