@@ -1,13 +1,13 @@
-import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';import {WebSocketServer,WebSocket} from 'ws';import {createRoomService,VERSION} from './rooms.mjs';
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';import {WebSocketServer,WebSocket} from 'ws';import {createRoomService,VERSION} from './rooms.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-// The page is one self-contained file of several MiB: compress once at startup and let browsers revalidate via ETag.
-// One page per language: German at /, English at /en/. Each keeps its own compressed copies, ETag and script hashes.
+// The page is one self-contained file of several MiB: build.mjs compresses it, browsers revalidate via ETag.
+// One page per language: German at /, English at /en/. Each has its own compressed copies, ETag and script hashes.
 // Only the page's own inline scripts may run: their hashes replace 'unsafe-inline'. The JSON-LD block is data and needs none.
 function page(name,url){
  const body=fs.readFileSync(path.join(root,'dist',name));
  const scriptHashes=[...body.toString().matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ');
  return {url,body,etag:'"'+createHash('sha1').update(body).digest('base64url')+'"',
-  encoded:{br:zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:body.length}}),gzip:zlib.gzipSync(body,{level:9})},
+  encoded:{br:fs.readFileSync(path.join(root,'dist',name+'.br')),gzip:fs.readFileSync(path.join(root,'dist',name+'.gz'))},
   csp:"default-src 'self' data: blob:; script-src "+scriptHashes+"; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 }
 const german=page('index.html','/'),english=page('en/index.html','/en/');
