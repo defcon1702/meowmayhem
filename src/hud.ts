@@ -10,7 +10,7 @@ let hudAt = 0,
 export function renderHUD(force = false) {
   if (!force && performance.now() - hudAt < 120) return;
   hudAt = performance.now();
-  const fmt = (n) => String(n).padStart(2, '0'),
+  const fmt = (n: number) => String(n).padStart(2, '0'),
     seconds = Math.ceil(game.remaining),
     clockText = fmt(Math.floor(seconds / 60)) + ':' + fmt(seconds % 60);
   let markup = '';
@@ -62,9 +62,9 @@ export function renderHUD(force = false) {
   $('hud').innerHTML = markup;
   $all($('hud'), 'canvas[data-cat]').forEach((el) => {
     const c = el as HTMLCanvasElement;
-    let x = c.getContext('2d');
+    let x = c.getContext('2d')!;
     x.imageSmoothingEnabled = false;
-    let img = cats[+c.dataset.cat][0],
+    let img = cats[+c.dataset.cat!][0],
       s = Math.min(32 / img.width, 32 / img.height);
     x.drawImage(
       img,

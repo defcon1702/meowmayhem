@@ -26,7 +26,7 @@ Reihenfolge ist zugleich die Lieferreihenfolge: je Extra ein eigener Pull Reques
 Die Katze sitzt in einem Karton, der den nächsten Treffer schluckt.
 
 - Aufsammeln setzt `p.shield=1`. Mehr als einer geht nicht; ein zweiter Karton bleibt liegen, bis der erste verbraucht ist.
-- Trifft eine Wollwelle (`hit(p)` in `src/rules.js`) eine Katze mit `shield`, verliert sie kein Herz. `shield` fällt auf 0, `p.inv` wird auf 0,8 gesetzt, der Karton zerfällt sichtbar (Host-Funktion `puff`) und klingt eigen (`sound('shield')`).
+- Trifft eine Wollwelle (`hit(p)` in `src/rules.ts`) eine Katze mit `shield`, verliert sie kein Herz. `shield` fällt auf 0, `p.inv` wird auf 0,8 gesetzt, der Karton zerfällt sichtbar (Host-Funktion `puff`) und klingt eigen (`sound('shield')`).
 - Der Hund schubst weiter wie bisher; der Karton schützt nur vor Wollwellen.
 - Kein Zeitlimit.
 
@@ -54,7 +54,7 @@ Die Katze stupst Wollknäuel an, statt an ihnen hängen zu bleiben.
 
 ## 4. Verteilung
 
-`drop(x,y)` in `src/rules.js` wählt heute gleich verteilt aus fünf Typen. Neu mit Gewichten (Summe 100), die Fallrate von 55 % bleibt:
+`drop(x,y)` in `src/rules.ts` wählt heute gleich verteilt aus fünf Typen. Neu mit Gewichten (Summe 100), die Fallrate von 55 % bleibt:
 
 | Typ | Gewicht |
 |---|---|
@@ -71,7 +71,7 @@ Die Gewichte stehen als eine Konstante am Dateianfang. Je Pull Request kommt nur
 
 ## 5. CPU
 
-- Karton und Wollkick sammelt die CPU wie jedes Sammelstück (bestehende Suche in `src/rules.js`).
+- Karton und Wollkick sammelt die CPU wie jedes Sammelstück (bestehende Suche in `src/rules.ts`).
 - Katzenminze meidet die CPU auf „schwer“, auf „normal“ ist sie ihr egal, auf „leicht“ sammelt sie sie wie alles andere.
 - Mit Fluch `drop` muss die CPU weiter fliehen können: Die Gefahrenkarte rechnet das selbst gelegte Knäuel wie bisher ein.
 - Rollende Knäuel: Die Gefahrenkarte markiert die ganze freie Bahn in Rollrichtung plus die Reichweite am Bahnende als gefährlich.
@@ -79,12 +79,12 @@ Die Gewichte stehen als eine Konstante am Dateianfang. Je Pull Request kommt nur
 
 ## 6. Darstellung
 
-Alles hier ist Darstellung und gehört nicht in `src/rules.js`, sondern in `src/game.js` und die Host-Funktionen (`sound`, `puff`, `toast`), die `server/engine.template.mjs` als Platzhalter bereitstellt.
+Alles hier ist Darstellung und gehört nicht in `src/rules.ts`, sondern in `src/game.ts` und die Host-Funktionen (`sound`, `puff`, `toast`), die `server/engine.template.mjs` als Platzhalter bereitstellt.
 
 - **Sammelstücke:** drei Symbole im Stil des bestehenden Atlas (Abschnitt 8).
 - **Karton an der Katze:** Kartonrand unter der Katze, in allen vier Blickrichtungen erkennbar, ohne die Katze zu verdecken.
 - **Fluch an der Katze:** kleine grüne Spirale über dem Kopf; in den letzten 2 Sekunden blinkt sie.
-- **Kopfleiste:** Die Marken in `.pstats` (`renderHUD` in `src/game.js`) bekommen `S` für Karton und `T` für Wollkick. Ein Fluch färbt den Rahmen des Katzenbilds grün. Die Marken dürfen in der schmalsten Ansicht nicht umbrechen; im Zweifel dort nur Symbole ohne Rahmen.
+- **Kopfleiste:** Die Marken in `.pstats` (`renderHUD` in `src/game.ts`) bekommen `S` für Karton und `T` für Wollkick. Ein Fluch färbt den Rahmen des Katzenbilds grün. Die Marken dürfen in der schmalsten Ansicht nicht umbrechen; im Zweifel dort nur Symbole ohne Rahmen.
 - **Meldungen:** kurze Zeile beim Aufsammeln wie bei den bestehenden Extras. Texte kommen über das Wörterbuch (Abschnitt 9), deutsch und englisch.
 - **Klang:** `shield`, `curse`, `kick`. Synthetisch wie die bestehenden Klänge, keine neuen Audiodateien.
 - **Bewegung reduzieren:** Blinken und Zerfall entfallen bei `prefers-reduced-motion`.
@@ -93,7 +93,7 @@ Alles hier ist Darstellung und gehört nicht in `src/rules.js`, sondern in `src/
 
 - Karton und Katzenminze erweitern nur die Spielerdaten im Snapshot (`shield`, `curse`, `curseT`). Alte Browser ignorieren unbekannte Felder, kennen aber die neuen Sammelstück-Typen nicht. Deshalb: Protokollnummer in `server/rooms.mjs` und `server/server.mjs` mit dem ersten Pull Request auf 4.
 - Wollkick macht Knäuelpositionen zu Kommazahlen und fügt eine Rollrichtung hinzu. Das ist eine Formatänderung: Protokollnummer auf 5.
-- Der Browser sagt weiter nur die eigene Katze voraus. Rollende Knäuel werden nicht vorhergesagt, sondern wie fremde Katzen interpoliert (`sample`/`view` in `src/online.js`). Das eigene Anstupsen darf deshalb mit der Verzögerung des Servers sichtbar werden; die eigene Katze darf dabei nicht zurückspringen. Dafür muss die Vorhersage ein Knäuel, das die Katze mit `kick` anläuft, als nicht blockierend behandeln.
+- Der Browser sagt weiter nur die eigene Katze voraus. Rollende Knäuel werden nicht vorhergesagt, sondern wie fremde Katzen interpoliert (`sample`/`view` in `src/online.ts`). Das eigene Anstupsen darf deshalb mit der Verzögerung des Servers sichtbar werden; die eigene Katze darf dabei nicht zurückspringen. Dafür muss die Vorhersage ein Knäuel, das die Katze mit `kick` anläuft, als nicht blockierend behandeln.
 - Bandbreite vorher und nachher messen (Vergleichswert 0.6.2: rund 477 kbit/s je Client bei vier Spielern).
 
 ## 8. Grafiken von Sol
@@ -119,7 +119,7 @@ Die Seite wird gerade zweisprachig. Neue Texte deshalb nicht fest in den Code sc
 | `pickup.kick` | Wollkick! | Yarn kick! |
 | `shield.broken` | Karton hinüber | Box gone |
 
-Sol darf bessere Texte vorschlagen; höchstens 22 Zeichen, nur Zeichen aus der Pixelschrift (`src/pixel-ui.js`).
+Sol darf bessere Texte vorschlagen; höchstens 22 Zeichen, nur Zeichen aus der Pixelschrift (`src/pixel-ui.ts`).
 
 ## 10. Abnahme
 

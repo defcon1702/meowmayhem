@@ -131,7 +131,7 @@ assert.equal(detect('de-DE', '?lang=en'), 'en');
 assert.equal(detect('de-DE', '', 'en'), 'en');
 assert.equal(detect('en-US', '?lang=de'), 'de');
 // The pixel font has a glyph for everything except the ellipsis, which falls back to the web font.
-const glyphs = vm.runInNewContext('(' + read('src/pixel-ui.ts').match(/PIXEL_GLYPHS\s*=\s*(\{.*?\});/s)[1] + ')');
+const glyphs = vm.runInNewContext('(' + read('src/pixel-ui.ts').match(/PIXEL_GLYPHS[^=]*=\s*(\{.*?\});/s)[1] + ')');
 for (const lang of ['de', 'en'])
   for (const [k, s] of Object.entries(I18N[lang]))
     for (const ch of s.replace(/\{\w+\}/g, ''))

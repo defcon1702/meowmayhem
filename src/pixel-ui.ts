@@ -1,5 +1,5 @@
 // Original 5x7 bitmap glyphs shared with Meow Pixel. Native pixels, no font fallback.
-const PIXEL_GLYPHS = {
+const PIXEL_GLYPHS: Record<string, string> = {
   A: '0E11111F111111',
   B: '1E11111E11111E',
   C: '0F10101010100F',
@@ -105,16 +105,16 @@ const PIXEL_GLYPHS = {
 };
 function installPixelUI() {
   if (!window.MutationObserver) return;
-  const shell = document.querySelector('.shell');
-  const cache = new Map();
-  const bitmap = (label, color) => {
+  const shell = document.querySelector('.shell')!;
+  const cache = new Map<string, HTMLCanvasElement>();
+  const bitmap = (label: string, color: string) => {
     const key = color + '|' + label;
     let src = cache.get(key);
     if (!src) {
       src = document.createElement('canvas');
       src.width = Array.from(label).length * 6 - 1;
       src.height = 7;
-      const gc = src.getContext('2d');
+      const gc = src.getContext('2d')!;
       gc.imageSmoothingEnabled = false;
       gc.fillStyle = color;
       Array.from(label).forEach((ch, i) => {
@@ -124,21 +124,21 @@ function installPixelUI() {
           for (let x = 0; x < 5; x++) if (mask & (1 << (4 - x))) gc.fillRect(i * 6 + x, y, 1, 1);
         }
       });
-      if (cache.size >= 400) cache.delete(cache.keys().next().value);
+      if (cache.size >= 400) cache.delete(cache.keys().next().value!);
       cache.set(key, src);
     }
     const image = document.createElement('canvas');
     image.width = src.width;
     image.height = src.height;
     image.setAttribute('aria-hidden', 'true');
-    image.getContext('2d').drawImage(src, 0, 0);
+    image.getContext('2d')!.drawImage(src, 0, 0);
     image.style.setProperty('--glyph-width', String(image.width));
     return image;
   };
-  const paint = (host) => {
+  const paint = (host: Element) => {
     for (const node of Array.from(host.childNodes)) {
-      if (node.nodeType !== 3 || !node.textContent.trim()) continue;
-      const original = node.textContent,
+      if (node.nodeType !== 3 || !node.textContent!.trim()) continue;
+      const original = node.textContent!,
         label = original.trim();
       if (Array.from(label).some((ch) => !PIXEL_GLYPHS[ch])) continue;
       const wrap = document.createElement('span');
@@ -159,8 +159,8 @@ function installPixelUI() {
       node.replaceWith(wrap);
     }
   };
-  const paintSelect = (select) => {
-    let wrapper = select.parentElement;
+  const paintSelect = (select: HTMLSelectElement) => {
+    let wrapper = select.parentElement!;
     if (!wrapper.classList.contains('pixel-select')) {
       wrapper = document.createElement('span');
       wrapper.className = 'pixel-select';
@@ -174,7 +174,7 @@ function installPixelUI() {
       wrapper.append(preview);
       select.addEventListener('change', () => paintSelect(select));
     }
-    const preview = wrapper.querySelector('.pixel-select-preview'),
+    const preview = wrapper.querySelector<HTMLElement>('.pixel-select-preview')!,
       label = select.selectedOptions[0]?.textContent?.trim() || '';
     if (preview.dataset.value === label) return;
     preview.dataset.value = label;
@@ -194,7 +194,7 @@ function installPixelUI() {
     mo.disconnect();
     try {
       shell.querySelectorAll(targets).forEach(paint);
-      shell.querySelectorAll('.settings select,.world-label select').forEach(paintSelect);
+      shell.querySelectorAll<HTMLSelectElement>('.settings select,.world-label select').forEach(paintSelect);
     } finally {
       mo.observe(shell, config);
     }

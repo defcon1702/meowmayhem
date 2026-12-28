@@ -2,7 +2,19 @@
 // Shared obstacle footprint and silhouettes ensure the same collision rules in every arena.
 import { W, H, OY, OX, ROWS, TILE, COLS, worldFlaps, DEFAULT_WORLD, WORLD_IDS } from '../shared/index.ts';
 import { imgs, art } from './sprites.ts';
-const ARENA_PALETTES = {
+import type { Art, Pic } from './sprites.ts';
+import type { Cell } from '../shared/index.ts';
+type Ctx = CanvasRenderingContext2D;
+interface Palette {
+  base: string;
+  alt: string;
+  line: string;
+  light: string;
+  shadow: string;
+  wall: string;
+  trim: string;
+}
+const ARENA_PALETTES: Record<string, Palette> = {
   'living-room': {
     base: '#bd895d',
     alt: '#d3a16f',
@@ -40,12 +52,23 @@ const ARENA_PALETTES = {
     trim: '#f5b2a1',
   },
 };
-function pixelRect(c, x, y, w, h, color) {
+function pixelRect(c: Ctx, x: number, y: number, w: number, h: number, color: string) {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), w, h);
 }
-function block(c, x, y, w, h, body, top, dark, edge, front = 7) {
-  const r = (a, b, d, e, f) => pixelRect(c, x + a, y + b, d, e, f);
+function block(
+  c: Ctx,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  body: string,
+  top: string,
+  dark: string,
+  edge: string,
+  front = 7,
+) {
+  const r = (a: number, b: number, d: number, e: number, f: string) => pixelRect(c, x + a, y + b, d, e, f);
   r(2, 0, w - 4, h, dark);
   r(0, 2, w, h - 4, dark);
   r(2, 2, w - 4, h - 4, body);
@@ -56,7 +79,7 @@ function block(c, x, y, w, h, body, top, dark, edge, front = 7) {
   r(3, h - 3, w - 6, 1, body);
   r(w - 3, 3, 1, h - 6, dark);
 }
-function paw(c, x, y, col) {
+function paw(c: Ctx, x: number, y: number, col: string) {
   for (const [a, b, w, h] of [
     [2, 0, 2, 2],
     [6, 0, 2, 2],
@@ -69,7 +92,7 @@ function paw(c, x, y, col) {
     pixelRect(c, x + a, y + b, w, h, col);
 }
 // Tufted cushion: a button with four creases, or a paw print instead.
-function cushion(c, x, y, body = '#c36682', light = '#efafad', dark = '#663d5c', print = '') {
+function cushion(c: Ctx, x: number, y: number, body = '#c36682', light = '#efafad', dark = '#663d5c', print = '') {
   block(c, x, y, 24, 19, body, light, dark, '#ffe0c4', 5);
   if (print) {
     paw(c, x + 7, y + 4, print);
@@ -91,7 +114,7 @@ function cushion(c, x, y, body = '#c36682', light = '#efafad', dark = '#663d5c',
   ])
     pixelRect(c, x + a, y + b, 1, 1, body);
 }
-function boxArt(c, x, y, body = '#bc854c', top = '#e4b772', dark = '#74503e') {
+function boxArt(c: Ctx, x: number, y: number, body = '#bc854c', top = '#e4b772', dark = '#74503e') {
   block(c, x, y, 24, 23, body, top, dark, '#f8deb0', 8);
   pixelRect(c, x + 10, y + 2, 4, 13, '#f2dfb6');
   pixelRect(c, x + 10, y + 15, 4, 5, '#c79861');
@@ -99,8 +122,8 @@ function boxArt(c, x, y, body = '#bc854c', top = '#e4b772', dark = '#74503e') {
   pixelRect(c, x + 5, y + 19, 3, 1, dark);
 }
 // Drawn on 28 px and centred on the 32 px tile by drawAlternateWorld: the floor stays visible around every obstacle.
-function obstacle(c, id, type, x, y, variant = 0) {
-  const r = (a, b, w, h, col) => pixelRect(c, x + a, y + b, w, h, col);
+function obstacle(c: Ctx, id: string, type: number, x: number, y: number, variant = 0) {
+  const r = (a: number, b: number, w: number, h: number, col: string) => pixelRect(c, x + a, y + b, w, h, col);
   r(2, 24, 24, 3, '#20192d55');
   if (id === 'living-room') {
     if (type === 1) {
@@ -180,8 +203,8 @@ function obstacle(c, id, type, x, y, variant = 0) {
     }
   }
 }
-function roomFrame(c, id, p) {
-  const r = (x, y, w, h, col) => pixelRect(c, x, y, w, h, col);
+function roomFrame(c: Ctx, id: string, p: Palette) {
+  const r = (x: number, y: number, w: number, h: number, col: string) => pixelRect(c, x, y, w, h, col);
   r(0, 0, W, H, p.shadow);
   r(0, 0, W, OY - 4, p.wall);
   // Wallpaper paneling, wood or white skirting, and inset wall edges.
@@ -206,8 +229,9 @@ function roomFrame(c, id, p) {
   // The furniture along the wall was laid out for a width of 428 and stays centred.
   const mid = (W - 428) / 2,
     floor = OY + ROWS * TILE,
-    mr = (x, ...a) => r(x + mid, ...a),
-    mb = (x, ...a) => block(c, x + mid, ...a);
+    mr = (x: number, ...a: [number, number, number, string]) => r(x + mid, ...a),
+    mb = (x: number, ...a: [number, number, number, string, string, string, string, number?]) =>
+      block(c, x + mid, ...a);
   if (id === 'living-room') {
     // Window with curtains, framed paw portrait, sofa and shelving.
     mb(35, 3, 73, 30, '#92666d', '#f1c7b1', '#754655', '#ffdfb9', 5);
@@ -269,8 +293,8 @@ function roomFrame(c, id, p) {
   }
 }
 // Cat flap set into the floor: frame, swinging door with a paw print, two hinges. Sits inside the tile with air around it.
-function flapArt(c, px, py, p) {
-  const r = (a, b, w, h, col) => pixelRect(c, px + a, py + b, w, h, col);
+function flapArt(c: Ctx, px: number, py: number, p: Palette) {
+  const r = (a: number, b: number, w: number, h: number, col: string) => pixelRect(c, px + a, py + b, w, h, col);
   r(6, 7, 20, 19, '#2a151240');
   r(5, 5, 22, 20, p.shadow);
   r(6, 6, 20, 18, p.trim);
@@ -283,11 +307,18 @@ function flapArt(c, px, py, p) {
   r(18, 8, 3, 2, p.trim);
   paw(c, px + 11, py + 12, p.shadow);
 }
-export function drawAlternateWorld(c, id, grid, img, art, flapList = worldFlaps(id)) {
+export function drawAlternateWorld(
+  c: Ctx,
+  id: string,
+  grid: number[][],
+  img: Pic | null | undefined,
+  art: Art,
+  flapList: Cell[] = worldFlaps(id),
+) {
   const p = ARENA_PALETTES[id];
   if (!p) return;
   c.imageSmoothingEnabled = false;
-  const r = (x, y, w, h, col) => pixelRect(c, x, y, w, h, col);
+  const r = (x: number, y: number, w: number, h: number, col: string) => pixelRect(c, x, y, w, h, col);
   if (img) {
     const upper = id === 'midnight-matsuri' ? 119 : 120,
       top = id === 'midnight-matsuri' ? 224 : 234,
@@ -340,14 +371,14 @@ export function drawAlternateWorld(c, id, grid, img, art, flapList = worldFlaps(
 // in painting pixels (432 x 288) for the painted arenas, in game pixels (144 x 96) for the ones drawn above.
 export const PREVIEW_W = 432,
   PREVIEW_H = 288,
-  PREVIEW_CROP = {
+  PREVIEW_CROP: Record<string, [number, number]> = {
     'koi-sakura': [0, 385],
     'living-room': [169, 0],
     'vet-clinic': [168, 0],
     'midnight-matsuri': [0, 330],
     'mochi-workshop': [196, 120],
   };
-export function worldPreviewArt(id) {
+export function worldPreviewArt(id: string): [Pic, number, number, number, number] {
   const scene = id === DEFAULT_WORLD ? imgs.garden : imgs.worlds?.[id],
     [x, y] = PREVIEW_CROP[id];
   if (scene) return [scene, x, y, PREVIEW_W, PREVIEW_H];
@@ -357,11 +388,11 @@ export function worldPreviewArt(id) {
   const grid = Array.from({ length: ROWS }, (_, y) =>
     Array.from({ length: COLS }, (_, x) => (x % 2 && y % 2 ? 1 : (x + y * 3) % 5 === 0 ? 2 : 0)),
   );
-  drawAlternateWorld(temp.getContext('2d'), id, grid, null, art);
+  drawAlternateWorld(temp.getContext('2d')!, id, grid, null, art);
   return [temp, x, y, PREVIEW_W / 3, PREVIEW_H / 3];
 }
-export function drawWorldPreview(canvas, id) {
-  const c = canvas.getContext('2d');
+export function drawWorldPreview(canvas: HTMLCanvasElement, id: string) {
+  const c = canvas.getContext('2d')!;
   c.imageSmoothingEnabled = false;
   if (id !== 'random') {
     c.drawImage(...worldPreviewArt(id), 0, 0, PREVIEW_W, PREVIEW_H);

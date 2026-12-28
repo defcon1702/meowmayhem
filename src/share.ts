@@ -1,18 +1,81 @@
 // Winner card: decides after a round whether a shareable picture is offered, and draws it.
 // Everything stays in the browser. Specification: docs/spec-teilen.md.
 import { validWorld, DEFAULT_WORLD, NAMES, WORLD_IDS, W, H } from '../shared/index.ts';
+import type { Notice, Player } from '../shared/index.ts';
 import { $, $all, $button } from './dom.ts';
 import { frameCache } from './draw.ts';
 import { state, setState } from './game.ts';
 import { say, t, worldName, LANG } from './i18n.ts';
 import { settings } from './settings.ts';
 import { cats, sprite, imgs, catRect } from './sprites.ts';
+type FormatId = 'portrait' | 'story' | 'wide';
+interface Format {
+  w: number;
+  h: number;
+  frame: number;
+  logo: { scale: number; cx: number; y: number };
+  cat: { scale: number; cx: number; cy: number };
+  text: {
+    cx: number;
+    y: number;
+    width: number;
+    sizes: number[];
+    gaps: number[];
+    plate: [number, number, number, number] | null;
+  };
+  footer: { y: number; size: number; cx?: number };
+}
+// What is remembered between visits.
+interface Memory {
+  wins: number;
+  streak: number;
+  arenas: string[];
+  lastShown: number;
+  optOut: boolean;
+}
+// A finished round as game.ts and online.ts report it.
+export interface ShareRound {
+  mode: string;
+  online: boolean;
+  world: string;
+  difficulty?: string;
+  players: readonly Pick<Player, 'i' | 'team' | 'hp' | 'human'>[];
+  winningTeam: number | null;
+  text: Notice | string;
+  local: readonly number[];
+}
+type Occasion = 'first-win' | 'streak' | 'flawless' | 'last-heart' | 'wild' | 'full-house' | 'new-arena';
+// What the card of the last won round shows.
+export interface ShareCard {
+  cats: number[];
+  title: Notice | string;
+  occasion: Occasion | null;
+  highlight: boolean;
+  world: string;
+  mode: string;
+  hearts: number;
+}
+interface CardArt {
+  logo: HTMLImageElement;
+  frames: Record<string, HTMLImageElement>;
+}
+export interface ShareApi {
+  clock: () => number;
+  record: (round: ShareRound) => ShareCard | null;
+  markup: () => { teaser: string; button: string };
+  bind: (onBack: () => void) => void;
+  open: () => void;
+  close: () => void;
+  clear: () => void;
+  readonly available: boolean;
+  debug: { last: () => ShareCard | null; memory: () => Memory; newSession: () => void };
+}
 // The winner card. Other modules import this; the window keeps a handle for tests.
-export const meowShare = (function () {
+export const meowShare = (function (): ShareApi {
   const KEY = 'meow-mayhem.share.v1',
     DAY = 24 * 60 * 60 * 1000;
   // Layout per format in output pixels. Pixel art is only ever scaled by whole numbers.
-  const FORMATS = {
+  const FORMATS: Record<FormatId, Format> = {
     portrait: {
       w: 1080,
       h: 1350,
@@ -41,23 +104,25 @@ export const meowShare = (function () {
       footer: { y: 522, size: 24, cx: 370 },
     },
   };
-  const empty = () => ({ wins: 0, streak: 0, arenas: [], lastShown: 0, optOut: false });
+  const empty = (): Memory => ({ wins: 0, streak: 0, arenas: [], lastShown: 0, optOut: false });
   let memory = empty(),
     sessionShown = false,
-    last = null,
-    back = null,
-    art = null,
-    format = 'portrait',
-    blob = null;
-  const api = { clock: () => Date.now() };
-  const esc = (s) =>
+    last: ShareCard | null = null,
+    back: (() => void) | null = null,
+    art: Promise<CardArt> | null = null,
+    format: FormatId = 'portrait',
+    blob: Blob | null = null;
+  // Everything but the clock is assigned at the end, once the functions exist.
+  const api = { clock: () => Date.now() } as ShareApi;
+  const esc = (s: unknown) =>
     String(s ?? '').replace(
       /[&<>"']/g,
-      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c],
     );
-  function normalize(raw) {
+  // Stored text of unknown shape; every field is checked before it is taken over.
+  function normalize(raw: Partial<Record<keyof Memory, unknown>> | null) {
     const s = empty(),
-      count = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
+      count = (n: unknown) => (Number.isSafeInteger(n) && (n as number) >= 0 ? (n as number) : 0);
     s.wins = count(raw?.wins);
     s.streak = count(raw?.streak);
     s.lastShown = count(raw?.lastShown);
@@ -81,14 +146,14 @@ export const meowShare = (function () {
     }
     return memory;
   }
-  function write(s) {
+  function write(s: Memory) {
     memory = s;
     try {
       window.localStorage.setItem(KEY, JSON.stringify(s));
     } catch (e) {}
   }
   // Called exactly once per finished round. `local` lists the cats played on this device.
-  function record(round) {
+  function record(round: ShareRound) {
     last = null;
     const s = read();
     const winners = round.winningTeam == null ? [] : round.players.filter((p) => p.team === round.winningTeam),
@@ -139,13 +204,13 @@ export const meowShare = (function () {
     return last;
   }
   // The round is stored as keys; wording follows the language at the moment the card is shown.
-  const title = () => say(last.title);
-  const headline = () => (last.occasion ? t('share.' + last.occasion) : title());
+  const title = () => say(last!.title);
+  const headline = () => (last!.occasion ? t('share.' + last!.occasion) : title());
   const facts = () =>
     [
-      worldName(last.world),
-      ['solo', 'coop', 'versus', 'online'].includes(last.mode) ? t('mode.' + last.mode) : '',
-      last.hearts === 1 ? t('share.heart') : last.hearts > 1 ? t('share.hearts', { n: last.hearts }) : '',
+      worldName(last!.world),
+      ['solo', 'coop', 'versus', 'online'].includes(last!.mode) ? t('mode.' + last!.mode) : '',
+      last!.hearts === 1 ? t('share.heart') : last!.hearts > 1 ? t('share.hearts', { n: last!.hearts }) : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -159,7 +224,7 @@ export const meowShare = (function () {
     }
   };
   const fileName = () =>
-    'meow-mayhem-' + last.world + '-' + last.cats.map((i) => NAMES[i].toLowerCase()).join('-') + '.png';
+    'meow-mayhem-' + last!.world + '-' + last!.cats.map((i) => NAMES[i].toLowerCase()).join('-') + '.png';
   // Result screen: a quiet button always, a highlighted one when the round was special.
   function markup() {
     if (!last) return { teaser: '', button: '' };
@@ -171,14 +236,14 @@ export const meowShare = (function () {
         }
       : { teaser: '', button: '<button class="btn" id="shareOpen">' + t('share.share') + '</button>' };
   }
-  function bind(onBack) {
+  function bind(onBack: () => void) {
     back = onBack;
     const b = $('shareOpen');
     if (b) b.onclick = open;
   }
   function loadArt() {
-    const one = (url) =>
-      new Promise((resolve, reject) => {
+    const one = (url: string) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
         const i = new Image();
         i.onload = () => resolve(i);
         i.onerror = reject;
@@ -190,10 +255,11 @@ export const meowShare = (function () {
     return art;
   }
   // Corners stay, edges are tiled, the centre stays empty: the frame must never be stretched.
-  function nineSlice(x, img, w, h, scale) {
+  function nineSlice(x: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number, scale: number) {
     const t = 32,
       d = t * scale,
-      part = (sx, sy, dx, dy, pw = t, ph = t) => x.drawImage(img, sx, sy, pw, ph, dx, dy, pw * scale, ph * scale);
+      part = (sx: number, sy: number, dx: number, dy: number, pw = t, ph = t) =>
+        x.drawImage(img, sx, sy, pw, ph, dx, dy, pw * scale, ph * scale);
     for (let px = d; px < w - d; px += d) {
       const pw = Math.min(t, Math.ceil((w - d - px) / scale));
       part(t, 0, px, 0, pw, t);
@@ -209,7 +275,7 @@ export const meowShare = (function () {
     part(0, 2 * t, 0, h - d);
     part(2 * t, 2 * t, w - d, h - d);
   }
-  function fitted(x, text, size, width) {
+  function fitted(x: CanvasRenderingContext2D, text: string, size: number, width: number) {
     while (size > 16) {
       x.font = size + 'px MeowPixel, monospace';
       if (x.measureText(text).width <= width) break;
@@ -218,12 +284,12 @@ export const meowShare = (function () {
     x.font = size + 'px MeowPixel, monospace';
     return size;
   }
-  function draw(id, images) {
+  function draw(id: FormatId, images: CardArt) {
     const f = FORMATS[id],
       c = document.createElement('canvas');
     c.width = f.w;
     c.height = f.h;
-    const x = c.getContext('2d');
+    const x = c.getContext('2d')!;
     x.imageSmoothingEnabled = false;
     // The arena exactly as the round left it.
     x.fillStyle = '#21162e';
@@ -244,7 +310,7 @@ export const meowShare = (function () {
     // Cats stand side by side on one line.
     // The grid cats are enlarged by whole pixels to the size of the previous artwork (96 px).
     const grid = settings.look === 'grid',
-      sprites = last.cats.map((i) => (grid ? cats[i][0] : sprite(imgs.cats, catRect(i, 0), 190, 96))),
+      sprites = last!.cats.map((i) => (grid ? cats[i][0] : sprite(imgs.cats, catRect(i, 0), 190, 96))),
       k = f.cat.scale * (grid ? 3 : 1),
       gap = 8 * f.cat.scale,
       total = sprites.reduce((a, s) => a + s.width * k, 0) + gap * (sprites.length - 1),
@@ -265,7 +331,7 @@ export const meowShare = (function () {
     let y = t.y;
     const lines = [
       [headline(), '#ffce85'],
-      [last.occasion ? title() : '', '#fff0d4'],
+      [last!.occasion ? title() : '', '#fff0d4'],
       [facts(), '#ef9cae'],
     ];
     lines.forEach(([text, color], i) => {
@@ -279,10 +345,10 @@ export const meowShare = (function () {
     x.fillStyle = '#fff0d4';
     fitted(x, '#MeowMayhem · ' + host(), f.footer.size, t.width);
     x.fillText('#MeowMayhem · ' + host(), f.footer.cx || f.w / 2, f.footer.y);
-    nineSlice(x, images.frames[last.world], f.w, f.h, f.frame);
+    nineSlice(x, images.frames[last!.world], f.w, f.h, f.frame);
     return c;
   }
-  const note = (text) => {
+  const note = (text: string) => {
     const el = $('shareStatus');
     if (el) el.textContent = text;
   };
@@ -319,13 +385,13 @@ export const meowShare = (function () {
       '</p><button class="btn" id="shareBack">' +
       t('btn.back') +
       '</button>' +
-      (last.highlight && !memory.optOut
+      (last!.highlight && !memory.optOut
         ? '<p class="share-note"><button class="share-optout" id="shareOptOut">' + t('share.optout') + '</button></p>'
         : '');
     $all($('panel'), '[data-format]').forEach(
       (b) =>
         (b.onclick = () => {
-          format = b.dataset.format;
+          format = b.dataset.format as FormatId;
           render();
         }),
     );
@@ -339,7 +405,7 @@ export const meowShare = (function () {
         const s = read();
         s.optOut = true;
         write(s);
-        out.parentNode.textContent = t('share.optout.done');
+        out.parentNode!.textContent = t('share.optout.done');
       };
     blob = null;
     const shown = last,
@@ -351,7 +417,7 @@ export const meowShare = (function () {
         c.setAttribute('role', 'img');
         c.setAttribute(
           'aria-label',
-          t('share.aria', { text: headline() + ' ' + (last.occasion ? title() + ' ' : '') + facts() }),
+          t('share.aria', { text: headline() + ' ' + (last!.occasion ? title() + ' ' : '') + facts() }),
         );
         $('sharePreview').replaceChildren(c);
         c.toBlob((b) => {
@@ -365,7 +431,7 @@ export const meowShare = (function () {
       })
       .catch(() => note(t('share.failed')));
   }
-  const file = () => new File([blob], fileName(), { type: 'image/png' });
+  const file = () => new File([blob!], fileName(), { type: 'image/png' });
   function save() {
     if (!blob) return;
     const url = URL.createObjectURL(blob),

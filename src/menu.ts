@@ -19,11 +19,12 @@ import {
   start,
   pause,
   ready,
+  type Mode,
 } from './game.ts';
 import { t } from './i18n.ts';
 import { keys, keyOrder } from './input.ts';
 import { rankReturn, openRanking, closeRanking } from './ranking.ts';
-import { options, saveRules, actions } from './round.ts';
+import { options, saveRules, actions, type RoundOptions } from './round.ts';
 import {
   settingsReturn,
   openSettings,
@@ -32,19 +33,19 @@ import {
   renderSettings,
   closeSettings,
 } from './settings-panel.ts';
-import { keyName, settings, KEY_ACTIONS } from './settings.ts';
+import { keyName, settings, KEY_ACTIONS, type KeyAction } from './settings.ts';
 import { art, imgs } from './sprites.ts';
 export let matchMenu = '',
   helpReturn = 'menu',
   helpTab = 'controls',
   shownScreen = '',
   screenAt = 0,
-  focusMemory = {};
+  focusMemory: Record<string, string> = {};
 const FRONT_SCREENS = ['splash', 'menu', 'setup', 'rules', 'online-menu', 'online-lobby'],
   HELP_TABS = ['controls', 'extras', 'rules'];
 // Button mashing at the end of a round must not start the next one, so these screens ignore input for a moment.
-const INPUT_PAUSE = { ended: 900, paused: 350, match: 350 };
-export const escapeText = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const INPUT_PAUSE: Record<string, number> = { ended: 900, paused: 350, match: 350 };
+export const escapeText = (s: string) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 // An online match keeps running (and keeps setting "state") while its menu is open, so that menu has its own variable.
 export function currentScreen() {
   return matchMenu || state;
@@ -55,11 +56,11 @@ export function isFront() {
   const from = { settings: settingsReturn, help: helpReturn, leaderboard: rankReturn }[s];
   return from ? from === 'menu' : FRONT_SCREENS.includes(s);
 }
-export function show(html) {
+export function show(html: string) {
   $('overlay').hidden = false;
   $('panel').innerHTML = html;
 }
-export function tabRow(tabs, active, label) {
+export function tabRow(tabs: readonly string[], active: string, label: string) {
   return (
     '<div class="modes">' +
     tabs
@@ -152,13 +153,13 @@ export function showSetup() {
   );
   const panel = $('panel');
   bindWorldPicker(panel, chooseWorld);
-  $all(panel, '[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  $all(panel, '[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode as Mode)));
   const c = $select('cpu');
   for (let i = cpuMin(); i <= cpuMax(); i++) c.add(new Option(String(i), String(i)));
   c.value = String(options.cpu);
   c.onchange = () => {
     options.cpu = +c.value;
-    modeCounts[options.mode] = options.cpu;
+    modeCounts[options.mode as Mode] = options.cpu;
   };
   $select('difficulty').value = options.difficulty;
   $('difficulty').onchange = (e) => (options.difficulty = (e.target as HTMLSelectElement).value);
@@ -169,15 +170,18 @@ export function showSetup() {
 
 // Game rules: which pickups crates may drop and which parts of the arena are on. Opened from the round setup, or by the host from the online lobby.
 // Locally a change is stored at once; online it goes to the server and the screen is drawn again when the room comes back.
+// What the rules screen switches: the round options locally, the room online.
+export type Rules = Partial<Pick<RoundOptions, RuleSwitch | 'off'>>;
 export let rulesReturn = 'setup',
   rulesFocus = '';
-const RULE_SWITCHES = ['flaps', 'ghosts', 'dog'],
-  ruleName = (type) => t('legend.' + (type === 'cap' ? 'ball' : type));
-function ruleSource() {
+type RuleSwitch = 'flaps' | 'ghosts' | 'dog';
+const RULE_SWITCHES: readonly RuleSwitch[] = ['flaps', 'ghosts', 'dog'],
+  ruleName = (type: string) => t('legend.' + (type === 'cap' ? 'ball' : type));
+function ruleSource(): Rules | null | undefined {
   return rulesReturn === 'online-lobby' ? meowOnline?.rules() : options;
 }
 // One line that says what is off, for the button that opens the screen and for guests in a room.
-export function rulesSummary(r) {
+export function rulesSummary(r: Rules) {
   const off = [
     ...Object.keys(DROPS)
       .filter((x) => r.off?.includes(x))
@@ -186,7 +190,7 @@ export function rulesSummary(r) {
   ];
   return off.length ? t('rules.offList', { list: off.join(', ') }) : t('rules.all');
 }
-export function rulesButton(id, r) {
+export function rulesButton(id: string, r: Rules) {
   return (
     '<button class="btn rules-open" id="' +
     id +
@@ -197,7 +201,7 @@ export function rulesButton(id, r) {
     '</small></button>'
   );
 }
-export function openRules(from) {
+export function openRules(from: string) {
   rulesReturn = from;
   rulesFocus = '';
   setState('rules');
@@ -208,7 +212,7 @@ function closeRules() {
   else if (rulesReturn === 'online-lobby') showMenu();
   else showSetup();
 }
-function changeRules(change, focus) {
+function changeRules(change: Rules, focus: string) {
   rulesFocus = focus;
   if (rulesReturn === 'online-lobby') meowOnline.config(change);
   else {
@@ -238,7 +242,7 @@ export function renderRules(focus = '') {
             '<div class="rule-item' +
             (on ? '' : ' off') +
             '"><img src="' +
-            art[type].toDataURL() +
+            (art[type] as HTMLCanvasElement).toDataURL() +
             '" alt=""><button class="mode ' +
             (on ? 'active' : '') +
             '" data-item="' +
@@ -282,7 +286,7 @@ export function renderRules(focus = '') {
   );
   const panel = $('panel');
   $all(panel, '[data-item]').forEach((b) => {
-    const type = b.dataset.item,
+    const type = b.dataset.item!,
       flip = () =>
         changeRules(
           { off: off.includes(type) ? off.filter((x) => x !== type) : [...off, type] },
@@ -292,12 +296,15 @@ export function renderRules(focus = '') {
       e.stopPropagation();
       flip();
     };
-    b.parentElement.onclick = flip;
+    b.parentElement!.onclick = flip;
   });
   $all(panel, '[data-rule]').forEach(
     (b) =>
       (b.onclick = () =>
-        changeRules({ [b.dataset.rule]: r[b.dataset.rule] === false }, '[data-rule="' + b.dataset.rule + '"]')),
+        changeRules(
+          { [b.dataset.rule as RuleSwitch]: r[b.dataset.rule as RuleSwitch] === false },
+          '[data-rule="' + b.dataset.rule + '"]',
+        )),
   );
   $('rulesReset').onclick = () => changeRules({ off: [], flaps: true, ghosts: true, dog: true }, '#rulesReset');
   $('rulesBack').onclick = closeRules;
@@ -314,7 +321,7 @@ function openHelp() {
 function closeHelp() {
   returnTo(helpReturn);
 }
-export function returnTo(screen) {
+export function returnTo(screen: string) {
   if (screen === 'match') {
     matchMenu = 'match';
     renderMatchMenu();
@@ -324,17 +331,18 @@ export function returnTo(screen) {
   } else showMenu();
 }
 function renderHelp() {
-  const key = (code) => '<span class="key">' + escapeText(keyName(code)) + '</span>',
-    keys = (i, list) =>
+  const key = (code: string) => '<span class="key">' + escapeText(keyName(code)) + '</span>',
+    keys = (i: number, list: readonly KeyAction[]) =>
       '<span class="help-keys">' + list.map((a) => key(settings.players[i].keys[a])).join('') + '</span>',
-    pad = (s) =>
+    pad = (s: string) =>
       '<span class="help-keys">' +
       s
         .split(' / ')
         .map((k) => '<span class="key">' + k + '</span>')
         .join('') +
       '</span>';
-  const row = (name, list, button) => '<strong>' + name + '</strong>' + keys(0, list) + keys(1, list) + pad(button);
+  const row = (name: string, list: readonly KeyAction[], button: string) =>
+    '<strong>' + name + '</strong>' + keys(0, list) + keys(1, list) + pad(button);
   const body =
     helpTab === 'controls'
       ? '<div class="help-grid"><span></span><strong>P1</strong><strong>P2</strong><strong>PAD</strong>' +
@@ -363,7 +371,7 @@ function renderHelp() {
             .map(
               ([icon, id]) =>
                 '<div class="help-item"><img src="' +
-                art[icon].toDataURL() +
+                (art[icon] as HTMLCanvasElement).toDataURL() +
                 '" alt=""><div><strong>' +
                 t('legend.' + icon) +
                 '</strong><p class="help-text">' +
@@ -391,7 +399,7 @@ function renderHelp() {
   $all($('panel'), '[data-tab]').forEach(
     (b) =>
       (b.onclick = () => {
-        helpTab = b.dataset.tab;
+        helpTab = b.dataset.tab!;
         renderHelp();
       }),
   );
@@ -399,7 +407,14 @@ function renderHelp() {
 }
 
 // Shared by the paused local round and the menu of a running online match.
-function pausePanel(eyebrow, title, text, resume, leaveLabel, leave) {
+function pausePanel(
+  eyebrow: string,
+  title: string,
+  text: string,
+  resume: () => void,
+  leaveLabel: string,
+  leave: () => void,
+) {
   show(
     '<div class="eyebrow">' +
       eyebrow +
@@ -463,7 +478,7 @@ function focusables() {
     (e) => !(e as HTMLButtonElement).disabled && e.getBoundingClientRect().width > 0,
   );
 }
-function focusKey(el) {
+function focusKey(el: Element) {
   if (el.id) return '#' + el.id;
   const a = [...el.attributes].find((a) => a.name.startsWith('data-') && !a.name.startsWith('data-i18n'));
   return a ? '[' + a.name + '="' + a.value + '"]' : '';
@@ -474,7 +489,7 @@ function focused() {
 }
 // How a screen arrives: the panel pops up after the splash and over a round, slides in from the right going deeper and from the left going back.
 // Pure CSS on the panel, started here; it never blocks input and is off with reduced motion. Tabs and redraws of the same screen do not animate.
-const SCREEN_DEPTH = {
+const SCREEN_DEPTH: Record<string, number | undefined> = {
   menu: 1,
   setup: 2,
   settings: 2,
@@ -484,12 +499,13 @@ const SCREEN_DEPTH = {
   'online-lobby': 3,
   rules: 4,
 };
-export function screenEnter(from, to) {
-  const a = SCREEN_DEPTH[from],
+export function screenEnter(from: string | undefined, to: string) {
+  // Before the first screen there is no name to come from, and so no depth.
+  const a = SCREEN_DEPTH[from as string],
     b = SCREEN_DEPTH[to];
   return a && b && a !== b ? (b > a ? 'forward' : 'back') : 'pop';
 }
-function animatePanel(kind) {
+function animatePanel(kind: string) {
   const p = $('panel');
   delete p.dataset.enter;
   void p.offsetWidth;
@@ -513,7 +529,7 @@ export function syncScreen() {
   // New markup replaces the focused button; put the focus back where it was on this screen.
   if (open && (!$('overlay').contains(document.activeElement) || (changed && !focused()))) {
     const sel = focusMemory[s];
-    ((sel && $('overlay').querySelector(sel)) || $('panel')).focus({ preventScroll: true });
+    ((sel && $('overlay').querySelector<HTMLElement>(sel)) || $('panel')).focus({ preventScroll: true });
   }
 }
 function inputPaused() {
@@ -523,25 +539,29 @@ function inputPaused() {
 function primaryButton() {
   return $one($('panel'), '.play:not(:disabled)');
 }
-function focusOn(el) {
+function focusOn(el: HTMLElement | null | undefined) {
   document.body.dataset.nav = '1';
   el?.focus({ preventScroll: true });
   el?.scrollIntoView?.({ block: 'nearest' });
 }
-function adjust(el, delta) {
+function adjust(el: HTMLElement, delta: number) {
   if (el.tagName === 'SELECT') {
-    const i = clamp(el.selectedIndex + delta, 0, el.options.length - 1);
-    if (i === el.selectedIndex) return;
-    el.selectedIndex = i;
+    const i = clamp((el as HTMLSelectElement).selectedIndex + delta, 0, (el as HTMLSelectElement).options.length - 1);
+    if (i === (el as HTMLSelectElement).selectedIndex) return;
+    (el as HTMLSelectElement).selectedIndex = i;
   } else {
-    const v = clamp(+el.value + delta, +el.min, +el.max);
-    if (v === +el.value) return;
-    el.value = String(v);
+    const v = clamp(
+      +(el as HTMLInputElement).value + delta,
+      +(el as HTMLInputElement).min,
+      +(el as HTMLInputElement).max,
+    );
+    if (v === +(el as HTMLInputElement).value) return;
+    (el as HTMLInputElement).value = String(v);
     el.dispatchEvent(new Event('input'));
   }
   el.dispatchEvent(new Event('change'));
 }
-function moveFocus(dir) {
+function moveFocus(dir: string) {
   if (inputPaused()) return;
   const el = focused(),
     list = focusables(),
@@ -556,14 +576,14 @@ function moveFocus(dir) {
     adjust(el, sign);
     return;
   }
-  const box = (e) => {
+  const box = (e: Element) => {
       const r = e.getBoundingClientRect();
       return vertical
         ? { a: r.top, b: r.bottom, c: r.left, d: r.right }
         : { a: r.left, b: r.right, c: r.top, d: r.bottom };
     },
     from = box(el);
-  let best = null,
+  let best: HTMLElement | null = null,
     score = Infinity;
   for (const other of list) {
     if (other === el) continue;
@@ -608,7 +628,7 @@ function goBack() {
   else if (s === 'match') closeMatchMenu();
   else if (s === 'online-menu') $('onlineBack')?.click();
 }
-export function menuKey(e) {
+export function menuKey(e: KeyboardEvent) {
   const el = focused(),
     typing = el?.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'range',
     s = currentScreen(),
@@ -629,7 +649,9 @@ export function menuKey(e) {
     if (!e.repeat) goBack();
     return;
   }
-  const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.code];
+  const dir = (
+    { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as Record<string, string | undefined>
+  )[e.code];
   if (dir) {
     if (typing && (dir === 'left' || dir === 'right')) return;
     stop();
@@ -661,8 +683,8 @@ export function menuKey(e) {
     }
   }
 }
-const padHeld = [];
-export function padMenu(p, edge) {
+const padHeld: ({ dir: string; next: number } | null)[] = [];
+export function padMenu(p: Gamepad, edge: (n: number) => boolean) {
   const s = currentScreen();
   if (s === 'splash') {
     for (let n = 0; n < 16; n++)
@@ -672,7 +694,7 @@ export function padMenu(p, edge) {
       }
     return;
   }
-  const b = (n) => !!p.buttons[n]?.pressed,
+  const b = (n: number) => !!p.buttons[n]?.pressed,
     x = p.axes[0] || 0,
     y = p.axes[1] || 0,
     dir = b(12)
@@ -711,7 +733,7 @@ export function padMenu(p, edge) {
 }
 document.addEventListener?.('focusin', (e) => {
   if ($('overlay').contains(e.target as Node) && e.target !== $('panel'))
-    focusMemory[currentScreen()] = focusKey(e.target);
+    focusMemory[currentScreen()] = focusKey(e.target as Element);
 });
 document.addEventListener?.('pointerdown', () => {
   delete document.body.dataset.nav;
@@ -728,11 +750,11 @@ export function drawFront() {
     img = imgs.splash;
   c.width = img.width;
   c.height = img.height;
-  c.getContext('2d').drawImage(img, 0, 0);
+  c.getContext('2d')!.drawImage(img, 0, 0);
   $image('logo').src = ASSETS.share.logo;
 }
 // A screen laid over the running online match: 'match', 'help' or 'settings'.
-export function showInMatch(screen) {
+export function showInMatch(screen: string) {
   matchMenu = screen;
 }
 // The match is in front again; what the overlay shows is up to the caller.

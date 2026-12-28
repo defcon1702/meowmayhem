@@ -1,5 +1,6 @@
 import { meowOnline } from './online.ts';
 import { meowShare } from './share.ts';
+import type { Host, Notice, PadDirs } from '../shared/index.ts';
 import {
   DEFAULT_WORLD,
   worldFlaps,
@@ -40,11 +41,28 @@ import { cancelCapture, capturing, captureKey, renderSettings } from './settings
 import { boundAction, settings, volume, onSettings } from './settings.ts';
 import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt } from './sprites.ts';
 import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.ts';
-export const modeCounts = { solo: 3, coop: 2, versus: 2 };
+export type Mode = 'solo' | 'coop' | 'versus';
+// Every screen the page can be on; a running round is 'playing'.
+export type State =
+  | 'splash'
+  | 'menu'
+  | 'setup'
+  | 'rules'
+  | 'help'
+  | 'settings'
+  | 'leaderboard'
+  | 'share'
+  | 'playing'
+  | 'paused'
+  | 'ended'
+  | 'online-menu'
+  | 'online-lobby'
+  | 'reconnecting';
+export const modeCounts: Record<Mode, number> = { solo: 3, coop: 2, versus: 2 };
 export let activeWorld = DEFAULT_WORLD,
   flapsOn = true;
 game.flaps = worldFlaps(activeWorld);
-export function setActiveWorld(id) {
+export function setActiveWorld(id: string) {
   const next = validWorld(id) ? id : DEFAULT_WORLD;
   if (next !== activeWorld) {
     activeWorld = next;
@@ -53,13 +71,13 @@ export function setActiveWorld(id) {
   }
 }
 // Cat flaps can be switched off in the game rules; the arena then has none, in the rules and in the picture.
-export function syncFlaps(on) {
+export function syncFlaps(on: boolean) {
   if (on === flapsOn) return;
   flapsOn = on;
   game.flaps = on ? worldFlaps(activeWorld) : [];
   game.backgroundDirty = true;
 }
-export function worldPicker(value) {
+export function worldPicker(value: string): string {
   return (
     '<div class="world-label">' +
     t('menu.arena') +
@@ -89,20 +107,20 @@ export function worldPicker(value) {
     '</div>'
   );
 }
-export function bindWorldPicker(panel, onSelect) {
-  panel.querySelectorAll('[data-world]').forEach((b) => (b.onclick = () => onSelect(b.dataset.world)));
-  panel.querySelectorAll('[data-preview]').forEach((c) => drawWorldPreview(c, c.dataset.preview));
+export function bindWorldPicker(panel: ParentNode, onSelect: (id: string) => void) {
+  panel.querySelectorAll<HTMLElement>('[data-world]').forEach((b) => (b.onclick = () => onSelect(b.dataset.world!)));
+  panel.querySelectorAll<HTMLCanvasElement>('[data-preview]').forEach((c) => drawWorldPreview(c, c.dataset.preview!));
 }
-export function chooseWorld(id) {
+export function chooseWorld(id: string) {
   if (id !== 'random' && !validWorld(id)) return;
   options.world = id;
   if (id !== 'random') setActiveWorld(id);
   showSetup();
 }
 let accumulator = 0;
-export let state = 'menu',
+export let state: State = 'menu',
   toastUntil = 0,
-  winner = '',
+  winner: Notice | string = '',
   last = performance.now();
 export let ready = false;
 export function humans() {
@@ -114,8 +132,8 @@ export function cpuMin() {
 export function cpuMax() {
   return 4 - humans();
 }
-export function setMode(mode) {
-  modeCounts[options.mode] = options.cpu;
+export function setMode(mode: Mode) {
+  modeCounts[options.mode as Mode] = options.cpu;
   options.mode = mode;
   options.cpu = clamp(modeCounts[mode], cpuMin(), cpuMax());
   showSetup();
@@ -177,7 +195,7 @@ export function start() {
   toast({ k: options.mode === 'coop' ? 'start.coop' : 'start.go' }, 2);
 }
 // Particles are cosmetic and exist only in the browser; the server engine reports a puff as an event.
-export function puff(x, y, color, n = 8) {
+export function puff(x: number, y: number, color: string, n = 8) {
   for (let j = 0; j < n; j++) {
     let a = Math.random() * Math.PI * 2,
       s = 10 + Math.random() * 32;
@@ -192,13 +210,13 @@ export function puff(x, y, color, n = 8) {
     });
   }
 }
-export function toast(s, seconds = 1.8) {
+export function toast(s: Notice | string, seconds = 1.8) {
   $('toast').textContent = say(s);
   $('toast').hidden = false;
   toastUntil = performance.now() + seconds * 1000;
 }
 // Online the match cannot stop: the menu opens on top and the cat stands still.
-export function pause(lost) {
+export function pause(lost?: string | Event) {
   const note = typeof lost === 'string' ? lost : '';
   if (meowOnline?.active) {
     if (state === 'playing') {
@@ -220,7 +238,7 @@ export function pause(lost) {
     actions.forEach((a) => (a.bomb = a.laser = false));
   }
 }
-function finish(text, winningTeam = null) {
+function finish(text: Notice, winningTeam: number | null = null) {
   if (state !== 'playing') return;
   recordRound(options.mode, winningTeam);
   meowShare?.record({
@@ -329,7 +347,7 @@ onSettings(refreshSettings);
 onLang(refreshLanguage);
 refreshSettings();
 // Fixed 60 Hz simulation, inputs are sampled before stepping. No CSS zoom on a blast.
-function runFixedSteps(dt, padDirs) {
+function runFixedSteps(dt: number, padDirs: PadDirs) {
   if (state !== 'playing') {
     accumulator = 0;
     return 0;
@@ -344,7 +362,7 @@ function runFixedSteps(dt, padDirs) {
   if (state !== 'playing') accumulator = 0;
   return steps;
 }
-export function frame(now) {
+export function frame(now: number) {
   const dt = clamp((now - last) / 1000, 0, 0.1);
   last = now;
   const d = gamepads();
@@ -366,7 +384,7 @@ Object.assign(hooks, {
   toast: (msg, seconds) => toast(msg, seconds),
   finish: (msg, team) => finish(msg, team),
   keyboard: (i) => keyboard(i),
-});
+} satisfies Host);
 window.meowDebug = {
   screenEnter,
   worldPreviewArt,
@@ -383,7 +401,7 @@ window.meowDebug = {
       directions: dirs.map((s) => ({
         w: s.width,
         h: s.height,
-        opaque: [...s.getContext('2d').getImageData(0, 0, s.width, s.height).data].filter(
+        opaque: [...s.getContext('2d')!.getImageData(0, 0, s.width, s.height).data].filter(
           (v, i) => i % 4 === 3 && v > 0,
         ).length,
       })),
@@ -408,16 +426,16 @@ window.meowDebug = {
   chooseWorld,
   start,
   pause,
-  move: (i, d) => movement(game.players[i], DIRS[d], STEP),
-  place: (i) => place(game.players[i]),
-  setLaser: (i) => {
+  move: (i: number, d: number) => movement(game.players[i], DIRS[d], STEP),
+  place: (i: number) => place(game.players[i]),
+  setLaser: (i: number) => {
     game.players[i].laser = 1;
   },
-  castLaser: (i) => castLaser(game.players[i]),
-  advance: (seconds) => {
+  castLaser: (i: number) => castLaser(game.players[i]),
+  advance: (seconds: number) => {
     for (let i = 0; i < Math.round(seconds * 60) && state === 'playing'; i++) update(1 / 60, []);
   },
-  setHP: (i, hp) => {
+  setHP: (i: number, hp: number) => {
     game.players[i].hp = hp;
     game.players[i].alive = hp > 0;
   },
@@ -427,10 +445,10 @@ loadArt().catch((e) => {
   console.error(e);
 });
 // Other modules cannot assign to an imported binding; the screen and the winner change through these.
-export function setState(v) {
+export function setState(v: State) {
   return (state = v);
 }
-export function setWinner(v) {
+export function setWinner(v: Notice | string) {
   return (winner = v);
 }
 // All graphics are decoded; rounds can be drawn from now on.
