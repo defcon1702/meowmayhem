@@ -103,7 +103,7 @@ const bundle = (entry) =>
     write: false,
     logLevel: 'warning',
   })
-    .outputFiles[0].text// esbuild marks side-effect-free calls for minifiers; the marker looks like one of this build's placeholders.
+    .outputFiles[0].text // esbuild marks side-effect-free calls for minifiers; the marker looks like one of this build's placeholders.
     .replaceAll('/* @__PURE__ */ ', '');
 const gameJs = bundle('src/main.js');
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
