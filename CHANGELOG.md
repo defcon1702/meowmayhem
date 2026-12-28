@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.13 (Geist: Fellknäuel-Anzeige)
+- Die Anzeige, dass ein Geist wieder werfen kann, ist jetzt ein kleines Fellknäuel vor der Katze. Vorher war es ein farbiges Quadrat, das auf der Figur saß und wie ein Bildfehler aussah.
+
 ## v0.25.11 (Feinschliff: schärfere Typprüfung der Seite)
 - Im Spiel ändert sich nichts.
 - Die Typprüfung kennt jetzt die Art der Elemente auf der Seite (Eingabefeld, Auswahl, Knopf, Canvas) und meldet falsch geschriebene Eigenschaften. Bisher ließ sie an Elementen alles durch.
