@@ -9,6 +9,8 @@ const inside=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
 const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const BASE_SPEED=3.5, STEP=1/60;
+// A yarn wave sets off the balls it reaches one after the other, so a chain can be seen and read.
+const CHAIN_DELAY=.1;
 function makeBoard(live=true){
  backgroundDirty=true;
  board=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>{
@@ -33,7 +35,7 @@ function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=
 function dangerMap(extra=null){
  const map=new Map();const all=extra?[...bombs,extra]:bombs;
  let times=all.map(b=>b.t),paths=all.map(blastCells);
- for(let pass=0;pass<all.length;pass++)for(let i=0;i<all.length;i++)for(let j=0;j<all.length;j++)if(i!==j&&times[i]<times[j]&&paths[i].some(c=>c.x===all[j].x&&c.y===all[j].y))times[j]=times[i];
+ for(let pass=0;pass<all.length;pass++)for(let i=0;i<all.length;i++)for(let j=0;j<all.length;j++)if(i!==j&&times[i]+CHAIN_DELAY<times[j]&&paths[i].some(c=>c.x===all[j].x&&c.y===all[j].y))times[j]=times[i]+CHAIN_DELAY;
  all.forEach((b,i)=>paths[i].forEach(c=>{let k=key(c.x,c.y);map.set(k,Math.min(map.get(k)??Infinity,times[i]))}));
  flames.forEach(f=>map.set(key(f.x,f.y),0));return map
 }
@@ -94,11 +96,11 @@ function movement(p,d,dt){
 }
 function drop(x,y){if(Math.random()<.55){let types=['range','speed','cap','fish','laser'];items.push({x,y,type:types[rand(types.length)],age:0})}}
 function stepParticles(dt){for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0)}
-function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b),chain=[];
+function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b);
  for(let a of path){flames.push({...a,t:.55,owner:b.owner,team:b.team,center:a.x===b.x&&a.y===b.y});puff(a.x,a.y,'#ffb4d2',6);
   if(board[a.y][a.x]===2){board[a.y][a.x]=0;backgroundDirty=true;drop(a.x,a.y);puff(a.x,a.y,'#d7aa69',7)}
-  bombs.forEach(q=>{if(q.x===a.x&&q.y===a.y&&!chain.includes(q))chain.push(q)})
- }sound('burst');rumble(b);chain.forEach(explode)
+  for(const q of bombs)if(q.x===a.x&&q.y===a.y)q.t=Math.min(q.t,CHAIN_DELAY)
+ }sound('burst');rumble(b)
 }
 function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;toast({k:'toast.out',name:p.name},1.2)}}
 function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
