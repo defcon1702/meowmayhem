@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.19.0 (Kettenreaktion)
+- **Ketten zum Zusehen:** Erreicht eine Wollwelle ein anderes Knäuel, geht es nicht mehr im selben Augenblick hoch, sondern eine Zehntelsekunde später. Eine Kette läuft so sichtbar Knäuel für Knäuel durch die Arena. Gilt für eigene und fremde Knäuel, in allen Modi.
+- Die CPU-Katzen rechnen den Versatz bei ihrer Flucht mit ein.
+
 ## v0.18.0 (Menü in Bewegung)
 - **Das Menü taucht auf:** Nach dem Tastendruck auf dem Startbild ploppt das Menü in wenigen Pixelstufen auf, ebenso Pause und Rundenende.
 - **Bildschirmwechsel:** Hilfe, Einstellungen, Rangliste, Rundeneinrichtung und Online-Menü gleiten kurz herein, der Weg zurück in Gegenrichtung. Reiterwechsel bleiben ohne Animation, Eingaben werden nie aufgehalten. Bei „Bewegung reduzieren“ ist alles aus.
