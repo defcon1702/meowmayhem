@@ -1,9 +1,9 @@
 // Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
-import { meowShare } from './share.js';
+import { meowShare } from './share.ts';
 import { WORLDS, WORLD_IDS, DEFAULT_WORLD, validWorld, DIRS, STEP, position } from '../shared/index.ts';
-import { sound } from './audio.js';
-import { $, $button, $input, $select } from './dom.js';
-import { rumble } from './draw.js';
+import { sound } from './audio.ts';
+import { $, $button, $input, $select } from './dom.ts';
+import { rumble } from './draw.ts';
 import {
   setState,
   ready,
@@ -15,10 +15,10 @@ import {
   activeWorld,
   setWinner,
   puff,
-} from './game.js';
-import { renderHUD } from './hud.js';
-import { t, worldName, say } from './i18n.js';
-import { keys, keyOrder, keyboard } from './input.js';
+} from './game.ts';
+import { renderHUD } from './hud.ts';
+import { t, worldName, say } from './i18n.ts';
+import { keys, keyOrder, keyboard } from './input.ts';
 import {
   leaveMatchMenu,
   showMenu,
@@ -28,30 +28,42 @@ import {
   rulesReturn,
   renderRules,
   rulesFocus,
-} from './menu.js';
-import { actions, options, game, movement, stepParticles } from './round.js';
-function worldSelectOptions(value, label = (id) => (id === 'random' ? 'Zufall' : WORLDS[id].name)) {
+} from './menu.ts';
+import { actions, options, game, movement, stepParticles } from './round.ts';
+import type { RoundOptions } from './round.ts';
+import type { Cell, Dog, Mover, Notice, PadDirs, Player } from '../shared/index.ts';
+import type { ClientMessage, Difficulty, DirIndex, RoomInfo, ServerMessage, Snapshot } from '../server/protocol.ts';
+type ConfigMessage = Extract<ClientMessage, { type: 'config' }>;
+type InputMessage = Extract<ClientMessage, { type: 'input' }>;
+// Where the cats and the dog stood at one moment of the server's simulation, t in milliseconds.
+interface Frame {
+  t: number;
+  cats: Cell[];
+  dog: Cell | null;
+}
+function worldSelectOptions(value: string, label = (id: string) => (id === 'random' ? 'Zufall' : WORLDS[id].name)) {
   return [...WORLD_IDS, 'random']
     .map((id) => '<option value="' + id + '"' + (id === value ? ' selected' : '') + '>' + label(id) + '</option>')
     .join('');
 }
 // The page's online side. Other modules import this; the window keeps a handle for tests.
 export const meowOnline = (function () {
-  let ws = null,
-    id = null,
-    room = null,
+  let ws: WebSocket | null = null,
+    id: string | null = null,
+    room: RoomInfo | null = null,
     slot = 0,
     active = false,
     seq = 0,
-    oldOptions = null,
+    oldOptions: RoundOptions | null = null,
     boardKey = '',
     leaving = false;
-  let token = null,
-    retryTimer = null,
+  // clearTimeout takes the null of a timer that is not running, which its declaration leaves out.
+  let token: string | null = null,
+    retryTimer: number | null = null,
     retryDeadline = 0,
     reconnecting = false,
-    pending = [],
-    pred = null,
+    pending: { seq: number; dir: DirIndex | null }[] = [],
+    pred: Player | null = null,
     predAcc = 0;
   // Other cats and the dog are drawn INTERP_MS in the past, between two snapshots. Corrections of the own cat fade out over SMOOTH_S.
   // Must match the number the server announces in its hello; a page from before a format change asks for a reload.
@@ -59,9 +71,9 @@ export const meowOnline = (function () {
     INTERP_MS = 70,
     SMOOTH_S = 0.08,
     CLOCK_DRIFT_MS = 0.05;
-  let history = [],
+  let history: Frame[] = [],
     clock = -Infinity,
-    err = { x: 0, y: 0 };
+    err: Cell = { x: 0, y: 0 };
   const hosted = location.protocol === 'http:' || location.protocol === 'https:',
     SESSION = 'meow-mayhem.online-session.v2',
     NAME = 'meow-mayhem.player-name.v1',
@@ -79,23 +91,23 @@ export const meowOnline = (function () {
     } catch {}
     return playerName;
   }
-  const esc = (s) =>
+  const esc = (s: unknown) =>
     String(s ?? '').replace(
       /[&<>"']/g,
-      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c],
     );
-  const send = (m) => {
+  const send = (m: ClientMessage) => {
     if (ws?.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(m));
       return true;
     }
     return false;
   };
-  const status = (s) => {
+  const status = (s: string) => {
     const el = $('onlineStatus');
     if (el) el.textContent = s;
   };
-  function saveToken(value) {
+  function saveToken(value: string | null) {
     token = value;
     try {
       if (value) sessionStorage.setItem(SESSION, value);
@@ -112,7 +124,7 @@ export const meowOnline = (function () {
     err = { x: 0, y: 0 };
   }
   function cancelRetry() {
-    clearTimeout(retryTimer);
+    clearTimeout(retryTimer!);
     retryTimer = null;
     reconnectDeadlineReset();
   }
@@ -144,7 +156,7 @@ export const meowOnline = (function () {
       failResume(t('online.expired'));
       return;
     }
-    clearTimeout(retryTimer);
+    clearTimeout(retryTimer!);
     retryTimer = setTimeout(() => {
       if (!leaving && token) connect({ type: 'resume', token }, true);
     }, 850);
@@ -167,7 +179,7 @@ export const meowOnline = (function () {
     }
     retry();
   }
-  function failResume(msg) {
+  function failResume(msg: string) {
     cancelRetry();
     active = false;
     clearPrediction();
@@ -181,7 +193,7 @@ export const meowOnline = (function () {
     restore();
     renderEntry(msg);
   }
-  function connect(action, resume = false) {
+  function connect(action: ClientMessage, resume = false) {
     if (!oldOptions) oldOptions = { ...options };
     if (!hosted) {
       status(t('online.needsServer'));
@@ -196,7 +208,7 @@ export const meowOnline = (function () {
     leaving = false;
     const url = new URL('/ws', location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-    let current;
+    let current: WebSocket;
     try {
       current = new WebSocket(url);
       ws = current;
@@ -228,7 +240,7 @@ export const meowOnline = (function () {
       }
     };
     if (resume) {
-      clearTimeout(retryTimer);
+      clearTimeout(retryTimer!);
       retryTimer = setTimeout(() => {
         if (current === ws && reconnecting) {
           ws = null;
@@ -307,8 +319,8 @@ export const meowOnline = (function () {
     showMenu();
   }
   // Own names keep the cat next to them, so everyone finds their figure.
-  const slotLabel = (i) => {
-    const name = room.names?.[i] || CATS[i];
+  const slotLabel = (i: number) => {
+    const name = room!.names?.[i] || CATS[i];
     return name === CATS[i] ? name : name + ' · ' + CATS[i];
   };
   function renderLobby() {
@@ -382,21 +394,21 @@ export const meowOnline = (function () {
     $('copyCode').onclick = () => {
       if (navigator.clipboard?.writeText)
         navigator.clipboard
-          .writeText(room.code)
+          .writeText(room!.code)
           .then(() => status(t('online.code.copied')))
-          .catch(() => status(t('online.code.show', { code: room.code })));
-      else status(t('online.code.show', { code: room.code }));
+          .catch(() => status(t('online.code.show', { code: room!.code })));
+      else status(t('online.code.show', { code: room!.code }));
     };
     $('onlineBack').onclick = leave;
     if (host) {
-      $select('onlineTotal').value = room.total;
+      $select('onlineTotal').value = String(room.total);
       $select('onlineDifficulty').value = room.difficulty;
       $select('onlineWorld').value = world;
       const config = () =>
         send({
           type: 'config',
           total: +$select('onlineTotal').value,
-          difficulty: $select('onlineDifficulty').value,
+          difficulty: $select('onlineDifficulty').value as Difficulty,
           world: $select('onlineWorld').value,
         });
       $('onlineRules').onclick = () => openRules('online-lobby');
@@ -407,7 +419,7 @@ export const meowOnline = (function () {
       $button('onlineStart').disabled = humans.some((p) => p.connected === false);
     }
   }
-  function result(s) {
+  function result(s: { winner: Notice | string }) {
     leaveMatchMenu();
     $('overlay').hidden = false;
     const host = room?.host === id,
@@ -434,10 +446,10 @@ export const meowOnline = (function () {
     meowShare?.bind(() => result({ winner }));
   }
   // Use exactly the shared movement and collision logic; do not predict hits/drops.
-  function stepPrediction(p, dir) {
+  function stepPrediction(p: Player | null, dir: DirIndex | null) {
     if (p?.alive && !(game.players[slot]?.stun > 0)) movement(p, dir === null ? null : DIRS[dir], STEP);
   }
-  function reconcile(ack) {
+  function reconcile(ack: number) {
     const me = game.players[slot],
       before = pred && { x: pred.x + err.x, y: pred.y + err.y };
     pending = pending.filter((x) => x.seq > ack);
@@ -457,15 +469,15 @@ export const meowOnline = (function () {
     }
   }
   // Snapshot times come from the server simulation; the least delayed snapshot defines the shared clock, so network jitter does not shake the playback.
-  function record(s) {
+  function record(s: Snapshot) {
     const t = s.sim * 1000;
     clock = Math.max(clock - CLOCK_DRIFT_MS, t - performance.now());
     const frame = { t, cats: s.players.map((p) => position(p)), dog: s.dog ? position(s.dog) : null };
-    if (history.length && history.at(-1).t >= t) history[history.length - 1] = frame;
+    if (history.length && history.at(-1)!.t >= t) history[history.length - 1] = frame;
     else history.push(frame);
     if (history.length > 8) history.shift();
   }
-  function sample(pick) {
+  function sample(pick: (f: Frame) => Cell | null | undefined): Cell | null | undefined {
     if (!history.length) return null;
     const t = performance.now() + clock - INTERP_MS;
     let i = history.length - 1;
@@ -479,8 +491,9 @@ export const meowOnline = (function () {
     if (Math.abs(pb.x - pa.x) + Math.abs(pb.y - pa.y) > 1.5) return k < 1 ? pa : pb;
     return { x: pa.x + (pb.x - pa.x) * k, y: pa.y + (pb.y - pa.y) * k };
   }
-  const placed = (p, v) => (v ? { ...p, x: v.x, y: v.y, tx: v.x, ty: v.y } : p);
-  function view(p) {
+  const placed = <T extends Mover>(p: T, v: Cell | null | undefined): T =>
+    v ? { ...p, x: v.x, y: v.y, tx: v.x, ty: v.y } : p;
+  function view(p: Player) {
     if (!active) return p;
     if (p.i === slot && pred && p.alive) return placed(pred, { x: pred.x + err.x, y: pred.y + err.y });
     return placed(
@@ -488,7 +501,7 @@ export const meowOnline = (function () {
       sample((f) => f.cats[p.i]),
     );
   }
-  function viewDog(d) {
+  function viewDog(d: Dog) {
     return active
       ? placed(
           d,
@@ -496,7 +509,8 @@ export const meowOnline = (function () {
         )
       : d;
   }
-  function message(m) {
+  // 'presence' is not part of the protocol in server/protocol.ts; no server sends it.
+  function message(m: ServerMessage | { type: 'presence'; host: string }) {
     if (m.type === 'hello') {
       id = m.id;
       if (m.protocol !== PROTOCOL) {
@@ -571,7 +585,8 @@ export const meowOnline = (function () {
     if (m.type === 'snapshot' && active) {
       const s = m.data,
         was = state;
-      game.players = s.players;
+      // Snapshot cats come without the fields only the CPU and the local rules use (see PlayerSnapshot).
+      game.players = s.players as Player[];
       const k = JSON.stringify(s.board);
       if (k !== boardKey) {
         game.board = s.board;
@@ -613,7 +628,7 @@ export const meowOnline = (function () {
       renderHUD();
     }
   }
-  function tick(dirs, dt = STEP) {
+  function tick(dirs: PadDirs, dt = STEP) {
     if (active) {
       const step = Math.min(0.1, Math.max(0, dt)),
         k = Math.exp(-step / SMOOTH_S);
@@ -623,12 +638,12 @@ export const meowOnline = (function () {
     }
     if (!active || state !== 'playing' || ws?.readyState !== WebSocket.OPEN) return;
     const d = dirs[0] || keyboard(0),
-      dir = d ? d.n : null,
+      dir = d ? (d.n as DirIndex) : null,
       a = actions[0];
     predAcc += Math.min(0.1, Math.max(0, dt));
     while (predAcc + 1e-9 >= STEP) {
       predAcc = Math.max(0, predAcc - STEP);
-      const input = { type: 'input', seq: ++seq, dir, bomb: a.bomb, laser: a.laser };
+      const input: InputMessage = { type: 'input', seq: ++seq, dir, bomb: a.bomb, laser: a.laser };
       if (!send(input)) break;
       pending.push({ seq: input.seq, dir });
       if (pending.length > 120) pending.shift();
@@ -666,12 +681,12 @@ export const meowOnline = (function () {
     tick,
     lobby: renderLobby,
     rules: () => (room && room.host === id && room.status !== 'playing' ? room : null),
-    config: (change) => send({ type: 'config', ...change }),
+    config: (change: Omit<ConfigMessage, 'type'>) => send({ type: 'config', ...change }),
     neutral,
     autoResume,
     view,
     viewDog,
-    predicted: (p) => (pred?.i === p.i && p.alive ? pred : p),
+    predicted: (p: Player) => (pred?.i === p.i && p.alive ? pred : p),
     restart: () => {
       if (room?.host === id) send({ type: 'start' });
     },

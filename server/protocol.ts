@@ -1,5 +1,5 @@
 // Everything that travels between browser and server, in one place.
-// A change to any shape below is a change of format: raise PROTOCOL here and in src/online.js.
+// A change to any shape below is a change of format: raise PROTOCOL here and in src/online.ts.
 import type { Bomb, Dog, Flame, Furball, Item, Laser, Notice, Player } from '../shared/index.ts';
 
 export const PROTOCOL = 12;
@@ -9,7 +9,7 @@ export type RoomStatus = 'lobby' | 'playing' | 'ended';
 export type GameState = 'playing' | 'ended';
 // 0 down, 1 left, 2 up, 3 right: the index into DIRS in shared/rules.ts.
 export type DirIndex = 0 | 1 | 2 | 3;
-// Errors travel as codes; the browser has the wording in both languages (err.* in src/i18n.js).
+// Errors travel as codes; the browser has the wording in both languages (err.* in src/i18n.ts).
 export type ErrorCode =
   | 'in_room'
   | 'session_expired'

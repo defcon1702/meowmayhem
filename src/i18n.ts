@@ -1,7 +1,11 @@
 // Two languages, one dictionary. German is the reference; a key missing in English falls back to German.
 // The shared rules and the server never send sentences, only messages like {k:'win.cat',name:'Cleo'}; say() turns them into text here.
-import { $all } from './dom.js';
-const I18N = {
+import type { Notice } from '../shared/index.ts';
+import { $all } from './dom.ts';
+export type Lang = 'de' | 'en';
+// Values for the {placeholders} of a text; a message from the rules brings its own.
+export type TextVars = { readonly [name: string]: unknown };
+const I18N: Record<Lang, Record<string, string>> = {
   de: {
     'btn.back': '← Zurück',
     'btn.toMenu': 'Zum Menü',
@@ -468,17 +472,17 @@ const I18N = {
     'share.aria': 'Winner card: {text}',
   },
 };
-const LANGS = Object.keys(I18N),
+const LANGS = Object.keys(I18N) as Lang[],
   LANG_KEY = 'meow-mayhem.lang';
 // Order: explicit ?lang=, the stored choice, an English page (/en/), then the browser language. Anything not German reads English.
-function detectLang() {
+function detectLang(): Lang {
   try {
     const q = new URLSearchParams(location.search).get('lang');
-    if (LANGS.includes(q)) return q;
+    if (LANGS.includes(q as Lang)) return q as Lang;
   } catch (e) {}
   try {
     const s = window.localStorage.getItem(LANG_KEY);
-    if (LANGS.includes(s)) return s;
+    if (LANGS.includes(s as Lang)) return s as Lang;
   } catch (e) {}
   try {
     if (document.documentElement.lang === 'en') return 'en';
@@ -488,33 +492,34 @@ function detectLang() {
   }
 }
 export let LANG = detectLang();
-const langListeners = [];
-export function t(key, vars) {
+const langListeners: ((lang: Lang) => void)[] = [];
+export function t(key: string, vars?: TextVars): string {
+  // replace() turns whatever the function returns into text; counts come as numbers.
   const s = I18N[LANG][key] ?? I18N.de[key] ?? key;
-  return vars ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : s;
+  return vars ? s.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] ?? '') as string) : s;
 }
 // Text for a message from the rules or the server; plain strings pass through.
-export function say(m) {
-  return m && typeof m === 'object' ? t(String(m.k), m) : String(m ?? '');
+export function say(m: Notice | string | null | undefined): string {
+  return m && typeof m === 'object' ? t(String(m.k), m as Notice & TextVars) : String(m ?? '');
 }
-export function worldName(id) {
+export function worldName(id: string): string {
   return t('world.' + id);
 }
-export function worldShort(id) {
+export function worldShort(id: string): string {
   return t('world.' + id + '.short');
 }
 function applyStaticText(root = document) {
   if (!root.querySelectorAll) return;
   $all(root, '[data-i18n]').forEach((el) => {
-    el.textContent = t(el.dataset.i18n);
+    el.textContent = t(el.dataset.i18n!);
   });
-  $all(root, '[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
-  $all(root, '[data-i18n-placeholder]').forEach((el) => el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder)));
+  $all(root, '[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria!)));
+  $all(root, '[data-i18n-placeholder]').forEach((el) => el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder!)));
 }
-export function onLang(fn) {
+export function onLang(fn: (lang: Lang) => void) {
   langListeners.push(fn);
 }
-export function setLang(next) {
+export function setLang(next: Lang) {
   if (!LANGS.includes(next)) return;
   LANG = next;
   try {

@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.14 (Seite in TypeScript)
+- Im Spiel ändert sich nichts.
+- Die Skripte der Seite sind jetzt TypeScript und werden streng geprüft, wie Server und Regeln.
+- Die ausgelieferte Seite läuft jetzt im Strict-Modus von JavaScript, so wie sie schon immer getestet wurde. Bisher fehlte er im Docker-Build.
+
 ## v0.25.12 (Aufräumen)
 - Im Spiel ändert sich nichts.
 - Eine nicht mehr benutzte Funktion der Rangliste ist entfernt; die Reiter der Rangliste haben dafür einen Test an der fertigen Seite.

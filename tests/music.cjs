@@ -42,8 +42,8 @@ const ctx = vm.createContext({
 });
 // music.js and the settings are the real modules; menu and game are stand-ins that read the values set on the context.
 vm.runInContext(
-  "const modules={'./menu.js':{currentScreen:()=>matchMenu||state,isFront:()=>front,get matchMenu(){return matchMenu}},'./game.js':{get activeWorld(){return activeWorld}}};globalThis.require=id=>modules[id];\n" +
-    require('./bundle.cjs').bundle('src/music.js', { external: ['./menu.js', './game.js'] }),
+  "const modules={'./menu.ts':{currentScreen:()=>matchMenu||state,isFront:()=>front,get matchMenu(){return matchMenu}},'./game.ts':{get activeWorld(){return activeWorld}}};globalThis.require=id=>modules[id];\n" +
+    require('./bundle.cjs').bundle('src/music.ts', { external: ['./menu.ts', './game.ts'] }),
   ctx,
 );
 const tick = (o = {}) => {

@@ -21,7 +21,7 @@ const { JSDOM } = require(process.env.JSDOM_PATH || 'jsdom');
       fillStyle: '',
     };
   };
-  w.eval(fs.readFileSync(path.join(__dirname, '../src/pixel-ui.js'), 'utf8'));
+  w.eval(require('./bundle.cjs').bundle('src/pixel-ui.ts'));
   const label = (q) => d.querySelector(q + ' .pixel-sr')?.textContent;
   assert.equal(label('#button'), 'SOUND AN');
   assert.equal(label('.clock>span'), '02:30');

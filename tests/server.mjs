@@ -489,11 +489,11 @@ console.log(
     assert.equal(cspHost(h), '', String(h));
   console.log('PASS addresses: forwarded header only from a private peer, private ranges, CSP host.');
 }
-// One protocol number: the server's lives in server/protocol.ts, the page's in src/online.js, and they must agree.
+// One protocol number: the server's lives in server/protocol.ts, the page's in src/online.ts, and they must agree.
 {
   const { PROTOCOL } = await import('../server/protocol.ts'),
     fs = await import('node:fs'),
-    page = Number(fs.readFileSync('src/online.js', 'utf8').match(/PROTOCOL\s*=\s*(\d+)/)[1]);
+    page = Number(fs.readFileSync('src/online.ts', 'utf8').match(/PROTOCOL\s*=\s*(\d+)/)[1]);
   assert.equal(page, PROTOCOL);
   const hello = [];
   const svc = createRoomService({ send: (c, m) => hello.push(m) });

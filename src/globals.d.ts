@@ -20,9 +20,9 @@ declare const ASSETS: {
 // Online, winner card and soundtrack also hang at the window, where tests and the browser console reach them.
 // Modules import them instead.
 interface Window {
-  meowOnline?: typeof import('./online.js').meowOnline;
-  meowShare?: typeof import('./share.js').meowShare;
-  meowMusic?: typeof import('./music.js').meowMusic;
+  meowOnline?: typeof import('./online.ts').meowOnline;
+  meowShare?: typeof import('./share.ts').meowShare;
+  meowMusic?: typeof import('./music.ts').meowMusic;
   // A loose bag for tests and the console, on purpose: what hangs there changes with every test that needs to look inside.
   meowDebug?: any;
   // Safari before 14.1.
