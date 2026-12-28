@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.12 (Aufräumen)
+- Im Spiel ändert sich nichts.
+- Eine nicht mehr benutzte Funktion der Rangliste ist entfernt; die Reiter der Rangliste haben dafür einen Test an der fertigen Seite.
+- Build und Tests bündeln mit denselben Optionen aus einer Datei (`bundle-options.json`).
+
 ## v0.25.11 (Feinschliff: schärfere Typprüfung der Seite)
 - Im Spiel ändert sich nichts.
 - Die Typprüfung kennt jetzt die Art der Elemente auf der Seite (Eingabefeld, Auswahl, Knopf, Canvas) und meldet falsch geschriebene Eigenschaften. Bisher ließ sie an Elementen alles durch.

@@ -91,18 +91,9 @@ const PAGES = {
 };
 // The page's scripts are ES modules (entry src/main.js); the shared rules and arenas are TypeScript modules the server imports directly.
 // esbuild joins them into the one inline script. Nothing is dropped or renamed, so the page stays readable in the browser's tools.
+// The options are in bundle-options.json, which tests/bundle.cjs reads too: tests run the code the way the page does.
 const bundle = (entry) =>
-  buildSync({
-    entryPoints: [path.join(root, entry)],
-    bundle: true,
-    format: 'iife',
-    target: 'es2022',
-    charset: 'utf8',
-    legalComments: 'none',
-    treeShaking: false,
-    write: false,
-    logLevel: 'warning',
-  })
+  buildSync({ ...JSON.parse(read('bundle-options.json')), entryPoints: [path.join(root, entry)] })
     .outputFiles[0].text // esbuild marks side-effect-free calls for minifiers; the marker looks like one of this build's placeholders.
     .replaceAll('/* @__PURE__ */ ', '');
 const gameJs = bundle('src/main.js');

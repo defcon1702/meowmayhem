@@ -160,8 +160,6 @@ assert.deepEqual(getRanking().versus.wins, [1, 0, 0, 0]);
 ev('finish("repeat",0);openRanking()');
 assert.equal(ev('state'), 'leaderboard');
 assert.equal(ev('rankMode'), 'versus');
-ev('rankSwitch(1)');
-assert.equal(ev('rankMode'), 'solo');
 ev('closeRanking()');
 assert.equal(ev('state'), 'ended');
 assert.equal(getRanking().versus.wins[0], 1);
