@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.13.0 (Spielernamen online)
+- **Eigener Name:** Im Online-Menü lässt sich ein Name mit bis zu 12 Zeichen eintragen. Er steht im Warteraum, auf der Spielerkarte, in Meldungen und auf der Siegerkarte. Wer nichts einträgt, heißt wie seine Katze. Der Name bleibt im Browser gespeichert.
+- **Eindeutig:** Wählen zwei denselben Namen, bekommt der spätere eine Zahl dahinter. Buchstaben, Ziffern und einfache Satzzeichen sind erlaubt, alles andere entfernt der Server.
+
 ## v0.10.1 (Kartenauswahl)
 - **Arenen erkennbar:** Die Karten unter „Spielen“ sind deutlich größer und zeigen statt der ganzen Arena einen Ausschnitt mit dem Thema: Koi-Teich, Sofa, Empfang, Festbude, Mochi-Küche. „Zufall“ zeigt einen Streifen aus jeder Arena. Die Größe richtet sich nach dem Fenster.
 

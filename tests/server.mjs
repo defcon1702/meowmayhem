@@ -36,3 +36,16 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  // A flood keeps only the newest inputs but never loses the bomb request.
  for(let s=6;s<16;s++)svc.receive(p,{type:'input',seq:s,dir:null,bomb:s===6});assert.equal(svc.rooms.values().next().value.members[0].queue.length,3);tick(2);assert.equal(snap().acks[0],14);assert.ok(snap().data.bombs.some(b=>b.owner===0));tick(2);assert.equal(snap().acks[0],15);
  console.log('PASS input queue: one input per tick, burst order kept, direction held when starved, bounded queue, bomb request survives overflow.');}
+
+// Player names: cleaned by the server, unique per round, part of snapshots, results and rematches.
+{const {cleanName,slotNames}=await import('../server/rooms.mjs');
+ for(const [raw,want] of [['  Mia   Lou ','Mia Lou'],['Jörg ß','Jörg ß'],['<img src=x>','img srcx'],['abcdefghijklmnop','abcdefghijkl'],['a\u202Eb\u200Bc\u0000','abc'],['e\u0301\u0301\u0301\u0301','é\u0301'],['😺😺',''],['   ',''],[null,''],[{},''],[42,''],['x'.repeat(1e4),'x'.repeat(12)]])assert.equal(cleanName(raw),want,JSON.stringify(raw)?.slice(0,40));
+ assert.deepEqual(slotNames(['Mia','mia','',''],4),['Mia','mia 2','Suri','Kiana']);assert.deepEqual(slotNames(['','Cleo','Kiana'],4),['Cleo','Cleo 2','Kiana','Kiana 2']);
+ const got=new Map(),svc=createRoomService({now:()=>time,send:(c,m)=>{if(!got.has(c))got.set(c,[]);got.get(c).push(JSON.parse(JSON.stringify(m)))}}),of=(c,type)=>got.get(c).findLast(m=>m.type===type),p={},q={};
+ svc.attach(p);svc.attach(q);svc.receive(p,{type:'create',name:'Mia'});svc.receive(q,{type:'join',code:of(p,'room').code,name:'MIA'});assert.deepEqual(of(p,'room').names,['Mia','MIA 2','Suri','Kiana']);
+ svc.receive(p,{type:'config',total:2});svc.receive(p,{type:'start'});assert.deepEqual(of(q,'snapshot').data.players.map(x=>x.name),['Mia','MIA 2']);
+ svc.detach(q);const q2={};svc.attach(q2);svc.receive(q2,{type:'resume',token:of(q,'session').token});assert.deepEqual(of(q2,'room').names,['Mia','MIA 2'],'a reconnect keeps the name');
+ svc.receive(p,{type:'leave'});for(let i=0;i<3;i++){time+=1000/60;svc.tick()}assert.deepEqual(of(q2,'snapshot').data.winner,{k:'win.cat',name:'MIA 2'});assert.deepEqual(of(q2,'room').names,['MIA','Leo'],'the next round starts with fresh names');
+ // Time up: the winner on hearts is called by the chosen name as well.
+ const e=createEngine(2,2,'normal','koi-sakura',['Mia','Bo']);for(let i=0;i<60*160&&e.state==='playing';i++){if(i===60)e.input(1,{bomb:true});e.step()}assert.equal(e.state,'ended');const w=e.snapshot();if(w.winner.k==='win.cat')assert.ok(['Mia','Bo'].includes(w.winner.name));
+ console.log('PASS player names: cleaned, limited, unique, kept on reconnect, used in snapshots and results.');}

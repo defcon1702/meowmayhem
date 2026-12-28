@@ -103,7 +103,8 @@ function menuKey(e){
  if(e.code==='Tab'){document.body.dataset.nav='1';return}
  if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'){
   if(e.repeat){if(!typing)stop();return}
-  if(typing){if(e.code!=='Space'){stop();$('joinRoom')?.click()}return}
+  // Enter in the room code joins; in the name field it moves on to the main button.
+  if(typing){if(e.code!=='Space'){stop();if(el.id==='roomCode')$('joinRoom').click();else focusOn(primaryButton())}return}
   // A focused control handles the key itself.
   if(!el){stop();activate()}
  }
