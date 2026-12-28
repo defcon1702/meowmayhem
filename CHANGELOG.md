@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.8 (Formatierer)
+- Im Spiel ändert sich nichts.
+- Der Code ist einheitlich formatiert (Prettier); die Zeilen mit mehreren hundert Zeichen sind weg. `npm test` prüft das Format mit.
+
 ## v0.25.7 (Typprüfung der Seite)
 - Im Spiel ändert sich nichts.
 - `npm test` prüft jetzt auch die Skripte der Seite auf falsche Namen, Felder und Importe.

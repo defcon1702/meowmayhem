@@ -1,14 +1,16 @@
 {
   "name": "meow-mayhem",
-  "version": "0.25.7",
+  "version": "0.25.8",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "start": "node server/server.ts",
+    "format": "prettier --write \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs",
+    "format:check": "prettier --check \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs",
     "typecheck": "tsc && tsc -p tsconfig.page.json",
-    "test": "npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
+    "test": "npm run format:check && npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
     "test:all": "npm test && npm run test:ui && node tests/transport.mjs",
     "test:transport": "node tests/transport.mjs",
     "compose": "node tools/compose_arena.mjs",
@@ -26,6 +28,7 @@
     "@types/ws": "8.18.2",
     "esbuild": "0.28.2",
     "jsdom": "31.3.0",
+    "prettier": "3.10.3",
     "typescript": "7.1.2"
   }
 }
