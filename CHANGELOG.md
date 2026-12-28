@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.14.0 (Schwanzwedeln)
+- **Die Katzen wedeln mit dem Schwanz:** Jede Katze wedelt für sich alle paar Sekunden in zwei kurzen Schwüngen, in allen vier Blickrichtungen. Gilt für die neuen Katzen in der Arena; wer im System „Bewegung reduzieren“ eingestellt hat, sieht kein Wedeln.
+- **Schlankere Kontur:** Bei Cleo und Kiana ist der Schwanz von hinten nur noch einfach umrandet.
+
 ## v0.13.0 (Zwinkern)
 - **Die Katzen zwinkern:** Jede Katze blinzelt für sich alle paar Sekunden, manchmal doppelt. Gilt für die neuen Katzen in der Arena; wer im System „Bewegung reduzieren“ eingestellt hat, sieht kein Zwinkern.
 
