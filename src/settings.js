@@ -9,15 +9,18 @@ const DEFAULT_KEYS=[
 const DEVICES=['auto','keyboard',...Array.from({length:PAD_COUNT},(_,i)=>'pad'+i)];
 // Escape always pauses. Ctrl, Alt and Meta would trigger browser shortcuts (Ctrl+W closes the tab), Tab and F keys belong to the browser.
 const bindable=code=>typeof code==='string'&&/^[A-Za-z][A-Za-z0-9]{0,23}$/.test(code)&&!/^(Escape|Tab|CapsLock|Unidentified|ContextMenu|(Control|Alt|Meta|OS)(Left|Right)?|F\d+)$/.test(code);
+// Two casts: the cats redrawn for the 32 px grid, and the previous set as a fallback.
+const LOOKS=['grid','classic'];
 function defaultSettings(){
  // Motion effects start switched off for people who ask their system for less motion.
  let calm=false;try{calm=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}catch(e){}
- return {music:{on:true,level:LEVEL_DEFAULT},sound:{on:true,level:LEVEL_DEFAULT},rumble:!calm,shake:!calm,pads:true,players:DEFAULT_KEYS.map(keys=>({device:'auto',keys:{...keys}})),labels:{}};
+ return {music:{on:true,level:LEVEL_DEFAULT},sound:{on:true,level:LEVEL_DEFAULT},rumble:!calm,shake:!calm,pads:true,look:LOOKS[0],players:DEFAULT_KEYS.map(keys=>({device:'auto',keys:{...keys}})),labels:{}};
 }
 function normalizeSettings(raw){
  const s=defaultSettings(),bool=(v,d)=>typeof v==='boolean'?v:d;
  for(const k of ['music','sound']){const r=raw?.[k];s[k].on=bool(r?.on,s[k].on);if(Number.isInteger(r?.level)&&r.level>=1&&r.level<=LEVEL_MAX)s[k].level=r.level}
  for(const k of ['rumble','shake','pads'])s[k]=bool(raw?.[k],s[k]);
+ if(LOOKS.includes(raw?.look))s.look=raw.look;
  s.players.forEach((p,i)=>{const d=raw?.players?.[i]?.device;if(DEVICES.includes(d))p.device=d});
  if(s.players[0].device.startsWith('pad')&&s.players[0].device===s.players[1].device)s.players[1].device='auto';
  // Bindings are taken over only as a complete set without duplicates; anything else falls back to the default keys.

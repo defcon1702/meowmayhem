@@ -12,7 +12,7 @@ function boot(raw,{calm=false,blocked=false}={}){
 }
 const pad=(index,{x=0,press=[]}={})=>({index,connected:true,axes:[x,0],buttons:Array.from({length:16},(_,i)=>({pressed:press.includes(i)}))});
 // Storage: defaults, broken data, partial data, blocked storage, reduced motion.
-{const d=boot();assert.equal(d.json('settings').sound.level,7);assert.equal(d.ev("volume('music')"),1);assert.equal(d.ev('settings.shake'),true);
+{const d=boot();assert.equal(d.json('settings').sound.level,7);assert.equal(d.ev("volume('music')"),1);assert.equal(d.ev('settings.shake'),true);assert.equal(d.ev('settings.look'),'grid');assert.equal(boot({look:'classic'}).ev('settings.look'),'classic');assert.equal(boot({look:'x'}).ev('settings.look'),'grid');
  for(const bad of ['{','null','[]','{"sound":{"level":99,"on":"x"},"players":[{"device":"pad9","keys":{"up":"KeyX"}}]}'])assert.deepEqual(boot(bad).json('settings'),d.json('settings'),bad);
  const c=boot(undefined,{calm:true});assert.equal(c.ev('settings.shake||settings.rumble'),false);assert.equal(boot({shake:true},{calm:true}).ev('settings.shake'),true);
  const b=boot(undefined,{blocked:true});b.ev("setLevel('sound',2)");assert.equal(b.ev('settings.sound.level'),2);
