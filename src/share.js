@@ -82,7 +82,7 @@ import {cats,sprite,imgs,catRect} from './sprites.js';
   // The grid cats are enlarged by whole pixels to the size of the previous artwork (96 px).
   const grid=settings.look==='grid',sprites=last.cats.map(i=>grid?cats[i][0]:sprite(imgs.cats,catRect(i,0),190,96)),k=f.cat.scale*(grid?3:1),gap=8*f.cat.scale,total=sprites.reduce((a,s)=>a+s.width*k,0)+gap*(sprites.length-1),floor=Math.round(f.cat.cy+Math.max(...sprites.map(s=>s.height))*k/2);let cx=Math.round(f.cat.cx-total/2);
   for(const s of sprites){x.drawImage(s,cx,floor-s.height*k,s.width*k,s.height*k);cx+=s.width*k+gap}
-  const t=f.text;if(t.plate){x.fillStyle='#150e23cc';x.fillRect(...t.plate)}
+  const t=f.text;if(t.plate){x.fillStyle='#150e23cc';const [px,py,pw,ph]=t.plate;x.fillRect(px,py,pw,ph)}
   x.textAlign='center';x.textBaseline='top';let y=t.y;
   const lines=[[headline(),'#ffce85'],[last.occasion?title():'','#fff0d4'],[facts(),'#ef9cae']];
   lines.forEach(([text,color],i)=>{if(text){x.fillStyle=color;fitted(x,text,t.sizes[i],t.width);x.fillText(text,t.cx,y)}y+=t.gaps[i]||0});

@@ -27,7 +27,8 @@ export interface Bomb extends BlastSource{
 export type BombLike=BlastSource&{t:number}&Partial<Bomb>;
 export interface Flame extends Cell{t:number;owner:number;team:number;center:boolean}
 export interface Item extends Cell{type:string;age:number}
-export interface Particle extends Cell{t:number;vx:number;vy:number}
+// The rules only move and age particles; colour and size are the page's, which draws them.
+export interface Particle extends Cell{t:number;vx:number;vy:number;color?:string;size?:number}
 export interface Aim extends Cell{dx:number;dy:number}
 export interface Furball extends Aim{go:number;owner:number;team:number}
 export interface Laser extends Cell{from:Cell;team:number;t:number}

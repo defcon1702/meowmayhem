@@ -1,14 +1,14 @@
 {
   "name": "meow-mayhem",
-  "version": "0.25.6",
+  "version": "0.25.7",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "start": "node server/server.ts",
-    "typecheck": "tsc",
-    "test": "tsc && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
+    "typecheck": "tsc && tsc -p tsconfig.page.json",
+    "test": "npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
     "test:all": "npm test && npm run test:ui && node tests/transport.mjs",
     "test:transport": "node tests/transport.mjs",
     "compose": "node tools/compose_arena.mjs",
