@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.17 (Geist: Fellknäuel-Anzeige)
+- Die Anzeige, dass ein Geist wieder werfen kann, ist jetzt ein kleines Fellknäuel vor der Katze. Vorher war es ein farbiges Quadrat, das auf der Figur saß und wie ein Bildfehler aussah.
+
 ## v0.25.16 (Steuerung auf dem Handy)
 - Auf Touch-Geräten lässt sich spielen: Links erscheint ein Steuerknüppel dort, wo der Daumen aufsetzt, und wandert mit. Rechts liegen durchscheinende Knöpfe für Knäuel und Laser; der Laser-Knopf zeigt sich nur, solange eine Ladung da ist.
 - Die Bedienung erscheint erst nach der ersten Berührung und nur in der Runde. Sie steuert die erste Katze, auch online.

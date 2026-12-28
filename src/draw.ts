@@ -322,7 +322,7 @@ export function draw() {
       ctx.fillText('P' + (p.i + 1), Math.round(x), Math.round(y - 21));
     }
   }
-  // Ghosts float on the rim, half transparent, looking into the arena; a dot in their colour shows that a fur ball is ready.
+  // Ghosts float on the rim, half transparent, looking into the arena; a small fur ball in front of them shows that one is ready to throw.
   for (const p of game.players) {
     const g = p.ghost;
     if (p.alive || !g) continue;
@@ -335,10 +335,19 @@ export function draw() {
     ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y + 12 - img.height));
     ctx.globalAlpha = 1;
     if (a && g.cool <= 0) {
+      // In front of the cat and clear of its sprite, in the colours of the flying fur ball.
+      const bx = Math.round(x + a.dx * 19),
+        by = Math.round(a.dy > 0 ? y + 17 : a.dy < 0 ? y - 25 : y - 1);
       ctx.fillStyle = '#2a1512';
-      ctx.fillRect(Math.round(x + a.dx * 15) - 3, Math.round(y - 4 + a.dy * 15) - 3, 6, 6);
-      ctx.fillStyle = COLORS[p.i];
-      ctx.fillRect(Math.round(x + a.dx * 15) - 2, Math.round(y - 4 + a.dy * 15) - 2, 4, 4);
+      ctx.fillRect(bx - 3, by - 4, 5, 7);
+      ctx.fillRect(bx - 4, by - 3, 7, 5);
+      ctx.fillStyle = '#d9b48a';
+      ctx.fillRect(bx - 2, by - 3, 3, 5);
+      ctx.fillRect(bx - 3, by - 2, 5, 3);
+      ctx.fillStyle = '#f3dcc0';
+      ctx.fillRect(bx - 2, by - 2, 2, 2);
+      ctx.fillStyle = '#b98f66';
+      ctx.fillRect(bx, by, 1, 1);
     }
   }
   for (const f of game.furballs) {
