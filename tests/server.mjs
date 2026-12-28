@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';import {createRoomService} from '../server/rooms.ts';import {createEngine} from '../server/engine.generated.mjs';
+import assert from 'node:assert/strict';import {createRoomService} from '../server/rooms.ts';import {createEngine} from '../server/engine.ts';
 let time=0;const received=new Map();const service=createRoomService({now:()=>time,send:(c,m)=>{if(!received.has(c))received.set(c,[]);received.get(c).push(JSON.parse(JSON.stringify(m)))}});const a={},b={},c={},d={},e={};for(const p of [a,b,c,d,e])assert.ok(service.attach(p));const last=(p,type)=>received.get(p).findLast(m=>m.type===type);const tx=(p,m)=>service.receive(p,m);const step=n=>{for(let i=0;i<n;i++){time+=1000/60;service.tick()}};
 tx(a,{type:'create'});const code=last(a,'room').code;assert.match(code,/^[A-Z2-9]{6}$/);tx(b,{type:'join',code});assert.equal(last(b,'room').humans.length,2);tx(b,{type:'config',total:2});assert.equal(last(a,'room').total,4);tx(a,{type:'config',total:2,world:'vet-clinic'});assert.equal(last(a,'room').total,2);assert.equal(last(b,'room').world,'vet-clinic');tx(b,{type:'start'});assert.equal(service.rooms.get(code).status,'lobby');tx(a,{type:'start'});assert.equal(last(a,'start').slot,0);assert.equal(last(b,'start').slot,1);assert.equal(last(a,'snapshot').data.players.length,2);assert.equal(last(a,'snapshot').data.world,'vet-clinic');assert.equal(last(b,'start').world,'vet-clinic');
 tx(a,{type:'input',seq:1,dir:3,bomb:true,slot:1,x:12});tx(b,{type:'input',seq:1,dir:1});step(4);let snap=last(a,'snapshot').data;assert.ok(snap.players[0].x>0);assert.ok(snap.players[1].x<12);assert.ok(snap.bombs.some(z=>z.owner===0));assert.ok(!snap.bombs.some(z=>z.owner===1));assert.deepEqual(snap,last(b,'snapshot').data);
@@ -95,3 +95,15 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
 {const {PROTOCOL}=await import('../server/protocol.ts'),fs=await import('node:fs'),page=Number(fs.readFileSync('src/online.js','utf8').match(/PROTOCOL=(\d+)/)[1]);
  assert.equal(page,PROTOCOL);const hello=[];const svc=createRoomService({send:(c,m)=>hello.push(m)});svc.attach({});assert.equal(hello[0].protocol,PROTOCOL);
  console.log('PASS protocol number: page and server agree, hello carries it.');}
+// Every engine has its own game: two rounds played in turns end exactly like the same rounds played one after the other.
+{const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296},real=Math.random;
+ const make=world=>createEngine(1,3,'hard',world,[],true,{}),drive=(e,n)=>{e.input(0,{dir:n%4,bomb:n%37===0,laser:false});e.step()},end=e=>JSON.stringify(e.snapshot());
+ try{
+  Math.random=seeded(7);const a=make('living-room');for(let n=0;n<1500;n++)drive(a,n);const alone=end(a);
+  // The second game draws from its own random numbers, so the first one's are not disturbed.
+  const first=seeded(7),second=seeded(99);Math.random=first;const b=make('living-room');Math.random=second;const c=make('koi-sakura');
+  for(let n=0;n<1500;n++){Math.random=first;drive(b,n);Math.random=second;drive(c,n)}
+  assert.equal(end(b),alone,'a second game running alongside changes nothing');assert.notEqual(end(c),alone);
+  assert.equal(JSON.parse(end(c)).world,'koi-sakura');assert.ok(JSON.parse(alone).sim>24);
+ }finally{Math.random=real}
+ console.log('PASS game instances: two engines side by side do not share state.');}

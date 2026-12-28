@@ -6,7 +6,7 @@ function boot(raw,{calm=false,blocked=false}={}){
  const stub=()=>({hidden:false,innerHTML:'',textContent:'',style:{},classList:{toggle(){},add(){}},setAttribute(){},focus(){},getContext:()=>({}),querySelectorAll:()=>[],querySelector:()=>null,add(){},value:''});
  const localStorage={getItem:k=>{if(blocked)throw Error('blocked');return stored.get(k)??null},setItem:(k,v)=>{if(blocked)throw Error('blocked');stored.set(k,v)}};
  const ctx=vm.createContext({console,performance:{now:()=>1000},document:{getElementById(id){if(!elems.has(id))elems.set(id,stub());return elems.get(id)},activeElement:{}},navigator:{language:'de-DE',getGamepads:()=>world.pads},window:{addEventListener(k,f){handlers[k]=f},localStorage,matchMedia:()=>({matches:calm})},Option:function(){},Math});
- vm.runInContext(['i18n','settings','worlds','rules','settings-panel','menu','game'].map(f=>read('src/'+f+'.js')).join('\n').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,''),ctx);
+ vm.runInContext(['src/i18n.js','src/settings.js','.test/shared.js','src/shared-globals.js','src/rules-bridge.js','src/settings-panel.js','src/menu.js','src/game.js'].map(read).join('\n').replace(/loadArt\(\)\.catch\(e=>\{[^\n]*\}\);/,''),ctx);
  const ev=s=>vm.runInContext(s,ctx),json=s=>JSON.parse(ev('JSON.stringify('+s+')'));ev('ready=true;renderHUD=()=>{};sound=()=>{}');
  return {ev,json,stored,world,elems,key:(code,extra={})=>handlers.keydown({code,key:code,preventDefault(){this.stopped=true},...extra})};
 }
