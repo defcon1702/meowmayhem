@@ -3,7 +3,7 @@
 import { meowOnline } from './online.js';
 import { meowShare } from './share.js';
 import { DROPS, clamp } from '../shared/index.ts';
-import { $ } from './dom.js';
+import { $, $all, $one, $canvas, $image, $select } from './dom.js';
 import {
   state,
   setState,
@@ -152,15 +152,15 @@ export function showSetup() {
   );
   const panel = $('panel');
   bindWorldPicker(panel, chooseWorld);
-  panel.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
-  const c = $('cpu');
+  $all(panel, '[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  const c = $select('cpu');
   for (let i = cpuMin(); i <= cpuMax(); i++) c.add(new Option(String(i), String(i)));
   c.value = String(options.cpu);
   c.onchange = () => {
     options.cpu = +c.value;
     modeCounts[options.mode] = options.cpu;
   };
-  $('difficulty').value = options.difficulty;
+  $select('difficulty').value = options.difficulty;
   $('difficulty').onchange = (e) => (options.difficulty = /** @type {HTMLSelectElement} */ (e.target).value);
   $('rules').onclick = () => openRules('setup');
   $('start').onclick = start;
@@ -281,7 +281,7 @@ export function renderRules(focus = '') {
       '</button>',
   );
   const panel = $('panel');
-  panel.querySelectorAll('[data-item]').forEach((b) => {
+  $all(panel, '[data-item]').forEach((b) => {
     const type = b.dataset.item,
       flip = () =>
         changeRules(
@@ -294,16 +294,14 @@ export function renderRules(focus = '') {
     };
     b.parentElement.onclick = flip;
   });
-  panel
-    .querySelectorAll('[data-rule]')
-    .forEach(
-      (b) =>
-        (b.onclick = () =>
-          changeRules({ [b.dataset.rule]: r[b.dataset.rule] === false }, '[data-rule="' + b.dataset.rule + '"]')),
-    );
+  $all(panel, '[data-rule]').forEach(
+    (b) =>
+      (b.onclick = () =>
+        changeRules({ [b.dataset.rule]: r[b.dataset.rule] === false }, '[data-rule="' + b.dataset.rule + '"]')),
+  );
   $('rulesReset').onclick = () => changeRules({ off: [], flaps: true, ghosts: true, dog: true }, '#rulesReset');
   $('rulesBack').onclick = closeRules;
-  if (focus) panel.querySelector(focus)?.focus();
+  if (focus) $one(panel, focus)?.focus();
 }
 function openHelp() {
   const from = currentScreen();
@@ -390,15 +388,13 @@ function renderHelp() {
       t('btn.back') +
       '</button>',
   );
-  $('panel')
-    .querySelectorAll('[data-tab]')
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          helpTab = b.dataset.tab;
-          renderHelp();
-        }),
-    );
+  $all($('panel'), '[data-tab]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        helpTab = b.dataset.tab;
+        renderHelp();
+      }),
+  );
   $('helpBack').onclick = closeHelp;
 }
 
@@ -463,8 +459,8 @@ export function closeMatchMenu() {
 
 // One place that reacts to a changed screen: scene for the CSS, focus, and nothing behind an open screen can be reached by Tab.
 function focusables() {
-  return [...$('overlay').querySelectorAll('button,select,input,a[href]')].filter(
-    (e) => !e.disabled && e.getBoundingClientRect().width > 0,
+  return [...$all($('overlay'), 'button,select,input,a[href]')].filter(
+    (e) => !(/** @type {HTMLButtonElement} */ (e).disabled) && e.getBoundingClientRect().width > 0,
   );
 }
 function focusKey(el) {
@@ -473,7 +469,7 @@ function focusKey(el) {
   return a ? '[' + a.name + '="' + a.value + '"]' : '';
 }
 function focused() {
-  const el = document.activeElement;
+  const el = /** @type {HTMLElement | null} */ (document.activeElement);
   return el && el !== $('panel') && $('overlay').contains(el) ? el : null;
 }
 // How a screen arrives: the panel pops up after the splash and over a round, slides in from the right going deeper and from the left going back.
@@ -512,7 +508,7 @@ export function syncScreen() {
     document.body.dataset.scene = isFront() ? 'front' : 'round';
     $('stage').inert = open;
     if (s === 'playing') focusMemory = {};
-    if (!open) document.activeElement?.blur?.();
+    if (!open) /** @type {HTMLElement | null} */ (document.activeElement)?.blur?.();
   }
   // New markup replaces the focused button; put the focus back where it was on this screen.
   if (open && (!$('overlay').contains(document.activeElement) || (changed && !focused()))) {
@@ -525,7 +521,7 @@ function inputPaused() {
   return performance.now() - screenAt < (INPUT_PAUSE[currentScreen()] || 0);
 }
 function primaryButton() {
-  return $('panel').querySelector('.play:not(:disabled)');
+  return $one($('panel'), '.play:not(:disabled)');
 }
 function focusOn(el) {
   document.body.dataset.nav = '1';
@@ -555,7 +551,7 @@ function moveFocus(dir) {
     focusOn(primaryButton() || list[0]);
     return;
   }
-  if (!vertical && (el.tagName === 'SELECT' || el.type === 'range')) {
+  if (!vertical && (el.tagName === 'SELECT' || /** @type {HTMLInputElement} */ (el).type === 'range')) {
     document.body.dataset.nav = '1';
     adjust(el, sign);
     return;
@@ -589,7 +585,8 @@ function activate() {
   const el = focused();
   if (!el) primaryButton()?.click();
   else if (el.tagName === 'SELECT') {
-    el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+    const select = /** @type {HTMLSelectElement} */ (el);
+    select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
     el.dispatchEvent(new Event('change'));
   } else if (el.tagName !== 'INPUT') el.click();
 }
@@ -613,7 +610,7 @@ function goBack() {
 }
 export function menuKey(e) {
   const el = focused(),
-    typing = el?.tagName === 'INPUT' && el.type !== 'range',
+    typing = el?.tagName === 'INPUT' && /** @type {HTMLInputElement} */ (el).type !== 'range',
     s = currentScreen(),
     stop = () => e.preventDefault();
   if (s === 'splash') {
@@ -727,12 +724,12 @@ document.addEventListener?.('click', () => {
 
 // Backdrop behind the menus.
 export function drawFront() {
-  const c = $('frontArt'),
+  const c = $canvas('frontArt'),
     img = imgs.splash;
   c.width = img.width;
   c.height = img.height;
   c.getContext('2d').drawImage(img, 0, 0);
-  $('logo').src = ASSETS.share.logo;
+  $image('logo').src = ASSETS.share.logo;
 }
 // A screen laid over the running online match: 'match', 'help' or 'settings'.
 export function showInMatch(screen) {

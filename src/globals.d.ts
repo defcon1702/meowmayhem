@@ -23,13 +23,8 @@ interface Window {
   meowOnline?: typeof import('./online.js').meowOnline;
   meowShare?: typeof import('./share.js').meowShare;
   meowMusic?: typeof import('./music.js').meowMusic;
+  // A loose bag for tests and the console, on purpose: what hangs there changes with every test that needs to look inside.
   meowDebug?: any;
   // Safari before 14.1.
   webkitAudioContext?: typeof AudioContext;
-}
-
-// Elements come out of getElementById and querySelector without their kind (input, canvas, select ...).
-// Properties TypeScript does not know on a plain element are therefore let through; the ones it knows keep their types.
-interface Element {
-  [property: string]: any;
 }

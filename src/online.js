@@ -2,7 +2,7 @@
 import { meowShare } from './share.js';
 import { WORLDS, WORLD_IDS, DEFAULT_WORLD, validWorld, DIRS, STEP, position } from '../shared/index.ts';
 import { sound } from './audio.js';
-import { $ } from './dom.js';
+import { $, $button, $input, $select } from './dom.js';
 import { rumble } from './draw.js';
 import {
   setState,
@@ -72,7 +72,7 @@ export const meowOnline = (function () {
     playerName = String(localStorage.getItem(NAME) || '').slice(0, 12);
   } catch {}
   function readName() {
-    playerName = $('playerName').value.trim().slice(0, 12);
+    playerName = $input('playerName').value.trim().slice(0, 12);
     try {
       if (playerName) localStorage.setItem(NAME, playerName);
       else localStorage.removeItem(NAME);
@@ -269,7 +269,7 @@ export const meowOnline = (function () {
       '</button>';
     $('createRoom').onclick = () => connect({ type: 'create', name: readName() });
     $('joinRoom').onclick = () => {
-      const code = $('roomCode').value.trim().toUpperCase();
+      const code = $input('roomCode').value.trim().toUpperCase();
       if (!/^[A-Z2-9]{6}$/.test(code)) {
         status(t('online.code.invalid'));
         return;
@@ -389,22 +389,22 @@ export const meowOnline = (function () {
     };
     $('onlineBack').onclick = leave;
     if (host) {
-      $('onlineTotal').value = room.total;
-      $('onlineDifficulty').value = room.difficulty;
-      $('onlineWorld').value = world;
+      $select('onlineTotal').value = room.total;
+      $select('onlineDifficulty').value = room.difficulty;
+      $select('onlineWorld').value = world;
       const config = () =>
         send({
           type: 'config',
-          total: +$('onlineTotal').value,
-          difficulty: $('onlineDifficulty').value,
-          world: $('onlineWorld').value,
+          total: +$select('onlineTotal').value,
+          difficulty: $select('onlineDifficulty').value,
+          world: $select('onlineWorld').value,
         });
       $('onlineRules').onclick = () => openRules('online-lobby');
       $('onlineTotal').onchange = config;
       $('onlineDifficulty').onchange = config;
       $('onlineWorld').onchange = config;
       $('onlineStart').onclick = () => send({ type: 'start' });
-      $('onlineStart').disabled = humans.some((p) => p.connected === false);
+      $button('onlineStart').disabled = humans.some((p) => p.connected === false);
     }
   }
   function result(s) {

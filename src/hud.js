@@ -1,6 +1,6 @@
 // The bar above the arena: players, hearts, extras and the clock.
 import { meowOnline } from './online.js';
-import { $ } from './dom.js';
+import { $, $all } from './dom.js';
 import { t } from './i18n.js';
 import { escapeText } from './menu.js';
 import { game, options } from './round.js';
@@ -60,19 +60,18 @@ export function renderHUD(force = false) {
   if (markup === hudMarkup && !force) return;
   hudMarkup = markup;
   $('hud').innerHTML = markup;
-  $('hud')
-    .querySelectorAll('canvas[data-cat]')
-    .forEach((c) => {
-      let x = c.getContext('2d');
-      x.imageSmoothingEnabled = false;
-      let img = cats[+c.dataset.cat][0],
-        s = Math.min(32 / img.width, 32 / img.height);
-      x.drawImage(
-        img,
-        Math.floor((32 - img.width * s) / 2),
-        Math.floor((32 - img.height * s) / 2),
-        Math.round(img.width * s),
-        Math.round(img.height * s),
-      );
-    });
+  $all($('hud'), 'canvas[data-cat]').forEach((el) => {
+    const c = /** @type {HTMLCanvasElement} */ (el);
+    let x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    let img = cats[+c.dataset.cat][0],
+      s = Math.min(32 / img.width, 32 / img.height);
+    x.drawImage(
+      img,
+      Math.floor((32 - img.width * s) / 2),
+      Math.floor((32 - img.height * s) / 2),
+      Math.round(img.width * s),
+      Math.round(img.height * s),
+    );
+  });
 }

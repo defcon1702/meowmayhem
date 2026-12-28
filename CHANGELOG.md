@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.11 (Feinschliff: schärfere Typprüfung der Seite)
+- Im Spiel ändert sich nichts.
+- Die Typprüfung kennt jetzt die Art der Elemente auf der Seite (Eingabefeld, Auswahl, Knopf, Canvas) und meldet falsch geschriebene Eigenschaften. Bisher ließ sie an Elementen alles durch.
+- Sechs weitere Prüfungen sind eingeschaltet.
+
 ## v0.25.10 (Feinschliff: benannte Funktionen statt Setter)
 - Im Spiel ändert sich nichts.
 - Acht von zehn Settern sind durch Funktionen ersetzt, die sagen, was geschieht (`stopShake()`, `cancelCapture()`, `leaveMatchMenu()`, …). Geblieben sind `setState()` und `setWinner()`.

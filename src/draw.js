@@ -20,14 +20,14 @@ import {
   FUR_RANGE,
   rand,
 } from '../shared/index.ts';
-import { $ } from './dom.js';
+import { $canvas } from './dom.js';
 import { state, activeWorld, ready } from './game.js';
 import { playerPads, pads } from './input.js';
 import { game } from './round.js';
 import { settings } from './settings.js';
 import { calmMotion, poseOf, poseCasts, cats, imgs, art, dogPoses, dogPose } from './sprites.js';
 import { drawAlternateWorld } from './world-art.js';
-export const canvas = $('board'),
+export const canvas = $canvas('board'),
   ctx = canvas.getContext('2d', { alpha: false });
 ctx.imageSmoothingEnabled = false;
 const SHAKE_TIME = 0.25,
