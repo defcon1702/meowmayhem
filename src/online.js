@@ -4,9 +4,12 @@
  let token=null,retryTimer=null,retryDeadline=0,reconnecting=false,pending=[],pred=null,predAcc=0;
  // Other cats and the dog are drawn INTERP_MS in the past, between two snapshots. Corrections of the own cat fade out over SMOOTH_S.
  // Must match the number the server announces in its hello; a page from before a format change asks for a reload.
- const PROTOCOL=4,INTERP_MS=70,SMOOTH_S=.08,CLOCK_DRIFT_MS=.05;
+ const PROTOCOL=5,INTERP_MS=70,SMOOTH_S=.08,CLOCK_DRIFT_MS=.05;
  let history=[],clock=-Infinity,err={x:0,y:0};
- const hosted=location.protocol==='http:'||location.protocol==='https:',SESSION='meow-mayhem.online-session.v2';
+ const hosted=location.protocol==='http:'||location.protocol==='https:',SESSION='meow-mayhem.online-session.v2',NAME='meow-mayhem.player-name.v1',CATS=['Cleo','Leo','Suri','Kiana'];
+ // The chosen name stays in this browser; the server cleans it and has the last word.
+ let playerName='';try{playerName=String(localStorage.getItem(NAME)||'').slice(0,12)}catch{}
+ function readName(){playerName=$('playerName').value.trim().slice(0,12);try{if(playerName)localStorage.setItem(NAME,playerName);else localStorage.removeItem(NAME)}catch{}return playerName}
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const send=m=>{if(ws?.readyState===WebSocket.OPEN){ws.send(JSON.stringify(m));return true}return false};
  const status=s=>{const el=$('onlineStatus');if(el)el.textContent=s};
@@ -36,15 +39,17 @@
   if(resume){clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(current===ws&&reconnecting){ws=null;current.close();retry()}},4000)}
  }
  function renderEntry(msg=''){
-  state='online-menu';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.eyebrow')+'</div><h1>'+t('online.title')+'</h1><p>'+t('online.text')+'</p><button class="play" id="createRoom">'+t('online.create')+'</button><div class="join-row"><input id="roomCode" maxlength="6" placeholder="'+t('online.code.placeholder')+'" aria-label="'+t('online.code')+'" autocomplete="off" autocapitalize="characters"><button class="btn" id="joinRoom">'+t('online.join')+'</button></div><p class="hint" id="onlineStatus">'+esc(msg||(!hosted?t('online.noServer'):''))+'</p><button class="btn" id="onlineBack">'+t('btn.back')+'</button>';
-  $('createRoom').onclick=()=>connect({type:'create'});$('joinRoom').onclick=()=>{const code=$('roomCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){status(t('online.code.invalid'));return}connect({type:'join',code})};$('onlineBack').onclick=leave;
+  state='online-menu';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.eyebrow')+'</div><h1>'+t('online.title')+'</h1><p>'+t('online.text')+'</p><label class="name-label">'+t('online.name')+'<input id="playerName" maxlength="12" value="'+esc(playerName)+'" placeholder="'+t('online.name.placeholder')+'" autocomplete="off" spellcheck="false"></label><button class="play" id="createRoom">'+t('online.create')+'</button><div class="join-row"><input id="roomCode" maxlength="6" placeholder="'+t('online.code.placeholder')+'" aria-label="'+t('online.code')+'" autocomplete="off" autocapitalize="characters"><button class="btn" id="joinRoom">'+t('online.join')+'</button></div><p class="hint" id="onlineStatus">'+esc(msg||(!hosted?t('online.noServer'):''))+'</p><button class="btn" id="onlineBack">'+t('btn.back')+'</button>';
+  $('createRoom').onclick=()=>connect({type:'create',name:readName()});$('joinRoom').onclick=()=>{const code=$('roomCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){status(t('online.code.invalid'));return}connect({type:'join',code,name:readName()})};$('playerName').onchange=readName;$('onlineBack').onclick=leave;
  }
  function open(){if(!ready)return;oldOptions={...options};renderEntry()}
  function restore(){if(oldOptions)Object.assign(options,oldOptions);oldOptions=null;matchMenu=''}
  function leave(){leaving=true;cancelRetry();active=false;clearPrediction();if(ws){send({type:'leave'});const s=ws;ws=null;s.close()}saveToken(null);room=null;restore();actions.forEach(a=>a.bomb=a.laser=false);showMenu()}
+ // Own names keep the cat next to them, so everyone finds their figure.
+ const slotLabel=i=>{const name=room.names?.[i]||CATS[i];return name===CATS[i]?name:name+' · '+CATS[i]};
  function renderLobby(){
   if(!room)return;state='online-lobby';matchMenu='';$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const world=room.world||DEFAULT_WORLD;
-  const rows=Array.from({length:room.total},(_,i)=>'<div class="lobby-slot"><span>'+['Cleo','Leo','Suri','Kiana'][i]+'</span><span>'+(humans[i]?(humans[i].connected===false?t('online.slot.reconnect'):humans[i].id===id?t('hud.you'):t('online.slot.online')):'CPU')+'</span></div>').join('');
+  const rows=Array.from({length:room.total},(_,i)=>'<div class="lobby-slot"><span>'+esc(slotLabel(i))+'</span><span>'+(humans[i]?(humans[i].connected===false?t('online.slot.reconnect'):humans[i].id===id?t('hud.you'):t('online.slot.online')):'CPU')+'</span></div>').join('');
   $('panel').innerHTML='<div class="eyebrow">'+t('online.code')+'</div><h1 class="room-code">'+esc(room.code)+'</h1><button class="btn" id="copyCode">'+t('online.code.copy')+'</button><div class="lobby-slots">'+rows+'</div>'+(host?'<div class="settings"><label>'+t('online.cats')+'<select id="onlineTotal">'+Array.from({length:5-Math.max(2,humans.length)},(_,i)=>{const n=i+Math.max(2,humans.length);return '<option value="'+n+'">'+n+'</option>'}).join('')+'</select></label><label>'+t('online.cpu')+'<select id="onlineDifficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div><label class="world-label">'+t('online.arena')+'<select id="onlineWorld">'+worldSelectOptions(world,worldName)+'</select></label><button class="play" id="onlineStart">'+t('menu.start')+'</button>':'<p>'+esc(t('online.arenaIs',{world:worldName(validWorld(world)||world==='random'?world:DEFAULT_WORLD)}))+'</p><p>'+t('online.waitHost')+'</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">'+t('online.leave')+'</button>';
   $('copyCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>status(t('online.code.copied'))).catch(()=>status(t('online.code.show',{code:room.code})));else status(t('online.code.show',{code:room.code}))};$('onlineBack').onclick=leave;
   if(host){$('onlineTotal').value=room.total;$('onlineDifficulty').value=room.difficulty;$('onlineWorld').value=world;const config=()=>send({type:'config',total:+$('onlineTotal').value,difficulty:$('onlineDifficulty').value,world:$('onlineWorld').value});$('onlineTotal').onchange=config;$('onlineDifficulty').onchange=config;$('onlineWorld').onchange=config;$('onlineStart').onclick=()=>send({type:'start'});$('onlineStart').disabled=humans.some(p=>p.connected===false)}

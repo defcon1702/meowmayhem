@@ -2,7 +2,7 @@
 __WORLDS__
 export {WORLD_IDS,validWorld,resolveWorld,DEFAULT_WORLD};
 export const VERSION='__VERSION__';
-export function createEngine(humanCount,total=4,difficulty='normal',world=DEFAULT_WORLD){
+export function createEngine(humanCount,total=4,difficulty='normal',world=DEFAULT_WORLD,names=[]){
 __RULES__
 world=resolveWorld(world);
 const options={mode:'versus',difficulty,cpu:total-humanCount};
@@ -15,7 +15,7 @@ function puff(x,y,color,n=8){events.push({type:'puff',x,y,color,n})}
 // Messages leave the server as keys with values ({k:'win.cat',name:'Cleo'}); the browser picks the language.
 function toast(msg,seconds=1.8){events.push({type:'toast',msg,seconds})}
 function finish(msg,team){if(state!=='playing')return;state='ended';winner=msg;winningTeam=team??null;sound('win')}
-players=Array.from({length:total},(_,i)=>createPlayer(i,i<humanCount,i));makeBoard();
+players=Array.from({length:total},(_,i)=>createPlayer(i,i<humanCount,i));players.forEach((p,i)=>{if(names[i])p.name=names[i]});makeBoard();
 const inputs=Array.from({length:humanCount},()=>({dir:null,bomb:false,laser:false}));
 return {
  input(i,input){if(state!=='playing'||i<0||i>=humanCount)return;const a=inputs[i];a.dir=Number.isInteger(input.dir)&&input.dir>=0&&input.dir<4?input.dir:null;a.bomb||=input.bomb===true;a.laser||=input.laser===true},

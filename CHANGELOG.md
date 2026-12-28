@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.12.0 (Spielernamen online)
+- **Eigener Name:** Im Online-Menü lässt sich ein Name mit bis zu 12 Zeichen eintragen. Er steht im Warteraum, auf der Spielerkarte, in Meldungen und auf der Siegerkarte. Wer nichts einträgt, heißt wie seine Katze. Der Name bleibt im Browser gespeichert.
+- **Eindeutig:** Wählen zwei denselben Namen, bekommt der spätere eine Zahl dahinter. Buchstaben, Ziffern und einfache Satzzeichen sind erlaubt, alles andere entfernt der Server.
+
 ## v0.11.0 (32er-Raster)
 - **Neue Katzen:** Cleo, Leo, Suri und Kiana sind nach den Originalen sauber in 32 × 32 Pixel übertragen: geschlossene Kontur, wenige feste Farben, gerade Gesichter. Gilt für Arena, Spielerkarten und Siegerkarte.
 - **Bisherige Katzen als Reserve:** Unter Einstellungen, Anzeige, „Katzen“ lässt sich jederzeit umschalten, auch mitten in der Runde. Die Wahl gilt nur auf dem eigenen Gerät.

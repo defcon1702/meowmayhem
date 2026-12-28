@@ -121,5 +121,5 @@ function update(dt,padDirs){
  stepParticles(dt);
  let living=players.filter(p=>p.alive),teams=new Set(living.map(p=>p.team));
  if(teams.size<=1){if(!living.length)finish({k:'win.draw'});else if(options.mode==='coop')finish({k:living[0].team===0?'win.team0':'win.team1'},living[0].team);else finish({k:'win.cat',name:living[0].name},living[0].team)}
- else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?{k:'win.draw'}:options.mode==='coop'?{k:+a[0][0]===0?'win.team0':'win.team1'}:{k:'win.cat',name:NAMES[+a[0][0]]},a[0][1]===a[1][1]?null:+a[0][0])}
+ else if(remaining<=0){let scores={};for(const p of players)scores[p.team]=(scores[p.team]||0)+p.hp;let a=Object.entries(scores).sort((a,b)=>b[1]-a[1]);finish(a[0][1]===a[1][1]?{k:'win.draw'}:options.mode==='coop'?{k:+a[0][0]===0?'win.team0':'win.team1'}:{k:'win.cat',name:players.find(p=>p.team===+a[0][0]).name},a[0][1]===a[1][1]?null:+a[0][0])}
 }
