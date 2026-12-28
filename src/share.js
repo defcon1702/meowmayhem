@@ -1,7 +1,7 @@
 // Winner card: decides after a round whether a shareable picture is offered, and draws it.
 // Everything stays in the browser. Specification: docs/spec-teilen.md.
 import { validWorld, DEFAULT_WORLD, NAMES, WORLD_IDS, W, H } from '../shared/index.ts';
-import { $ } from './dom.js';
+import { $, $all, $button } from './dom.js';
 import { frameCache } from './draw.js';
 import { state, setState } from './game.js';
 import { say, t, worldName, LANG } from './i18n.js';
@@ -322,15 +322,13 @@ export const meowShare = (function () {
       (last.highlight && !memory.optOut
         ? '<p class="share-note"><button class="share-optout" id="shareOptOut">' + t('share.optout') + '</button></p>'
         : '');
-    $('panel')
-      .querySelectorAll('[data-format]')
-      .forEach(
-        (b) =>
-          (b.onclick = () => {
-            format = b.dataset.format;
-            render();
-          }),
-      );
+    $all($('panel'), '[data-format]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          format = b.dataset.format;
+          render();
+        }),
+    );
     $('shareBack').onclick = close;
     $('shareSave').onclick = save;
     $('shareNative').onclick = native;
@@ -359,7 +357,7 @@ export const meowShare = (function () {
         c.toBlob((b) => {
           if (!b || last !== shown || format !== chosen || state !== 'share') return;
           blob = b;
-          $('shareSave').disabled = false;
+          $button('shareSave').disabled = false;
           try {
             $('shareNative').hidden = !navigator.canShare?.({ files: [file()] });
           } catch (e) {}

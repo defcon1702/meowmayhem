@@ -2,7 +2,7 @@
 // One local ranking per mode: Koop counts team wins, others count cats.
 import { meowOnline } from './online.js';
 import { NAMES, COLORS } from '../shared/index.ts';
-import { $ } from './dom.js';
+import { $, $all } from './dom.js';
 import { state, setState, renderResult } from './game.js';
 import { t } from './i18n.js';
 import { showMenu } from './menu.js';
@@ -134,14 +134,12 @@ function renderRanking() {
     '</p><button class="play" id="rank-back">' +
     t('btn.back') +
     '</button>';
-  $('panel')
-    .querySelectorAll('[data-rank]')
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          rankMode = b.dataset.rank;
-          renderRanking();
-        }),
-    );
+  $all($('panel'), '[data-rank]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        rankMode = b.dataset.rank;
+        renderRanking();
+      }),
+  );
   $('rank-back').onclick = closeRanking;
 }

@@ -1,5 +1,6 @@
 // Two languages, one dictionary. German is the reference; a key missing in English falls back to German.
 // The shared rules and the server never send sentences, only messages like {k:'win.cat',name:'Cleo'}; say() turns them into text here.
+import { $all } from './dom.js';
 const I18N = {
   de: {
     'btn.back': '← Zurück',
@@ -504,13 +505,11 @@ export function worldShort(id) {
 }
 function applyStaticText(root = document) {
   if (!root.querySelectorAll) return;
-  root.querySelectorAll('[data-i18n]').forEach((el) => {
+  $all(root, '[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
-  root.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
-  root
-    .querySelectorAll('[data-i18n-placeholder]')
-    .forEach((el) => el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder)));
+  $all(root, '[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  $all(root, '[data-i18n-placeholder]').forEach((el) => el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder)));
 }
 export function onLang(fn) {
   langListeners.push(fn);

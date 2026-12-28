@@ -1,7 +1,7 @@
 // Settings screen, opened from the menu, a paused round or a running online match; "back" returns to where it was opened.
 import { meowMusic } from './music.js';
 import { sound } from './audio.js';
-import { $ } from './dom.js';
+import { $, $one } from './dom.js';
 import { setState } from './game.js';
 import { t, setLang, LANG } from './i18n.js';
 import { pads } from './input.js';
@@ -229,7 +229,7 @@ export function renderSettings(focus = '') {
     };
   if ($('setLang')) $('setLang').onclick = () => setLang(LANG === 'de' ? 'en' : 'de');
   $('settingsBack').onclick = closeSettings;
-  if (focus) panel.querySelector(focus)?.focus();
+  if (focus) $one(panel, focus)?.focus();
 }
 // The next key press belongs to the binding that is being changed.
 export function captureKey(e) {
