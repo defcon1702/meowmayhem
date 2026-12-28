@@ -9,6 +9,9 @@ Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 - Das Symbol kommt aus dem neuen Generator `tools/item_sprites.py`.
 - Online braucht die neue Seite (Protokoll 8).
 
+## v0.20.2 (Server stürzt bei kaputter Adresse nicht mehr ab)
+- **Sicherheit:** Eine Anfrage mit einer ungültigen Adresse wie `//` hat den Server beendet und damit alle laufenden Online-Runden. Sie bekommt jetzt die Antwort 400, der Server läuft weiter.
+
 ## v0.20.1 (Menü aufgeräumt)
 - **Sprache:** Der Sprachwechsel steht nur noch in den Einstellungen unter „Anzeige“, nicht mehr zusätzlich auf dem Startbild und im Hauptmenü.
 - **Einstellungen:** Reihenfolge der Reiter ist Anzeige, Audio, Steuerung; geöffnet wird mit „Anzeige“. Die Gamepad-Vibration steht jetzt unter „Steuerung“. „P1“ und „P2“ haben Abstand zum Auswahlfeld darunter.

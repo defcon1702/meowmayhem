@@ -7,6 +7,9 @@ try{await Promise.race([once(child.stdout,'data'),once(child,'exit').then(([code
  const awaitMsg=async(c,t)=>{for(let i=0;i<50;i++){const m=c.messages.findLast(m=>m.type===t);if(m)return m;await new Promise(r=>setTimeout(r,20))}throw Error('missing '+t)};
  
  for(const [p,type] of [['/favicon.ico','image/png'],['/apple-touch-icon.png','image/png'],['/og.jpg','image/jpeg'],['/robots.txt','text/plain; charset=utf-8']]){const r=await fetch('http://127.0.0.1:'+port+p);assert.equal(r.status,200,p);assert.equal(r.headers.get('content-type'),type);assert.ok((await r.arrayBuffer()).byteLength>10)}
+ // Request targets that are no valid URL get a 400 and leave the server running.
+ {const http=await import('node:http'),raw=path=>new Promise((ok,fail)=>http.get({host:'127.0.0.1',port,path},r=>{r.resume();r.on('end',()=>ok(r.statusCode))}).on('error',fail));
+  for(const bad of ['//','//[','//:0'])assert.equal(await raw(bad),400,bad);assert.equal((await fetch('http://127.0.0.1:'+port+'/healthz')).status,200)}
  // The compressed copies come from the build and must be exactly the page next to them.
  {const zlib=await import('node:zlib'),fs=await import('node:fs'),http=await import('node:http'),get=(p,enc)=>new Promise((ok,fail)=>http.get({host:'127.0.0.1',port,path:p,headers:{'accept-encoding':enc}},r=>{const b=[];r.on('data',d=>b.push(d));r.on('end',()=>ok({enc:r.headers['content-encoding'],body:Buffer.concat(b)}))}).on('error',fail));
   for(const [p,f] of [['/','dist/index.html'],['/en/','dist/en/index.html']]){const raw=fs.readFileSync(f);for(const [enc,open] of [['br',zlib.brotliDecompressSync],['gzip',zlib.gunzipSync]]){const r=await get(p,enc);assert.equal(r.enc,enc);assert.ok(open(r.body).equals(raw),p+' '+enc)}assert.ok((await get(p,'identity')).body.equals(raw))}}
