@@ -1,9 +1,14 @@
 // Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
-import {DEFAULT_WORLD,WORLDS,WORLD_IDS,validWorld,DIRS,STEP,position} from '../shared/index.ts';
-import {actions,options,game,movement,stepParticles} from './round.js';
+import {WORLDS,WORLD_IDS,DEFAULT_WORLD,validWorld,DIRS,STEP,position} from '../shared/index.ts';
+import {sound} from './audio.js';
+import {$} from './dom.js';
+import {rumble} from './draw.js';
+import {setState,ready,winner,state,toast,setActiveWorld,syncFlaps,activeWorld,setWinner,puff} from './game.js';
+import {renderHUD} from './hud.js';
 import {t,worldName,say} from './i18n.js';
+import {keys,keyOrder,keyboard} from './input.js';
 import {setMatchMenu,showMenu,rulesButton,rulesSummary,openRules,rulesReturn,renderRules,rulesFocus} from './menu.js';
-import {$,setState,keys,keyOrder,ready,winner,state,toast,setActiveWorld,syncFlaps,sound,activeWorld,setWinner,rumble,puff,renderHUD,keyboard} from './game.js';
+import {actions,options,game,movement,stepParticles} from './round.js';
 function worldSelectOptions(value,label=id=>id==='random'?'Zufall':WORLDS[id].name){return [...WORLD_IDS,'random'].map(id=>'<option value="'+id+'"'+(id===value?' selected':'')+'>'+label(id)+'</option>').join('')}
 (function(){
  let ws=null,id=null,room=null,slot=0,active=false,seq=0,oldOptions=null,boardKey='',leaving=false;

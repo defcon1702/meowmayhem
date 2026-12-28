@@ -10,9 +10,9 @@ const dom=new JSDOM('<div id="overlay" hidden><div id="panel"></div></div>',{run
 const frames=JSON.stringify(Object.fromEntries(['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop'].map(id=>[id,'data:image/png;base64,AA=='])));
 Object.defineProperty(w.navigator,'language',{value:'de-DE',configurable:true});// share.js is the real module; settings and game are replaced by the stand-ins below.
 w.eval(`const $=id=>document.getElementById(id);let state='ended',frameCache=null;const settings={look:'grid'},cats=Array.from({length:4},()=>[{width:32,height:32}]);const imgs={cats:{}};window.ASSETS={site:'https://meow.example.test',share:{logo:'data:image/png;base64,AA==',frames:${frames}}};function catRect(){return [0,0,1,1]}function sprite(){return {width:20,height:24}}
-const modules={'./settings.js':{settings},'./game.js':{$,cats,sprite,imgs,catRect,setState:v=>state=v,get frameCache(){return frameCache},get state(){return state}}};
-window.require=id=>modules[id];window.setState=s=>{state=s};window.getState=()=>state;`);
-w.eval(require('./bundle.cjs').bundle('src/share.js',{external:['./settings.js','./game.js']}));
+const standIn={settings,cats,sprite,imgs,catRect,setState:v=>state=v,get frameCache(){return frameCache},get state(){return state}};
+window.require=()=>standIn;window.setState=s=>{state=s};window.getState=()=>state;`);
+w.eval(require('./bundle.cjs').bundle('src/share.js',{external:['./settings.js','./game.js','./draw.js','./sprites.js']}));
 // Values created inside the page belong to another realm; compare their plain content.
 const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
 const S=w.meowShare,KEY='meow-mayhem.share.v1',HOUR=3600000;let now=1e12;S.clock=()=>now;

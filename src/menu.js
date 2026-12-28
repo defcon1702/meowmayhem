@@ -1,11 +1,15 @@
 // Screens around the game: splash, main menu, round setup, help and the menu during an online match.
 // Also moves the focus with arrow keys, D-pad or stick on every screen, including the online and winner card panels.
 import {DROPS,clamp} from '../shared/index.ts';
-import {options,actions} from './round.js';
+import {$} from './dom.js';
+import {state,setState,resetBoard,setActiveWorld,worldPicker,bindWorldPicker,chooseWorld,setMode,cpuMin,cpuMax,modeCounts,start,pause,ready} from './game.js';
 import {t} from './i18n.js';
-import {keyName,settings,KEY_ACTIONS} from './settings.js';
+import {keys,keyOrder} from './input.js';
+import {rankReturn,openRanking,closeRanking} from './ranking.js';
+import {options,saveRules,actions} from './round.js';
 import {settingsReturn,openSettings,capturing,setCapturing,setSettingsNote,renderSettings,closeSettings} from './settings-panel.js';
-import {state,rankReturn,$,setState,resetBoard,openRanking,setActiveWorld,worldPicker,bindWorldPicker,chooseWorld,setMode,cpuMin,cpuMax,modeCounts,start,saveRules,art,pause,keys,keyOrder,closeRanking,ready,imgs} from './game.js';
+import {keyName,settings,KEY_ACTIONS} from './settings.js';
+import {art,imgs} from './sprites.js';
 export let matchMenu='',helpReturn='menu',helpTab='controls',shownScreen='',screenAt=0,focusMemory={};
 const FRONT_SCREENS=['splash','menu','setup','rules','online-menu','online-lobby'],HELP_TABS=['controls','extras','rules'];
 // Button mashing at the end of a round must not start the next one, so these screens ignore input for a moment.

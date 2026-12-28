@@ -1,7 +1,7 @@
 // Independent, looped soundtrack: one embedded track per arena, played in menus and rounds.
-import {settings,volume,onSettings} from './settings.js';
-import {currentScreen,isFront,matchMenu} from './menu.js';
 import {activeWorld} from './game.js';
+import {currentScreen,isFront,matchMenu} from './menu.js';
+import {settings,volume,onSettings} from './settings.js';
 (function(){
  const BASE=.37,track=new Audio();track.loop=true;track.preload='metadata';
  // Some systems (iPhone, iPad) keep the volume of audio elements fixed; the settings then offer a switch instead of a slider.

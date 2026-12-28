@@ -56,8 +56,10 @@ Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. 
 Canvas 2D, Gamepad API, kein Framework, bewusst ohne Phaser. Server und gemeinsame Regeln sind TypeScript, die Seitenskripte JavaScript-Module (Einstieg `src/main.js`, vom Build zu einem Skript gebündelt). Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `typescript` (Typprüfung), `esbuild` (bündelt die Regeln in die Seite) und `jsdom` (DOM-Tests) werden nur zum Entwickeln und Bauen gebraucht.
 
 - `shared/rules.ts`: gemeinsame Spiel-, Kollisions- und CPU-Regeln als Modul. Der Server importiert sie (`server/engine.ts`), der Build bündelt sie in die Seite.
-- `src/round.js`: die eine Runde der Seite (`game`), ihre Optionen und Eingaben.
-- `src/game.js`: lokale Eingabe, HUD, Rendering.
+- `src/round.js`: die eine Runde der Seite (`game`), ihre Optionen und Eingaben, gespeicherte Spielregeln.
+- `src/game.js`: Ablauf einer Runde (Start, Pause, Ende, Bildschleife), Arenawahl und der Debug-Zugang.
+- `src/draw.js`, `src/sprites.js`, `src/hud.js`: Zeichnen der Arena, Katzen- und Hundegrafik samt Gesten, Leiste über der Arena.
+- `src/input.js`, `src/audio.js`, `src/ranking.js`, `src/dom.js`: Tastatur und Gamepads, Klangeffekte, Rangliste, DOM-Helfer.
 - `src/menu.js`: Splash, Hauptmenü, Rundenwahl, Hilfe, Pause- und Online-Menü, Bedienung per Tastatur und Gamepad.
 - `shared/worlds.ts` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
 - `src/settings.js`, `src/settings-panel.js`: Einstellungen, Tastenbelegung, Gerätewahl und ihr Bildschirm.

@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.6 (game.js aufgeteilt)
+- Im Spiel ändert sich nichts.
+- `src/game.js` ist in Module nach Aufgabe geteilt: Zeichnen, Grafik, Leiste, Eingabe, Klang, Rangliste. Übrig bleibt der Ablauf einer Runde.
+
 ## v0.25.5 (Image-Prüfung)
 - Im Spiel ändert sich nichts.
 - CI: Das fertige Docker-Image wird mit Grype auf bekannte Lücken geprüft, bei jedem Pull Request und jeden Montag.

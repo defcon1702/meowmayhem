@@ -9,12 +9,11 @@ const options={mode:'coop',cpu:2,difficulty:'normal',world:'koi-sakura'},game={p
 const keys=new Set(),keyOrder=[],actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
 function setActiveWorld(w){activeWorld=w}function movement(p,d,dt){if(d){p.x+=d.x*dt*3.5;p.y+=d.y*dt*3.5}}function stepParticles(){}function puff(x,y,color,n){game.particles.push({x,y,color,n})}function sound(){}function rumble(){}function toast(){}function renderHUD(){}function keyboard(){return {n:3}}function showMenu(){state='menu'}
 let flapsOn=true,rulesReturn='setup',rulesFocus='';function syncFlaps(on){flapsOn=on}function rulesSummary(r){return 'off:'+(r.off||[]).join()+(r.dog===false?',dog':'')}function rulesButton(id,r){return '<button id="'+id+'">'+rulesSummary(r)+'</button>'}function openRules(from){rulesReturn=from;state='rules'}function renderRules(){window.rulesDrawn=(window.rulesDrawn||0)+1}
-const modules={
- './round.js':{actions,options,game,movement,stepParticles},
- './menu.js':{setMatchMenu:v=>matchMenu=v,showMenu,rulesButton,rulesSummary,openRules,renderRules,get rulesReturn(){return rulesReturn},get rulesFocus(){return rulesFocus}},
- './game.js':{$,keys,keyOrder,toast,setActiveWorld,syncFlaps,sound,rumble,puff,renderHUD,keyboard,setState:v=>state=v,setWinner:v=>winner=v,get ready(){return ready},get winner(){return winner},get state(){return state},get activeWorld(){return activeWorld}}};
-window.require=id=>modules[id];window.getState=()=>({state,options,players:game.players,activeWorld,particles:game.particles,flapsOn});window.fire=()=>{actions[0].bomb=true};`);
-w.eval(bundle('src/online.js',{external:['./round.js','./menu.js','./game.js']}));
+// One bag for every replaced module: online.js only asks for names.
+const standIn={actions,options,game,movement,stepParticles,setMatchMenu:v=>matchMenu=v,showMenu,rulesButton,rulesSummary,openRules,renderRules,get rulesReturn(){return rulesReturn},get rulesFocus(){return rulesFocus},
+ keys,keyOrder,toast,setActiveWorld,syncFlaps,sound,rumble,puff,renderHUD,keyboard,setState:v=>state=v,setWinner:v=>winner=v,get ready(){return ready},get winner(){return winner},get state(){return state},get activeWorld(){return activeWorld}};
+window.require=()=>standIn;window.getState=()=>({state,options,players:game.players,activeWorld,particles:game.particles,flapsOn});window.fire=()=>{actions[0].bomb=true};`);
+w.eval(bundle('src/online.js',{external:['./round.js','./menu.js','./game.js','./audio.js','./draw.js','./hud.js','./input.js']}));
 // A page older than the server's protocol is told to reload and never enters a room.
 w.meowOnline.open();w.document.getElementById('createRoom').click();sock.readyState=1;sock.onopen();sock.emit({type:'hello',id:'old',protocol:4});assert.equal(sock.closed,true);assert.equal(w.getState().state,'online-menu');assert.equal(w.document.getElementById('onlineStatus').textContent,'Neue Version verfügbar. Bitte die Seite neu laden.');
 w.meowOnline.open();assert.equal(w.getState().state,'online-menu');w.document.getElementById('playerName').value='  Mia ';w.document.getElementById('createRoom').click();assert.equal(sock.url,'wss://meow.example.test/ws');sock.readyState=1;sock.onopen();assert.deepEqual(sock.sent[0],{type:'create',name:'Mia'});assert.equal(w.localStorage.getItem('meow-mayhem.player-name.v1'),'Mia');
