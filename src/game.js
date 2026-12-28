@@ -49,14 +49,14 @@ function catRect(c,d){const xx=[0,385,725,1045,1456].map(v=>Math.round(v*imgs.ca
 function gridCell(c,d){const s=document.createElement('canvas');s.width=s.height=32;s.getContext('2d').drawImage(imgs.cats32,c*32,d*32,32,32,0,0,32,32);return s}
 function applyLook(){const cast=casts[settings.look];if(!cast||cats[0]===cast[0])return;cats.splice(0,cats.length,...cast);if(ready)renderHUD(true)}
 async function loadArt(){
- [imgs.cats,imgs.cats32,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
+ [imgs.cats,imgs.cats32,imgs.obstacles,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.obstacles,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
  imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
  const cast=cell=>Array.from({length:4},(_,c)=>Array.from({length:4},(_,d)=>cell(c,d)));
  casts.grid=cast(gridCell);casts.classic=cast((c,d)=>sprite(imgs.cats,catRect(c,d),190,30));applyLook();
  // Longest side in game pixels, so that nothing but the pulsing yarn ball is scaled again while drawing.
- const ART_SIZE={lantern:32,planter:30,crate:30,ball:28,charged:28,dog:32};
- const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
+ const ART_SIZE={ball:28,charged:28,dog:32};
+ const boxes={rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
  for(const [name,rect] of Object.entries(boxes))art[name]=sprite(imgs.tiles,rect,194,ART_SIZE[name]||22);
  art.cap=sprite(imgs.tiles,boxes.ball,194,22);
  art.floor=imgs.tiles;
@@ -184,7 +184,7 @@ function drawFrame(){if(activeWorld!==DEFAULT_WORLD){drawAlternateWorld(ctx,acti
  ctx.drawImage(g,1349,225,99,773,OX+COLS*TILE,OY,W-OX-COLS*TILE,ROWS*TILE);
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let px=OX+x*TILE,py=OY+y*TILE;ctx.fillStyle=(x+y)%2?'#8aa84e':'#91ad50';ctx.fillRect(px,py,TILE,TILE);ctx.drawImage(art.floor,((x*5+y*3)%9===0?451:118),64,201,198,px,py,TILE,TILE);
   if((x+y)%2){ctx.fillStyle='#524d2522';ctx.fillRect(px,py,TILE,TILE)}ctx.fillStyle='#374d2730';ctx.fillRect(px,py+TILE-1,TILE,1);ctx.fillRect(px+TILE-1,py,1,TILE)}
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let a=board[y][x];if(a){let px=OX+x*TILE,py=OY+y*TILE;ctx.fillStyle='#24302950';ctx.fillRect(px+3,py+27,27,4);drawSprite(a===1?art.lantern:((x+y)%3===0?art.planter:art.crate),px+1,py-2,30,32)}}
+ drawObstacles(ctx,DEFAULT_WORLD,board);
 }
 function draw(){if(!ready)return;
  if(backgroundDirty||!frameCache){drawFrame();if(frameCache){const bc=frameCache.getContext('2d');bc.imageSmoothingEnabled=false;bc.drawImage(canvas,0,0)}backgroundDirty=false}

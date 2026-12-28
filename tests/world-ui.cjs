@@ -26,6 +26,9 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
  // Arena cards: large cut-outs that lie completely inside their source image.
  assert.ok([...d.querySelectorAll('[data-preview]')].every(c=>c.width===432&&c.height===288));
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){const [img,x,y,sw,sh]=w.worldPreviewArt(id);assert.ok(x>=0&&y>=0&&x+sw<=img.width&&y+sh<=img.height,id);assert.equal(sw/sh,1.5,id)}
+ // Obstacle sheet: every arena has its own row and only ever picks cells that exist on it.
+ {const [sw,sh]=imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/obstacles-32.webp'))),o=w.eval('OBSTACLES'),ids=w.eval('WORLD_IDS');assert.deepEqual(Object.keys(o).sort(),[...ids].sort());assert.equal(new Set(Object.values(o).map(v=>v.row)).size,5);
+  for(const [id,v] of Object.entries(o)){const seen=new Set();for(let y=0;y<9;y++)for(let x=0;x<13;x++)seen.add(v.pick(x,y));assert.deepEqual([...seen].sort(),[0,1,2].slice(0,v.kinds),id);assert.ok((v.kinds+1)*32<=sw&&(v.row+1)*32<=sh,id)}}
  for(const id of ['koi-sakura','living-room','vet-clinic','midnight-matsuri','mochi-workshop']){
    d.querySelector('[data-world="'+id+'"]').click();assert.equal(w.meowDebug.snapshot().world,id);
    d.getElementById('start').click();assert.equal(w.meowDebug.snapshot().state,'playing');
