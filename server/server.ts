@@ -5,7 +5,8 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {WebSocketServer,WebSocket} from 'ws';
-import {createRoomService,VERSION} from './rooms.ts';
+import {createRoomService} from './rooms.ts';
+import {VERSION} from './version.ts';
 import {clientIp,cspHost} from './net.ts';
 import {PROTOCOL} from './protocol.ts';
 

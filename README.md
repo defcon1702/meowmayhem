@@ -53,12 +53,12 @@ npm start          # http://localhost:3000
 Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. Im Koop sind Wellen des Partners ungefährlich, die eigenen nicht. Nach 45 Sekunden kann ein Hund auftauchen und Katzen wegschubsen. Der Laserpointer lockt Gegner-CPU kurz zu einem sichtbaren Punkt. In jeder Runde wird das Spielfeld neu erzeugt.
 
 ## Entwicklung
-Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeScript. Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `jsdom` wird nur für die DOM-Tests gebraucht.
+Canvas 2D, Gamepad API, kein Framework, bewusst ohne Phaser. Server und gemeinsame Regeln sind TypeScript, die Seitenskripte noch JavaScript. Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `typescript` (Typprüfung), `esbuild` (bündelt die Regeln in die Seite) und `jsdom` (DOM-Tests) werden nur zum Entwickeln und Bauen gebraucht.
 
-- `src/rules.js`: gemeinsame Spiel-, Kollisions- und CPU-Regeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
+- `shared/rules.ts`: gemeinsame Spiel-, Kollisions- und CPU-Regeln als Modul. Der Server importiert sie (`server/engine.ts`), der Build bündelt sie in die Seite.
 - `src/game.js`: lokale Eingabe, HUD, Rendering.
 - `src/menu.js`: Splash, Hauptmenü, Rundenwahl, Hilfe, Pause- und Online-Menü, Bedienung per Tastatur und Gamepad.
-- `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
+- `shared/worlds.ts` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
 - `src/settings.js`, `src/settings-panel.js`: Einstellungen, Tastenbelegung, Gerätewahl und ihr Bildschirm.
 - `src/i18n.js`: Wörterbuch Deutsch/Englisch, Sprachwahl, `t()` und `say()`.
 - `src/online.js`: Netzwerkadapter, Reconnect, Prediction der eigenen Katze, Interpolation der übrigen.

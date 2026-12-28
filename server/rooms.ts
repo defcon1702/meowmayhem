@@ -1,9 +1,8 @@
 import {randomBytes} from 'node:crypto';
-import {createEngine,validWorld,resolveWorld,DEFAULT_WORLD,VERSION,ITEM_TYPES} from './engine.generated.mjs';
-import type {Engine} from './engine.generated.mjs';
+import {createEngine,validWorld,resolveWorld,DEFAULT_WORLD,ITEM_TYPES} from './engine.ts';
+import type {Engine} from './engine.ts';
 import {PROTOCOL} from './protocol.ts';
 import type {Difficulty,DirIndex,ErrorCode,QueuedInput,RoomInfo,RoomStatus,ServerMessage,SnapshotMessage} from './protocol.ts';
-export {VERSION};
 
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NAMES=['Cleo','Leo','Suri','Kiana'];
 const MAX_ROOMS=64,MAX_CLIENTS=256,IDLE=20*60*1000;
