@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';import {createRoomService} from '../server/rooms.mjs';import {createEngine} from '../server/engine.generated.mjs';
+import assert from 'node:assert/strict';import {createRoomService} from '../server/rooms.ts';import {createEngine} from '../server/engine.generated.mjs';
 let time=0;const received=new Map();const service=createRoomService({now:()=>time,send:(c,m)=>{if(!received.has(c))received.set(c,[]);received.get(c).push(JSON.parse(JSON.stringify(m)))}});const a={},b={},c={},d={},e={};for(const p of [a,b,c,d,e])assert.ok(service.attach(p));const last=(p,type)=>received.get(p).findLast(m=>m.type===type);const tx=(p,m)=>service.receive(p,m);const step=n=>{for(let i=0;i<n;i++){time+=1000/60;service.tick()}};
 tx(a,{type:'create'});const code=last(a,'room').code;assert.match(code,/^[A-Z2-9]{6}$/);tx(b,{type:'join',code});assert.equal(last(b,'room').humans.length,2);tx(b,{type:'config',total:2});assert.equal(last(a,'room').total,4);tx(a,{type:'config',total:2,world:'vet-clinic'});assert.equal(last(a,'room').total,2);assert.equal(last(b,'room').world,'vet-clinic');tx(b,{type:'start'});assert.equal(service.rooms.get(code).status,'lobby');tx(a,{type:'start'});assert.equal(last(a,'start').slot,0);assert.equal(last(b,'start').slot,1);assert.equal(last(a,'snapshot').data.players.length,2);assert.equal(last(a,'snapshot').data.world,'vet-clinic');assert.equal(last(b,'start').world,'vet-clinic');
 tx(a,{type:'input',seq:1,dir:3,bomb:true,slot:1,x:12});tx(b,{type:'input',seq:1,dir:1});step(4);let snap=last(a,'snapshot').data;assert.ok(snap.players[0].x>0);assert.ok(snap.players[1].x<12);assert.ok(snap.bombs.some(z=>z.owner===0));assert.ok(!snap.bombs.some(z=>z.owner===1));assert.deepEqual(snap,last(b,'snapshot').data);
@@ -38,7 +38,7 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  console.log('PASS input queue: one input per tick, burst order kept, direction held when starved, bounded queue, bomb request survives overflow.');}
 
 // Player names: cleaned by the server, unique per round, part of snapshots, results and rematches.
-{const {cleanName,slotNames}=await import('../server/rooms.mjs');
+{const {cleanName,slotNames}=await import('../server/rooms.ts');
  for(const [raw,want] of [['  Mia   Lou ','Mia Lou'],['Jörg ß','Jörg ß'],['<img src=x>','img srcx'],['abcdefghijklmnop','abcdefghijkl'],['a\u202Eb\u200Bc\u0000','abc'],['e\u0301\u0301\u0301\u0301','é\u0301'],['😺😺',''],['   ',''],[null,''],[{},''],[42,''],['x'.repeat(1e4),'x'.repeat(12)]])assert.equal(cleanName(raw),want,JSON.stringify(raw)?.slice(0,40));
  assert.deepEqual(slotNames(['Mia','mia','',''],4),['Mia','mia 2','Suri','Kiana']);assert.deepEqual(slotNames(['','Cleo','Kiana'],4),['Cleo','Cleo 2','Kiana','Kiana 2']);
  const got=new Map(),svc=createRoomService({now:()=>time,send:(c,m)=>{if(!got.has(c))got.set(c,[]);got.get(c).push(JSON.parse(JSON.stringify(m)))}}),of=(c,type)=>got.get(c).findLast(m=>m.type===type),p={},q={};
@@ -84,10 +84,14 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  t+=61000;svc.receive(g,{type:'join',code});assert.equal(last(g).type,'room','after the window it works again');
  console.log('PASS join limit: eight wrong codes per address and minute, new connection keeps the count, others unaffected, window ends.');}
 // Addresses: X-Forwarded-For only counts when the peer is a proxy in a private network; the CSP host must be a plain host name.
-{const {clientIp,isPrivateAddress,cspHost}=await import('../server/net.mjs'),req=(peer,xff)=>({socket:{remoteAddress:peer},headers:xff===undefined?{}:{'x-forwarded-for':xff}});
+{const {clientIp,isPrivateAddress,cspHost}=await import('../server/net.ts'),req=(peer,xff)=>({socket:{remoteAddress:peer},headers:xff===undefined?{}:{'x-forwarded-for':xff}});
  assert.equal(clientIp(req('10.0.1.5','1.2.3.4, 5.6.7.8')),'5.6.7.8');assert.equal(clientIp(req('::ffff:172.18.0.3','9.9.9.9')),'9.9.9.9');assert.equal(clientIp(req('127.0.0.1')),'127.0.0.1');
  assert.equal(clientIp(req('203.0.113.7','10.0.0.1')),'203.0.113.7','a direct visitor cannot pick an address');assert.equal(clientIp(req('2001:db8::1','1.1.1.1')),'2001:db8::1');
  for(const a of ['10.1.2.3','192.168.0.1','172.16.0.1','172.31.255.255','127.0.0.1','::1','fd12:3456::1','::ffff:10.0.0.1'])assert.equal(isPrivateAddress(a),true,a);
  for(const a of ['172.32.0.1','11.0.0.1','8.8.8.8','2001:db8::1','','999.1.1.1x'])assert.equal(isPrivateAddress(a),false,a);
  assert.equal(cspHost('meow.mycatisfat.de'),'meow.mycatisfat.de');assert.equal(cspHost('LOCALHOST:3000'),'localhost:3000');for(const h of ['a b','x; script-src *','[::1]:3000','',undefined,'evil.test/path',"x'y"])assert.equal(cspHost(h),'',String(h));
  console.log('PASS addresses: forwarded header only from a private peer, private ranges, CSP host.');}
+// One protocol number: the server's lives in server/protocol.ts, the page's in src/online.js, and they must agree.
+{const {PROTOCOL}=await import('../server/protocol.ts'),fs=await import('node:fs'),page=Number(fs.readFileSync('src/online.js','utf8').match(/PROTOCOL=(\d+)/)[1]);
+ assert.equal(page,PROTOCOL);const hello=[];const svc=createRoomService({send:(c,m)=>hello.push(m)});svc.attach({});assert.equal(hello[0].protocol,PROTOCOL);
+ console.log('PASS protocol number: page and server agree, hello carries it.');}
