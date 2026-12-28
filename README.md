@@ -66,6 +66,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/music.js`: weltabhängige Musik.
 - `server/`: HTTP- und WebSocket-Server, Raumverwaltung.
 - `assets/game/`: WebP-Fassungen der Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build. `splash.webp` ist das Startbild, derzeit ein Ausschnitt aus `key-art.png`.
+- `assets/game/cat-cast-32.webp`: die Katzen im 32er-Raster, verlustfrei. Erzeugt mit `python3 tools/cats_sprites.py assets/concepts/cat-cast-32.png` (braucht Pillow und NumPy) und `cwebp -lossless -exact`. `cat-cast-directions-v4.webp` ist das bisherige Set, umschaltbar in den Einstellungen.
 - `assets/share/`: Rahmen und Schriftzug der Siegerkarte. `assets/web/`: Favicon, Touch-Icon und Vorschaubild, die der Server neben der Seite ausliefert.
 - `src/index.template.html`: Layout und eingebettete Asset-Platzhalter.
 - `assets/concepts/`: ursprüngliche generierte Art-Direction- und Atlas-Grafiken (PNG-Originale) einschließlich v0.2-Katzen.

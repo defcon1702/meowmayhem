@@ -1,6 +1,6 @@
 'use strict';
 // Shared game rules. Used by the browser and the server engine generated at build time.
-const COLS=13,ROWS=9,TILE=28,OX=32,OY=44,W=428,H=330;
+const COLS=13,ROWS=9,TILE=32,OX=32,OY=44,W=480,H=360;
 const DIRS=[{x:0,y:1,n:0},{x:-1,y:0,n:1},{x:0,y:-1,n:2},{x:1,y:0,n:3}];
 const NAMES=['Cleo','Leo','Suri','Kiana'], COLORS=['#ff98ba','#ffd383','#7dd9e9','#d8b0fb'];
 const STARTS=[[0,0],[12,8],[12,0],[0,8]];

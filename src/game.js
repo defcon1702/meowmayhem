@@ -34,7 +34,7 @@ let previousPads=[], padSlots=[null,null], padUsed=[false,false], audioCtx=null,
 let masterGain=null;
 const SOUND_GAIN=.24;
 const keys=new Set(), keyOrder=[], actions=[{bomb:false,laser:false},{bomb:false,laser:false}];
-const imgs={}, cats=[], art={};
+const imgs={}, cats=[], casts={}, art={};
 const load=(url)=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
 function sprite(image,rect,threshold=165,maxSize=32){
  const [x,y,w,h]=rect, c=document.createElement('canvas');c.width=w;c.height=h;const cctx=c.getContext('2d');cctx.drawImage(image,x,y,w,h,0,0,w,h);
@@ -45,13 +45,20 @@ function sprite(image,rect,threshold=165,maxSize=32){
 }
 // Cell of one cat (0-3) and direction (0-3) in the character sheet.
 function catRect(c,d){const xx=[0,385,725,1045,1456].map(v=>Math.round(v*imgs.cats.width/1456)),yy=[0,305,550,801,1088].map(v=>Math.round(v*imgs.cats.height/1088));return [xx[c],yy[d],xx[c+1]-xx[c],yy[d+1]-yy[d]]}
+// Grid cats are drawn at their final size: whole 32 px cells, no trimming and no scaling.
+function gridCell(c,d){const s=document.createElement('canvas');s.width=s.height=32;s.getContext('2d').drawImage(imgs.cats32,c*32,d*32,32,32,0,0,32,32);return s}
+function applyLook(){const cast=casts[settings.look];if(!cast||cats[0]===cast[0])return;cats.splice(0,cats.length,...cast);if(ready)renderHUD(true)}
 async function loadArt(){
- [imgs.cats,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
+ [imgs.cats,imgs.cats32,imgs.tiles,imgs.garden,imgs.splash]=await Promise.all([ASSETS.cats,ASSETS.cats32,ASSETS.tiles,ASSETS.garden,ASSETS.splash].map(load));
  imgs.garden=withoutPaintedClock(imgs.garden);
  imgs.worlds={};await Promise.all(Object.entries(ASSETS.worldImages||{}).map(async ([id,url])=>{imgs.worlds[id]=await load(url)}));
- for(let c=0;c<4;c++){cats[c]=[];for(let d=0;d<4;d++)cats[c][d]=sprite(imgs.cats,catRect(c,d),190,26);}
+ const cast=cell=>Array.from({length:4},(_,c)=>Array.from({length:4},(_,d)=>cell(c,d)));
+ casts.grid=cast(gridCell);casts.classic=cast((c,d)=>sprite(imgs.cats,catRect(c,d),190,30));applyLook();
+ // Longest side in game pixels, so that nothing but the pulsing yarn ball is scaled again while drawing.
+ const ART_SIZE={lantern:32,planter:30,crate:30,ball:28,charged:28,dog:32};
  const boxes={lantern:[805,58,172,212],planter:[1125,59,208,210],crate:[126,333,188,190],rock:[440,332,222,189],ball:[782,343,213,181],charged:[1120,300,224,230],range:[102,575,216,190],fish:[450,578,201,181],laser:[770,596,240,161],speed:[1085,597,270,154],dog:[97,804,247,218],box:[446,833,196,185]};
- for(const [name,rect] of Object.entries(boxes))art[name]=sprite(imgs.tiles,rect,194);
+ for(const [name,rect] of Object.entries(boxes))art[name]=sprite(imgs.tiles,rect,194,ART_SIZE[name]||22);
+ art.cap=sprite(imgs.tiles,boxes.ball,194,22);
  art.floor=imgs.tiles;
  frameCache=document.createElement('canvas');frameCache.width=W;frameCache.height=H;shakeFrame=document.createElement('canvas');shakeFrame.width=W;shakeFrame.height=H;
  ready=true;makeBoard(false);
@@ -118,6 +125,7 @@ window.addEventListener('keydown',e=>{if(capturing){captureKey(e);return}if(e.ct
 window.addEventListener('keyup',e=>{keys.delete(e.code);let i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});window.addEventListener('blur',()=>{if(capturing){capturing=null;settingsNote='';renderSettings()}keys.clear();keyOrder.length=0;if(window.meowOnline?.active)window.meowOnline.neutral();else if(state==='playing')pause()});
 function pads(){return !settings.pads?[]:Array.from(navigator.getGamepads?.()||[]).filter(Boolean).filter(p=>p.connected)}
 function refreshSettings(){
+ applyLook();
  if(!settings.shake){shake=0;shakeStrength=0;canvas.style.transform='none'}
  if(masterGain)masterGain.gain.value=SOUND_GAIN*volume('sound');
  // A changed device is not a lost gamepad.
@@ -159,7 +167,7 @@ function keyboard(i){if(!usesKeyboard(i))return null;for(let k=keyOrder.length-1
 function drawSprite(img,x,y,w,h=w){if(!img)return;let s=Math.min(w/img.width,h/img.height),iw=Math.round(img.width*s),ih=Math.round(img.height*s);ctx.drawImage(img,Math.round(x+(w-iw)/2),Math.round(y+h-ih),iw,ih)}
 function drawCat(p,x,y){
  const img=cats[p.i][p.dir],w=img.width,h=img.height;
- const sx=Math.round(x-w/2),sy=Math.round(y+10-h);const paw=Math.min(2,h);
+ const sx=Math.round(x-w/2),sy=Math.round(y+12-h);const paw=Math.min(2,h);
  // The body never bobs. Only alternating paws change by one native pixel.
  ctx.drawImage(img,0,0,w,h-paw,sx,sy,w,h-paw);
  const motion=state==='playing'&&(p.human?p.moving:p.progress<1),phase=Math.floor((p.human?p.walk:p.progress)*4)%2,mid=Math.floor(w/2);
@@ -175,19 +183,19 @@ function drawFrame(){if(activeWorld!==DEFAULT_WORLD){drawAlternateWorld(ctx,acti
  ctx.drawImage(g,0,225,116,773,0,OY,OX,ROWS*TILE);
  ctx.drawImage(g,1349,225,99,773,OX+COLS*TILE,OY,W-OX-COLS*TILE,ROWS*TILE);
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let px=OX+x*TILE,py=OY+y*TILE;ctx.fillStyle=(x+y)%2?'#8aa84e':'#91ad50';ctx.fillRect(px,py,TILE,TILE);ctx.drawImage(art.floor,((x*5+y*3)%9===0?451:118),64,201,198,px,py,TILE,TILE);
-  if((x+y)%2){ctx.fillStyle='#524d2522';ctx.fillRect(px,py,TILE,TILE)}ctx.fillStyle='#374d2730';ctx.fillRect(px,py+27,TILE,1);ctx.fillRect(px+27,py,1,TILE)}
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let a=board[y][x];if(a){let px=OX+x*TILE,py=OY+y*TILE;ctx.fillStyle='#24302950';ctx.fillRect(px+3,py+23,23,4);drawSprite(a===1?art.lantern:((x+y)%3===0?art.planter:art.crate),px+1,py-2,26,29)}}
+  if((x+y)%2){ctx.fillStyle='#524d2522';ctx.fillRect(px,py,TILE,TILE)}ctx.fillStyle='#374d2730';ctx.fillRect(px,py+TILE-1,TILE,1);ctx.fillRect(px+TILE-1,py,1,TILE)}
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){let a=board[y][x];if(a){let px=OX+x*TILE,py=OY+y*TILE;ctx.fillStyle='#24302950';ctx.fillRect(px+3,py+27,27,4);drawSprite(a===1?art.lantern:((x+y)%3===0?art.planter:art.crate),px+1,py-2,30,32)}}
 }
 function draw(){if(!ready)return;
  if(backgroundDirty||!frameCache){drawFrame();if(frameCache){const bc=frameCache.getContext('2d');bc.imageSmoothingEnabled=false;bc.drawImage(canvas,0,0)}backgroundDirty=false}
  else ctx.drawImage(frameCache,0,0);
- for(let a of items){let px=OX+a.x*TILE,py=OY+a.y*TILE;ctx.fillStyle='#ffe6a43b';ctx.fillRect(px+5,py+5,18,19);let img=a.type==='cap'?art.ball:art[a.type];drawSprite(img,px+5,py+3+Math.round(Math.sin(a.age*5)*2),18,20);if(a.type==='cap'){ctx.fillStyle='#fff9db';ctx.fillRect(px+19,py+3,6,2);ctx.fillRect(px+21,py+1,2,6)}}
- for(let b of bombs){let px=OX+b.x*TILE,py=OY+b.y*TILE,sz=22+Math.round(Math.sin(b.t*14)*2);ctx.fillStyle='#3a2a3a50';ctx.fillRect(px+4,py+24,20,3);drawSprite(b.t<.7&&Math.floor(b.t*16)%2===0?art.charged:art.ball,px+(28-sz)/2,py+25-sz,sz,sz)}
- for(let f of flames){let x=OX+f.x*TILE,y=OY+f.y*TILE,k=clamp(f.t/.55,0,1);ctx.fillStyle='rgba(255,131,180,'+(0.3+k*.5)+')';ctx.fillRect(x+1,y+1,26,26);ctx.fillStyle='#ffe1a0';ctx.fillRect(x+4,y+11,20,6);ctx.fillRect(x+11,y+4,6,20);ctx.fillStyle='#fff8e0';ctx.fillRect(x+9,y+9,10,10);if(f.center){ctx.fillStyle='#ff82ba';ctx.fillRect(x+7,y+7,14,14);ctx.fillStyle='#fff1d2';ctx.fillRect(x+10,y+10,8,8)}}
+ for(let a of items){let px=OX+a.x*TILE,py=OY+a.y*TILE;ctx.fillStyle='#ffe6a43b';ctx.fillRect(px+5,py+5,22,23);drawSprite(art[a.type],px+5,py+5+Math.round(Math.sin(a.age*5)*2),22,22);if(a.type==='cap'){ctx.fillStyle='#fff9db';ctx.fillRect(px+22,py+4,6,2);ctx.fillRect(px+24,py+2,2,6)}}
+ for(let b of bombs){let px=OX+b.x*TILE,py=OY+b.y*TILE,sz=26+Math.round(Math.sin(b.t*14)*2);ctx.fillStyle='#3a2a3a50';ctx.fillRect(px+5,py+28,22,3);drawSprite(b.t<.7&&Math.floor(b.t*16)%2===0?art.charged:art.ball,px+(TILE-sz)/2,py+29-sz,sz,sz)}
+ for(let f of flames){let x=OX+f.x*TILE,y=OY+f.y*TILE,k=clamp(f.t/.55,0,1);ctx.fillStyle='rgba(255,131,180,'+(0.3+k*.5)+')';ctx.fillRect(x+1,y+1,30,30);ctx.fillStyle='#ffe1a0';ctx.fillRect(x+4,y+13,24,6);ctx.fillRect(x+13,y+4,6,24);ctx.fillStyle='#fff8e0';ctx.fillRect(x+10,y+10,12,12);if(f.center){ctx.fillStyle='#ff82ba';ctx.fillRect(x+8,y+8,16,16);ctx.fillStyle='#fff1d2';ctx.fillRect(x+11,y+11,10,10)}}
  if(laser){let x=OX+(laser.x+.5)*TILE,y=OY+(laser.y+.5)*TILE;ctx.fillStyle='#ff00403b';ctx.fillRect(x-7,y-7,14,14);ctx.fillStyle='#ff3658';ctx.fillRect(x-3,y-3,6,6);ctx.fillStyle='#fff5f5';ctx.fillRect(x-1,y-1,2,2)}
  const online=window.meowOnline?.active?window.meowOnline:null;
  const drawables=players.filter(p=>p.alive).map(p=>({...(online?online.view(p):p),kind:'cat'}));if(dog&&dog.warning<=0)drawables.push({...(online?online.viewDog(dog):dog),kind:'dog'});drawables.sort((a,b)=>position(a).y-position(b).y);
- for(let p of drawables){const pos=position(p);let x=OX+(pos.x+.5)*TILE,y=OY+(pos.y+.5)*TILE;ctx.fillStyle='#263a2d70';ctx.fillRect(Math.round(x-8),Math.round(y+9),16,3);if(p.kind==='dog'){drawSprite(art.dog,x-14,y-19,28,30);continue}if(p.inv>0&&Math.floor(p.inv*14)%2===0)continue;drawCat(p,x,y);ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x-6),Math.round(y+13),12,2);if(p.human){ctx.fillStyle='#342a3e';ctx.fillRect(Math.round(x-5),Math.round(y-23),10,7);ctx.fillStyle=COLORS[p.i];ctx.font='7px MeowPixel, monospace';ctx.textAlign='center';ctx.fillText('P'+(p.i+1),Math.round(x),Math.round(y-17))}}
+ for(let p of drawables){const pos=position(p);let x=OX+(pos.x+.5)*TILE,y=OY+(pos.y+.5)*TILE;ctx.fillStyle='#263a2d70';ctx.fillRect(Math.round(x-10),Math.round(y+11),20,3);if(p.kind==='dog'){drawSprite(art.dog,x-16,y-20,32,32);continue}if(p.inv>0&&Math.floor(p.inv*14)%2===0)continue;drawCat(p,x,y);ctx.fillStyle=COLORS[p.i];ctx.fillRect(Math.round(x-7),Math.round(y+14),14,2);if(p.human){ctx.fillStyle='#342a3e';ctx.fillRect(Math.round(x-5),Math.round(y-27),10,7);ctx.fillStyle=COLORS[p.i];ctx.font='7px MeowPixel, monospace';ctx.textAlign='center';ctx.fillText('P'+(p.i+1),Math.round(x),Math.round(y-21))}}
  for(let p of particles){ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size)}
  // scattered petals remain decorative, never obscure gameplay
  for(let i=0;i<5;i++){let x=(i*111+sim*7)%W,y=(i*53+sim*13)%H;if(x<OX||x>=OX+COLS*TILE||y<OY||y>=OY+ROWS*TILE){ctx.fillStyle='#f9a5c5';ctx.fillRect(x|0,y|0,3,2)}}
