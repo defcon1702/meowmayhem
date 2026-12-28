@@ -2,6 +2,16 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.10.0 (Menü)
+- **Splash und Hauptmenü:** Das Spiel beginnt mit einem Startbild und einem richtigen Hauptmenü: Spielen, Online, Rangliste, Einstellungen, Hilfe. Modus, Arena und Gegner stehen unter „Spielen“.
+- **Im Spiel nur das Nötigste:** Spielerkarten, Uhr, Arena und ein kleiner Pause-Knopf. Kopfleiste, Tastenhilfe und Legende sind weg, die Arena nutzt das ganze Fenster, und die Seite scrollt nicht mehr.
+- **Hilfe:** Steuerung mit der eigenen Tastenbelegung, alle Extras und die Regeln, erreichbar aus Menü und Pause.
+- **Gamepad und Pfeiltasten:** Alle Menüs lassen sich mit Steuerkreuz, Stick oder Pfeiltasten bedienen; B oder Escape führt zurück. Nur den Raumcode tippt man weiter auf der Tastatur.
+- **Online-Menü:** Während einer Online-Partie öffnen Escape, Start oder der Pause-Knopf ein Menü mit Einstellungen und Hilfe. Die Runde läuft dabei weiter.
+- **Musik** spielt auch im Menü und wechselt mit der gewählten Arena.
+- **Rundenende:** Wer noch auf die Knöpfe hämmert, startet nicht mehr aus Versehen die nächste Runde.
+- **Entfernt:** Das Laden einer eigenen Musikdatei. Es war nur ohne eingebaute Musik erreichbar.
+
 ## v0.9.0 (Einstellungen)
 - **Einstellungen:** Neuer Bildschirm mit Audio, Steuerung und Anzeige, erreichbar aus dem Menü und aus der Pause. „Zurück“ führt dorthin, wo man herkam. Alles bleibt im Browser gespeichert.
 - **Lautstärke:** Musik und Effekte haben eigene Regler. Auf dem Einstellungsbildschirm spielt die Musik weiter, damit man sie hört. Auf Geräten, die die Lautstärke von Webseiten nicht regeln lassen, steht bei der Musik ein Schalter.

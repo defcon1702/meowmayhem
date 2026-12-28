@@ -1,11 +1,18 @@
-const vm=require('node:vm');const fs=require('node:fs');const assert=require('node:assert/strict');
-let frames=[],audio,plays=0,pauses=0,clicks=0;
-const button={textContent:'',setAttribute(){}};const picker={click(){clicks++}};
-class Audio{constructor(){audio=this;this.paused=true;this.events={}}addEventListener(k,f){this.events[k]=f}play(){this.paused=false;plays++;return Promise.resolve()}pause(){this.paused=true;pauses++}}
-const ctx=vm.createContext({document:{getElementById:id=>id==='music'?button:picker,addEventListener(){}},window:{addEventListener(){}},Audio,URL,location:{protocol:'file:'},ASSETS:{music:'data:audio/mpeg;base64,abc'},state:'menu',requestAnimationFrame:f=>frames.push(f)});
-const code=fs.readFileSync(require('node:path').join(__dirname,'../src/i18n.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/settings.js'),'utf8')+'\n'+fs.readFileSync(require('node:path').join(__dirname,'../src/music.js'),'utf8');vm.runInContext(code,ctx);
-assert.equal(button.textContent,'MUSIK AN');assert.equal(audio.loop,true);assert.equal(audio.paused,true);ctx.state='playing';frames.shift()();assert.equal(audio.paused,false);
-button.onclick();assert.equal(button.textContent,'MUSIK AUS');assert.equal(audio.paused,true);button.onclick();assert.equal(audio.paused,false);ctx.state='paused';frames.shift()();assert.equal(audio.paused,true);ctx.state='playing';frames.shift()();assert.equal(audio.paused,false);
-// Music keeps playing on the settings screen and follows the slider there; level 0 stops it.
-ctx.state='settings';frames.shift()();assert.equal(audio.paused,false);const normal=audio.volume;vm.runInContext("setLevel('music',3)",ctx);assert.ok(audio.volume>0&&audio.volume<normal);vm.runInContext("setLevel('music',0)",ctx);assert.equal(audio.paused,true);assert.equal(button.textContent,'MUSIK AUS');vm.runInContext("setLevel('music',7)",ctx);assert.equal(audio.paused,false);assert.equal(audio.volume,normal);assert.equal(ctx.window.meowMusic.adjustable,true);
-ctx.state='ended';frames.shift()();assert.equal(audio.paused,true);audio.events.error();assert.equal(button.textContent,'MUSIK LADEN');button.onclick();assert.equal(clicks,1);assert.ok(plays>=3);assert.ok(pauses>=3);console.log('PASS music: loop, toggle, round lifecycle, load error and file selection.');
+// Soundtrack: loop, screens on which it plays, volume, switch, arena change, load error.
+const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+let frames=[],audio,plays=0;const events={};
+class Audio{constructor(){audio=this;this.paused=true;this.events={}}addEventListener(k,f){this.events[k]=f}play(){this.paused=false;plays++;return Promise.resolve()}pause(){this.paused=true}}
+const ctx=vm.createContext({document:{addEventListener(k,f){events[k]=f}},window:{addEventListener(){}},Audio,ASSETS:{music:'data:garden',worldMusic:{'vet-clinic':'data:vet'}},state:'splash',matchMenu:'',activeWorld:'koi-sakura',front:false,requestAnimationFrame:f=>frames.push(f)});
+vm.runInContext("function currentScreen(){return matchMenu||state}function isFront(){return front}\n"+['i18n','settings','music'].map(f=>fs.readFileSync(path.join(__dirname,'../src/'+f+'.js'),'utf8')).join('\n'),ctx);
+const tick=(o={})=>{Object.assign(ctx,o);frames.shift()();return !audio.paused},run=s=>vm.runInContext(s,ctx);
+assert.equal(audio.loop,true);assert.equal(tick(),false,'silent on the splash');assert.equal(audio.src,'data:garden');
+for(const s of ['menu','setup','playing','settings','online-lobby'])assert.equal(tick({state:s}),true,s);
+for(const s of ['paused','ended','share','reconnecting'])assert.equal(tick({state:s}),false,s);
+assert.equal(tick({state:'help',front:true}),true);assert.equal(tick({front:false}),false,'help from a pause stays quiet');assert.equal(tick({state:'playing',matchMenu:'help'}),true,'online the match goes on');
+// The arena brings its own track, without a gap in between when nothing changes.
+tick({state:'playing',matchMenu:''});const before=plays;assert.equal(tick({state:'settings'}),true);assert.equal(plays,before);assert.equal(tick({activeWorld:'vet-clinic'}),true);assert.equal(audio.src,'data:vet');
+const normal=audio.volume;run("setLevel('music',3)");assert.ok(audio.volume>0&&audio.volume<normal);run("setLevel('music',0)");assert.equal(audio.paused,true);run("setLevel('music',7)");assert.equal(audio.paused,false);assert.equal(audio.volume,normal);assert.equal(ctx.window.meowMusic.adjustable,true);
+// Playback blocked by the browser starts with the next input.
+audio.paused=true;events.keydown();assert.equal(audio.paused,false);
+audio.events.error();audio.pause();events.pointerdown();assert.equal(audio.paused,true);
+console.log('PASS music: loop, screens, arena track, volume, switch, retry after input, load error.');

@@ -5,7 +5,8 @@
 - [ ] Docker/Coolify-Healthcheck liefert 200; HTTPS und WebSocket funktionieren.
 - [ ] Alle fünf Arenen aus dem Hauptmenü wählen, starten, Revanche, Zufall.
 - [ ] Einstellungen aus Menü und Pause: Lautstärke Musik/Effekte, Tasten neu belegen, Gamepad fest zuordnen, ausschalten und mitten in der Runde trennen. Auf dem iPhone: Schalter statt Regler bei der Musik.
-- [ ] Sound, Musik und Rumble separat schalten; Weltmusik passt zur Arena.
+- [ ] Alle Menüs nur mit dem Gamepad bedienen, auch aus der Pause und während einer Online-Partie.
+- [ ] Weltmusik passt zur Arena und wechselt im Menü mit der Auswahl.
 - [ ] Solo (1–3 CPUs), lokaler Koop und lokaler Versus mit Tastatur/Controllern.
 - [ ] Zwei Browser in einem privaten Raum: Host wählt Arena, beide sehen dieselbe Welt.
 - [ ] Netzverbindung eines Clients unterbrechen / Tab neu laden: innerhalb 30 Sekunden dieselbe Katze, nach Ablauf Aufgabe; Host kann erneut starten.

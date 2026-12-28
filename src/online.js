@@ -15,7 +15,7 @@
  function cancelRetry(){clearTimeout(retryTimer);retryTimer=null;reconnectDeadlineReset()}
  function reconnectDeadlineReset(){retryDeadline=0;reconnecting=false}
  function renderReconnect(){
-  state='reconnecting';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.lost.eyebrow')+'</div><h1>'+t('online.lost.title')+'</h1><p>'+t('online.lost.text')+'</p><p class="hint" id="onlineStatus">'+t('online.connecting')+'</p><button class="btn" id="onlineBack">'+t('btn.toMenu')+'</button>';$('onlineBack').onclick=leave;
+  state='reconnecting';matchMenu='';$('overlay').hidden=false;$('panel').innerHTML='<div class="eyebrow">'+t('online.lost.eyebrow')+'</div><h1>'+t('online.lost.title')+'</h1><p>'+t('online.lost.text')+'</p><p class="hint" id="onlineStatus">'+t('online.connecting')+'</p><button class="btn" id="onlineBack">'+t('btn.toMenu')+'</button>';$('onlineBack').onclick=leave;
  }
  function retry(){
   if(leaving||!token)return;
@@ -40,16 +40,16 @@
   $('createRoom').onclick=()=>connect({type:'create'});$('joinRoom').onclick=()=>{const code=$('roomCode').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(code)){status(t('online.code.invalid'));return}connect({type:'join',code})};$('onlineBack').onclick=leave;
  }
  function open(){if(!ready)return;oldOptions={...options};renderEntry()}
- function restore(){if(oldOptions)Object.assign(options,oldOptions);oldOptions=null;$('pause').disabled=false;$('pause').textContent=t('btn.pause')}
+ function restore(){if(oldOptions)Object.assign(options,oldOptions);oldOptions=null;matchMenu=''}
  function leave(){leaving=true;cancelRetry();active=false;clearPrediction();if(ws){send({type:'leave'});const s=ws;ws=null;s.close()}saveToken(null);room=null;restore();actions.forEach(a=>a.bomb=a.laser=false);showMenu()}
  function renderLobby(){
-  if(!room)return;state='online-lobby';$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const world=room.world||DEFAULT_WORLD;
+  if(!room)return;state='online-lobby';matchMenu='';$('overlay').hidden=false;const host=room.host===id,humans=room.humans;const world=room.world||DEFAULT_WORLD;
   const rows=Array.from({length:room.total},(_,i)=>'<div class="lobby-slot"><span>'+['Cleo','Leo','Suri','Kiana'][i]+'</span><span>'+(humans[i]?(humans[i].connected===false?t('online.slot.reconnect'):humans[i].id===id?t('hud.you'):t('online.slot.online')):'CPU')+'</span></div>').join('');
   $('panel').innerHTML='<div class="eyebrow">'+t('online.code')+'</div><h1 class="room-code">'+esc(room.code)+'</h1><button class="btn" id="copyCode">'+t('online.code.copy')+'</button><div class="lobby-slots">'+rows+'</div>'+(host?'<div class="settings"><label>'+t('online.cats')+'<select id="onlineTotal">'+Array.from({length:5-Math.max(2,humans.length)},(_,i)=>{const n=i+Math.max(2,humans.length);return '<option value="'+n+'">'+n+'</option>'}).join('')+'</select></label><label>'+t('online.cpu')+'<select id="onlineDifficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div><label class="world-label">'+t('online.arena')+'<select id="onlineWorld">'+worldSelectOptions(world,worldName)+'</select></label><button class="play" id="onlineStart">'+t('menu.start')+'</button>':'<p>'+esc(t('online.arenaIs',{world:worldName(validWorld(world)||world==='random'?world:DEFAULT_WORLD)}))+'</p><p>'+t('online.waitHost')+'</p>')+'<p class="hint" id="onlineStatus"></p><button class="btn" id="onlineBack">'+t('online.leave')+'</button>';
   $('copyCode').onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(room.code).then(()=>status(t('online.code.copied'))).catch(()=>status(t('online.code.show',{code:room.code})));else status(t('online.code.show',{code:room.code}))};$('onlineBack').onclick=leave;
   if(host){$('onlineTotal').value=room.total;$('onlineDifficulty').value=room.difficulty;$('onlineWorld').value=world;const config=()=>send({type:'config',total:+$('onlineTotal').value,difficulty:$('onlineDifficulty').value,world:$('onlineWorld').value});$('onlineTotal').onchange=config;$('onlineDifficulty').onchange=config;$('onlineWorld').onchange=config;$('onlineStart').onclick=()=>send({type:'start'});$('onlineStart').disabled=humans.some(p=>p.connected===false)}
  }
- function result(s){$('overlay').hidden=false;const host=room?.host===id,share=window.meowShare?.markup()||{teaser:'',button:''};$('panel').innerHTML='<div class="eyebrow">'+t('online.result.eyebrow')+'</div><h1>'+esc(say(s.winner))+'</h1><p>'+esc(t('online.room',{code:room?.code||''}))+'</p>'+(host?'<button class="play" id="onlineAgain">'+t('result.again')+'</button>':'<p>'+t('online.waitHost')+'</p>')+share.teaser+'<p class="hint" id="onlineStatus"></p><div class="result-actions">'+share.button+'<button class="btn" id="onlineBack">'+t('online.leave')+'</button></div>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave;window.meowShare?.bind(()=>result({winner}))}
+ function result(s){matchMenu='';$('overlay').hidden=false;const host=room?.host===id,share=window.meowShare?.markup()||{teaser:'',button:''};$('panel').innerHTML='<div class="eyebrow">'+t('online.result.eyebrow')+'</div><h1>'+esc(say(s.winner))+'</h1><p>'+esc(t('online.room',{code:room?.code||''}))+'</p>'+(host?'<button class="play" id="onlineAgain">'+t('result.again')+'</button>':'<p>'+t('online.waitHost')+'</p>')+share.teaser+'<p class="hint" id="onlineStatus"></p><div class="result-actions">'+share.button+'<button class="btn" id="onlineBack">'+t('online.leave')+'</button></div>';if(host)$('onlineAgain').onclick=()=>send({type:'start'});$('onlineBack').onclick=leave;window.meowShare?.bind(()=>result({winner}))}
  // Use exactly the shared movement and collision logic; do not predict hits/drops.
  function stepPrediction(p,dir){if(p?.alive)movement(p,dir===null?null:DIRS[dir],STEP)}
  function reconcile(ack){
@@ -86,7 +86,7 @@
   if(m.type==='room'){room=m;if(m.status==='lobby'||!active&&state!=='reconnecting')renderLobby();else if(state==='ended')result({winner});else if(state==='playing'&&m.humans.some(p=>p.connected===false))toast({k:'online.peerReconnect'},2);return}
   if(m.type==='presence'){if(room)room.host=m.host;return}
   if(m.type==='start'){
-   slot=m.slot;active=true;clearPrediction();boardKey='';particles=[];window.meowShare?.clear();keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);$('pause').disabled=true;$('pause').textContent='ONLINE';state='playing';$('overlay').hidden=true;sound('pick');return
+   slot=m.slot;active=true;clearPrediction();boardKey='';particles=[];window.meowShare?.clear();keys.clear();keyOrder.length=0;actions.forEach(a=>a.bomb=a.laser=false);options.mode='versus';setActiveWorld(m.world||DEFAULT_WORLD);state='playing';matchMenu='';$('overlay').hidden=true;sound('pick');return
   }
   if(m.type==='snapshot'&&active){
    const s=m.data,was=state;players=s.players;const k=JSON.stringify(s.board);if(k!==boardKey){board=s.board;boardKey=k;backgroundDirty=true}if(s.world&&s.world!==activeWorld)setActiveWorld(s.world);

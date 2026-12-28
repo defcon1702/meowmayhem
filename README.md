@@ -19,7 +19,7 @@ Vier Katzen, ein Spielfeld voller Kisten und ein Vorrat an Wollknäueln. Wer als
 - **Fünf Arenen** mit eigener Grafik und eigener Musik: Koi & Sakura, Wohnzimmer, Tierarzt, Midnight Matsuri, Mochi Workshop.
 - **Solo, Koop und Versus** an einem Gerät, gegen ein bis drei CPU-Katzen in drei Schwierigkeitsgraden.
 - **Online** in privaten Räumen mit Raumcode, bis zu vier Spieler. Der Server rechnet das Spiel, der Browser sagt die eigene Katze voraus.
-- **Deutsch und Englisch:** Die Sprache folgt dem Browser und lässt sich im Menü umschalten; die englische Seite liegt unter [`/en/`](https://meow.mycatisfat.de/en/).
+- **Deutsch und Englisch:** Die Sprache folgt dem Browser und lässt sich im Hauptmenü und in den Einstellungen umschalten; die englische Seite liegt unter [`/en/`](https://meow.mycatisfat.de/en/).
 - **Eine einzige HTML-Datei:** Grafik, Musik und Schrift sind eingebettet. Die Seite lädt nichts von fremden Servern und läuft auch offline.
 - **Siegerkarte:** Nach besonderen Siegen zeichnet das Spiel ein Bild zum Teilen, im Hochformat, als Story oder im Querformat.
 
@@ -56,7 +56,8 @@ Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. 
 Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeScript. Einzige Laufzeitabhängigkeit ist `ws` für den Gameserver; `jsdom` wird nur für die DOM-Tests gebraucht.
 
 - `src/rules.js`: gemeinsame Spiel-, Kollisions- und CPU-Regeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
-- `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
+- `src/game.js`: lokale Eingabe, HUD, Rendering.
+- `src/menu.js`: Splash, Hauptmenü, Rundenwahl, Hilfe, Pause- und Online-Menü, Bedienung per Tastatur und Gamepad.
 - `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
 - `src/settings.js`, `src/settings-panel.js`: Einstellungen, Tastenbelegung, Gerätewahl und ihr Bildschirm.
 - `src/i18n.js`: Wörterbuch Deutsch/Englisch, Sprachwahl, `t()` und `say()`.
@@ -64,7 +65,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/share.js`: Siegerkarte zum Teilen (Regeln, Speicher, Bild).
 - `src/music.js`: weltabhängige Musik.
 - `server/`: HTTP- und WebSocket-Server, Raumverwaltung.
-- `assets/game/`: WebP-Fassungen der fünf Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build.
+- `assets/game/`: WebP-Fassungen der Laufzeitgrafiken (`cwebp -q 92 -alpha_q 100` aus `assets/concepts/`); nur diese landen im Build. `splash.webp` ist das Startbild, derzeit ein Ausschnitt aus `key-art.png`.
 - `assets/share/`: Rahmen und Schriftzug der Siegerkarte. `assets/web/`: Favicon, Touch-Icon und Vorschaubild, die der Server neben der Seite ausliefert.
 - `src/index.template.html`: Layout und eingebettete Asset-Platzhalter.
 - `assets/concepts/`: ursprüngliche generierte Art-Direction- und Atlas-Grafiken (PNG-Originale) einschließlich v0.2-Katzen.
