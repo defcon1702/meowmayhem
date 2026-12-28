@@ -75,3 +75,19 @@ console.log('PASS reconnect reservation, same slot/world on resume, credential v
  assert.equal(snap.dog,null,'no dog after 45 seconds');assert.ok(!snap.items.some(i=>i.type==='laser'||i.type==='mega'));
  const e=createEngine(1,2,'normal','living-room',[],true,{off:['kick'],flaps:false});let crates=0;for(let n=0;n<40;n++){const s=createEngine(1,2,'normal','living-room',[],true,{flaps:false}).snapshot().board;crates+=s[4][2]+s[4][10]}assert.ok(crates>0,'without flaps their tiles are ordinary tiles');assert.ok(e.snapshot());
  console.log('PASS game rules online: host only, cleaned input, dog and pickups off in the engine, flaps off.');}
+// Guessing room codes is slowed down per address; a right code does not help while blocked, and a new connection does not reset the count.
+{let t=1e6;const sent=new Map(),svc=createRoomService({now:()=>t,send:(c,m)=>sent.get(c).push(m)}),client=ip=>{const c={ip};sent.set(c,[]);svc.attach(c);return c},last=c=>sent.get(c).at(-1);
+ const host=client('10.0.0.1');svc.receive(host,{type:'create'});const code=sent.get(host).findLast(m=>m.type==='room').code;
+ let g=client('10.0.0.2');for(let i=0;i<8;i++){svc.receive(g,{type:'join',code:'ZZZZZ'+(i%9)});assert.equal(last(g).error,'room_unavailable')}
+ svc.receive(g,{type:'join',code});assert.equal(last(g).error,'too_many_tries');g=client('10.0.0.2');svc.receive(g,{type:'join',code});assert.equal(last(g).error,'too_many_tries','same address, new connection');
+ const other=client('10.0.0.3');svc.receive(other,{type:'join',code});assert.equal(last(other).type,'room','another address is not affected');
+ t+=61000;svc.receive(g,{type:'join',code});assert.equal(last(g).type,'room','after the window it works again');
+ console.log('PASS join limit: eight wrong codes per address and minute, new connection keeps the count, others unaffected, window ends.');}
+// Addresses: X-Forwarded-For only counts when the peer is a proxy in a private network; the CSP host must be a plain host name.
+{const {clientIp,isPrivateAddress,cspHost}=await import('../server/net.mjs'),req=(peer,xff)=>({socket:{remoteAddress:peer},headers:xff===undefined?{}:{'x-forwarded-for':xff}});
+ assert.equal(clientIp(req('10.0.1.5','1.2.3.4, 5.6.7.8')),'5.6.7.8');assert.equal(clientIp(req('::ffff:172.18.0.3','9.9.9.9')),'9.9.9.9');assert.equal(clientIp(req('127.0.0.1')),'127.0.0.1');
+ assert.equal(clientIp(req('203.0.113.7','10.0.0.1')),'203.0.113.7','a direct visitor cannot pick an address');assert.equal(clientIp(req('2001:db8::1','1.1.1.1')),'2001:db8::1');
+ for(const a of ['10.1.2.3','192.168.0.1','172.16.0.1','172.31.255.255','127.0.0.1','::1','fd12:3456::1','::ffff:10.0.0.1'])assert.equal(isPrivateAddress(a),true,a);
+ for(const a of ['172.32.0.1','11.0.0.1','8.8.8.8','2001:db8::1','','999.1.1.1x'])assert.equal(isPrivateAddress(a),false,a);
+ assert.equal(cspHost('meow.mycatisfat.de'),'meow.mycatisfat.de');assert.equal(cspHost('LOCALHOST:3000'),'localhost:3000');for(const h of ['a b','x; script-src *','[::1]:3000','',undefined,'evil.test/path',"x'y"])assert.equal(cspHost(h),'',String(h));
+ console.log('PASS addresses: forwarded header only from a private peer, private ranges, CSP host.');}

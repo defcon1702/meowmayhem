@@ -3,6 +3,8 @@ import {createEngine,validWorld,resolveWorld,DEFAULT_WORLD,VERSION,ITEM_TYPES} f
 export {VERSION};
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NAMES=['Cleo','Leo','Suri','Kiana'];
 const MAX_ROOMS=64,MAX_CLIENTS=256,IDLE=20*60*1000;
+// Guessing room codes: after MAX_MISSES wrong codes within MISS_WINDOW a visitor has to wait. Counted per address, so a new connection does not reset it.
+const MAX_MISSES=8,MISS_WINDOW=60*1000,MAX_MISS_ENTRIES=4096;
 export const RECONNECT_MS=30000;
 const NAME_MAX=12;
 // Player names are shown to others: letters, digits, spaces and a little punctuation, at most NAME_MAX characters. Empty means the cat's own name.
@@ -21,7 +23,10 @@ export function slotNames(chosen,total){
 // The queue stays short: every waiting input is 1/60 s of added latency for that cat.
 export const MAX_QUEUE=3;
 export function createRoomService({now=()=>Date.now(),send=(c,msg)=>c.send(JSON.stringify(msg)),maxRooms=MAX_ROOMS}={}){
- const rooms=new Map(),clients=new Map(),sessions=new Map();let frame=0;
+ const rooms=new Map(),clients=new Map(),sessions=new Map(),misses=new Map();let frame=0;
+ const missKey=(c,u)=>c.ip||u.id;
+ const blocked=(c,u,t)=>{const m=misses.get(missKey(c,u));if(m&&t-m.at>=MISS_WINDOW){misses.delete(missKey(c,u));return false}return !!m&&m.n>=MAX_MISSES};
+ const miss=(c,u,t)=>{const k=missKey(c,u),m=misses.get(k);if(m)m.n++;else{if(misses.size>=MAX_MISS_ENTRIES)misses.delete(misses.keys().next().value);misses.set(k,{n:1,at:t})}};
  const tell=(c,msg)=>{if(c)try{send(c,msg)}catch{}};
  // Errors travel as codes; the browser has the wording in both languages (err.* in src/i18n.js).
  const fail=(c,error,type='error')=>tell(c,{type,error});
@@ -56,7 +61,7 @@ export function createRoomService({now=()=>Date.now(),send=(c,msg)=>c.send(JSON.
   const u=clients.get(c);if(!u||!msg||typeof msg!=='object'||Array.isArray(msg))return;const t=now();if(t-u.rateAt>=1000){u.rateAt=t;u.count=0}if(++u.count>90)return;
   if(msg.type==='resume'){resume(c,u,msg);return}
   if(msg.type==='create'){if(u.member)return fail(c,'in_room');if(rooms.size>=maxRooms&&!evictOrphan())return fail(c,'rooms_full');const r={code:code(),host:u.id,members:[],slots:new Map(),status:'lobby',engine:null,total:4,difficulty:'normal',ghosts:true,off:[],flaps:true,dog:true,world:DEFAULT_WORLD,activeWorld:null,acks:[],last:t};rooms.set(r.code,r);member(c,r,msg.name);publish(r);return}
-  if(msg.type==='join'){if(u.member)return fail(c,'in_room');const r=rooms.get(String(msg.code||'').trim().toUpperCase());if(!r||r.status==='playing')return fail(c,'room_unavailable');if(r.members.length>=4)return fail(c,'room_full');member(c,r,msg.name);r.total=Math.max(r.total,r.members.length);r.status='lobby';r.slots.clear();r.last=t;publish(r);return}
+  if(msg.type==='join'){if(u.member)return fail(c,'in_room');if(blocked(c,u,t))return fail(c,'too_many_tries');const r=rooms.get(String(msg.code||'').trim().toUpperCase());if(!r){miss(c,u,t);return fail(c,'room_unavailable')}if(r.status==='playing')return fail(c,'room_unavailable');if(r.members.length>=4)return fail(c,'room_full');member(c,r,msg.name);r.total=Math.max(r.total,r.members.length);r.status='lobby';r.slots.clear();r.last=t;publish(r);return}
   const m=u.member;if(!m||m.socket!==c)return fail(c,'no_room');const r=rooms.get(m.room);if(!r)return fail(c,'no_room');r.last=t;
   if(msg.type==='leave'){remove(m);tell(c,{type:'left'});return}
   if(msg.type==='config'){if(m.id!==r.host||r.status==='playing')return;const total=Number(msg.total);if(Number.isInteger(total)&&total>=Math.max(2,r.members.length)&&total<=4)r.total=total;if(['easy','normal','hard'].includes(msg.difficulty))r.difficulty=msg.difficulty;if(typeof msg.ghosts==='boolean')r.ghosts=msg.ghosts;if(typeof msg.flaps==='boolean')r.flaps=msg.flaps;if(typeof msg.dog==='boolean')r.dog=msg.dog;
@@ -70,6 +75,7 @@ export function createRoomService({now=()=>Date.now(),send=(c,msg)=>c.send(JSON.
    while(m.queue.length>MAX_QUEUE){const old=m.queue.shift();m.queue[0].bomb||=old.bomb;m.queue[0].laser||=old.laser}return}
  }
  function tick(){const t=now();frame++;
+  if(frame%3600===0)for(const [k,m] of misses)if(t-m.at>=MISS_WINDOW)misses.delete(k);
   for(const r of rooms.values()){
    for(const m of [...r.members])if(!m.socket&&m.deadline<=t)remove(m);
    if(!rooms.has(r.code))continue;

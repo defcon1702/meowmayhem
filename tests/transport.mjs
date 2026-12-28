@@ -7,6 +7,10 @@ try{await Promise.race([once(child.stdout,'data'),once(child,'exit').then(([code
  const awaitMsg=async(c,t)=>{for(let i=0;i<50;i++){const m=c.messages.findLast(m=>m.type===t);if(m)return m;await new Promise(r=>setTimeout(r,20))}throw Error('missing '+t)};
  
  for(const [p,type] of [['/favicon.ico','image/png'],['/apple-touch-icon.png','image/png'],['/og.jpg','image/jpeg'],['/robots.txt','text/plain; charset=utf-8']]){const r=await fetch('http://127.0.0.1:'+port+p);assert.equal(r.status,200,p);assert.equal(r.headers.get('content-type'),type);assert.ok((await r.arrayBuffer()).byteLength>10)}
+ // The page may only talk to its own host: no blanket ws: or wss: in the policy, and a forged Host header adds nothing.
+ {const http=await import('node:http'),csp=host=>new Promise((ok,fail)=>http.get({host:'127.0.0.1',port,path:'/',headers:{host}},r=>{r.resume();r.on('end',()=>ok(r.headers['content-security-policy']))}).on('error',fail));
+  const own=await csp('meow.example:8443');assert.match(own,/connect-src 'self' ws:\/\/meow\.example:8443 wss:\/\/meow\.example:8443;/);assert.doesNotMatch(own,/ws: |wss:;/);
+  const forged=await csp('x; script-src *');assert.match(forged,/connect-src 'self';/);assert.doesNotMatch(forged,/script-src \*/)}
  // Request targets that are no valid URL get a 400 and leave the server running.
  {const http=await import('node:http'),raw=path=>new Promise((ok,fail)=>http.get({host:'127.0.0.1',port,path},r=>{r.resume();r.on('end',()=>ok(r.statusCode))}).on('error',fail));
   for(const bad of ['//','//[','//:0'])assert.equal(await raw(bad),400,bad);assert.equal((await fetch('http://127.0.0.1:'+port+'/healthz')).status,200)}

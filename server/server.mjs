@@ -1,4 +1,4 @@
-import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';import {WebSocketServer,WebSocket} from 'ws';import {createRoomService,VERSION} from './rooms.mjs';
+import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';import {WebSocketServer,WebSocket} from 'ws';import {createRoomService,VERSION} from './rooms.mjs';import {clientIp,cspHost} from './net.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // The page is one self-contained file of several MiB: build.mjs compresses it, browsers revalidate via ETag.
 // One page per language: German at /, English at /en/. Each has its own compressed copies, ETag and script hashes.
@@ -8,7 +8,8 @@ function page(name,url){
  const scriptHashes=[...body.toString().matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ');
  return {url,body,etag:'"'+createHash('sha1').update(body).digest('base64url')+'"',
   encoded:{br:fs.readFileSync(path.join(root,'dist',name+'.br')),gzip:fs.readFileSync(path.join(root,'dist',name+'.gz'))},
-  csp:"default-src 'self' data: blob:; script-src "+scriptHashes+"; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
+  // The page talks to its own server only. Older browsers do not count ws: and wss: as 'self', so the host is named.
+  csp:host=>"default-src 'self' data: blob:; script-src "+scriptHashes+"; style-src 'unsafe-inline'; connect-src 'self'"+(host?' ws://'+host+' wss://'+host:'')+"; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 }
 const german=page('index.html','/'),english=page('en/index.html','/en/');
 const pages={'/':german,'/index.html':german,'/en/':english,'/en/index.html':english};
@@ -26,8 +27,6 @@ function countView(req,url){
  fetch(UMAMI_URL+'/api/send',{method:'POST',headers:{'Content-Type':'application/json','User-Agent':String(agent).slice(0,400)},body:JSON.stringify({type:'event',payload}),signal:AbortSignal.timeout(3000)}).catch(()=>{});
 }
 const MAX_PER_IP=12,perIp=new Map();
-// Behind Coolify's proxy the socket address is the proxy; the last X-Forwarded-For entry is the one the proxy itself appended.
-const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'';
 const service=createRoomService({send:(c,msg)=>{if(c.readyState===WebSocket.OPEN&&c.bufferedAmount<512*1024)c.send(JSON.stringify(msg))}});
 const server=http.createServer((req,res)=>{
  const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()','Cache-Control':'no-store'};
@@ -39,7 +38,7 @@ const server=http.createServer((req,res)=>{
  const p=pages[u.pathname];
  if(u.pathname==='/en'){res.writeHead(301,{...headers,'Location':'/en/'});res.end();return}
  if(p){
-  const head={...headers,'Cache-Control':'no-cache','ETag':p.etag,'Vary':'Accept-Encoding','Content-Security-Policy':p.csp};
+  const head={...headers,'Cache-Control':'no-cache','ETag':p.etag,'Vary':'Accept-Encoding','Content-Security-Policy':p.csp(cspHost(req.headers.host))};
   countView(req,p.url);
   if(req.headers['if-none-match']===p.etag){res.writeHead(304,head);res.end();return}
   const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?p.encoded[enc]:p.body;
