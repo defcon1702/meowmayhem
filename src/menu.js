@@ -1,7 +1,7 @@
 // Screens around the game: splash, main menu, round setup, help and the menu during an online match.
 // Also moves the focus with arrow keys, D-pad or stick on every screen, including the online and winner card panels.
 let matchMenu='',helpReturn='menu',helpTab='controls',shownScreen='',screenAt=0,focusMemory={};
-const FRONT_SCREENS=['splash','menu','setup','online-menu','online-lobby'],HELP_TABS=['controls','extras','rules'];
+const FRONT_SCREENS=['splash','menu','setup','rules','online-menu','online-lobby'],HELP_TABS=['controls','extras','rules'];
 // Button mashing at the end of a round must not start the next one, so these screens ignore input for a moment.
 const INPUT_PAUSE={ended:900,paused:350,match:350};
 const escapeText=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -19,12 +19,32 @@ function showMenu(){
 }
 function showSetup(){
  resetBoard();state='setup';if(options.world!=='random')setActiveWorld(options.world);
- show('<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'" aria-pressed="'+(options.mode===m)+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label><label>'+t('menu.ghosts')+'<select id="ghosts"><option value="on">'+t('set.on')+'</option><option value="off">'+t('set.off')+'</option></select></label></div><button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions"><button class="btn" id="back">'+t('btn.back')+'</button></div>');
+ show('<h1>'+t('menu.title')+'</h1><div class="modes">'+['solo','coop','versus'].map(m=>'<button class="mode '+(options.mode===m?'active':'')+'" data-mode="'+m+'" aria-pressed="'+(options.mode===m)+'">'+t('mode.'+m)+'<small>'+t('mode.'+m+'.hint')+'</small></button>').join('')+'</div>'+worldPicker(options.world)+'<div class="settings"><label>'+t('menu.cpu')+'<select id="cpu"></select></label><label>'+t('menu.difficulty')+'<select id="difficulty">'+['easy','normal','hard'].map(d=>'<option value="'+d+'">'+t('difficulty.'+d)+'</option>').join('')+'</select></label></div>'+rulesButton('rules',options)+'<button id="start" class="play">'+t('menu.start')+'</button><div class="result-actions"><button class="btn" id="back">'+t('btn.back')+'</button></div>');
  const panel=$('panel');bindWorldPicker(panel,chooseWorld);panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
  const c=$('cpu');for(let i=cpuMin();i<=cpuMax();i++)c.add(new Option(String(i),String(i)));c.value=String(options.cpu);c.onchange=()=>{options.cpu=+c.value;modeCounts[options.mode]=options.cpu};
- $('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('ghosts').value=options.ghosts?'on':'off';$('ghosts').onchange=e=>options.ghosts=e.target.value==='on';$('start').onclick=start;$('back').onclick=showMenu;
+ $('difficulty').value=options.difficulty;$('difficulty').onchange=e=>options.difficulty=e.target.value;$('rules').onclick=()=>openRules('setup');$('start').onclick=start;$('back').onclick=showMenu;
 }
 
+// Game rules: which pickups crates may drop and which parts of the arena are on. Opened from the round setup, or by the host from the online lobby.
+// Locally a change is stored at once; online it goes to the server and the screen is drawn again when the room comes back.
+let rulesReturn='setup',rulesFocus='';
+const RULE_SWITCHES=['flaps','ghosts','dog'],ruleName=type=>t('legend.'+(type==='cap'?'ball':type));
+function ruleSource(){return rulesReturn==='online-lobby'?window.meowOnline?.rules():options}
+// One line that says what is off, for the button that opens the screen and for guests in a room.
+function rulesSummary(r){const off=[...Object.keys(DROPS).filter(x=>r.off?.includes(x)).map(ruleName),...RULE_SWITCHES.filter(n=>r[n]===false).map(n=>t('rules.'+n))];return off.length?t('rules.offList',{list:off.join(', ')}):t('rules.all')}
+function rulesButton(id,r){return '<button class="btn rules-open" id="'+id+'">'+t('rules.title')+'<small>'+escapeText(rulesSummary(r))+'</small></button>'}
+function openRules(from){rulesReturn=from;rulesFocus='';state='rules';renderRules()}
+function closeRules(){if(rulesReturn==='online-lobby'&&window.meowOnline?.rules())window.meowOnline.lobby();else if(rulesReturn==='online-lobby')showMenu();else showSetup()}
+function changeRules(change,focus){rulesFocus=focus;if(rulesReturn==='online-lobby')window.meowOnline.config(change);else{Object.assign(options,change);saveRules();renderRules(focus)}}
+function renderRules(focus=''){
+ const r=ruleSource();if(!r){closeRules();return}const off=r.off||[],types=Object.keys(DROPS);
+ show('<h1>'+t('rules.title')+'</h1><div class="eyebrow">'+t('rules.items')+'</div><div class="rule-items">'+types.map(type=>{const on=!off.includes(type);return '<div class="rule-item'+(on?'':' off')+'"><img src="'+art[type].toDataURL()+'" alt=""><button class="mode '+(on?'active':'')+'" data-item="'+type+'" role="switch" aria-checked="'+on+'">'+ruleName(type)+'</button></div>'}).join('')+'</div><div class="eyebrow">'+t('rules.arena')+'</div><div class="set-body">'+RULE_SWITCHES.map(n=>{const on=r[n]!==false;return '<div class="set-row"><span>'+t('rules.'+n)+'</span><button class="mode set-toggle '+(on?'active':'')+'" data-rule="'+n+'" role="switch" aria-checked="'+on+'" aria-label="'+t('rules.'+n)+'">'+t(on?'set.on':'set.off')+'</button></div>'}).join('')+'</div><p class="hint">'+t('rules.hint')+'</p><div class="result-actions"><button class="btn" id="rulesReset">'+t('rules.reset')+'</button></div><button class="play" id="rulesBack">'+t('btn.back')+'</button>');
+ const panel=$('panel');
+ panel.querySelectorAll('[data-item]').forEach(b=>{const type=b.dataset.item,flip=()=>changeRules({off:off.includes(type)?off.filter(x=>x!==type):[...off,type]},'[data-item="'+type+'"]');b.onclick=e=>{e.stopPropagation();flip()};b.parentElement.onclick=flip});
+ panel.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>changeRules({[b.dataset.rule]:r[b.dataset.rule]===false},'[data-rule="'+b.dataset.rule+'"]'));
+ $('rulesReset').onclick=()=>changeRules({off:[],flaps:true,ghosts:true,dog:true},'#rulesReset');$('rulesBack').onclick=closeRules;
+ if(focus)panel.querySelector(focus)?.focus();
+}
 function openHelp(){const from=currentScreen();if(!['menu','paused','match'].includes(from))return;helpReturn=from;if(from==='match')matchMenu='help';else state='help';renderHelp()}
 function closeHelp(){returnTo(helpReturn)}
 function returnTo(screen){if(screen==='match'){matchMenu='match';renderMatchMenu()}else if(screen==='paused'){state='paused';renderPause()}else showMenu()}
@@ -55,7 +75,7 @@ function focusKey(el){if(el.id)return '#'+el.id;const a=[...el.attributes].find(
 function focused(){const el=document.activeElement;return el&&el!==$('panel')&&$('overlay').contains(el)?el:null}
 // How a screen arrives: the panel pops up after the splash and over a round, slides in from the right going deeper and from the left going back.
 // Pure CSS on the panel, started here; it never blocks input and is off with reduced motion. Tabs and redraws of the same screen do not animate.
-const SCREEN_DEPTH={menu:1,setup:2,settings:2,help:2,leaderboard:2,'online-menu':2,'online-lobby':3};
+const SCREEN_DEPTH={menu:1,setup:2,settings:2,help:2,leaderboard:2,'online-menu':2,'online-lobby':3,rules:4};
 function screenEnter(from,to){const a=SCREEN_DEPTH[from],b=SCREEN_DEPTH[to];return a&&b&&a!==b?(b>a?'forward':'back'):'pop'}
 function animatePanel(kind){const p=$('panel');delete p.dataset.enter;void p.offsetWidth;p.dataset.enter=kind}
 function syncScreen(){
@@ -97,7 +117,7 @@ function activate(){
 function goBack(){
  if(inputPaused())return;if(capturing){capturing=null;settingsNote='';renderSettings();return}
  const s=currentScreen();
- if(s==='settings')closeSettings();else if(s==='help')closeHelp();else if(s==='leaderboard')closeRanking();else if(s==='share')window.meowShare.close();else if(s==='setup')showMenu();else if(s==='paused')pause();else if(s==='match')closeMatchMenu();else if(s==='online-menu')$('onlineBack')?.click();
+ if(s==='settings')closeSettings();else if(s==='help')closeHelp();else if(s==='leaderboard')closeRanking();else if(s==='share')window.meowShare.close();else if(s==='setup')showMenu();else if(s==='rules')closeRules();else if(s==='paused')pause();else if(s==='match')closeMatchMenu();else if(s==='online-menu')$('onlineBack')?.click();
 }
 function menuKey(e){
  const el=focused(),typing=el?.tagName==='INPUT'&&el.type!=='range',s=currentScreen(),stop=()=>e.preventDefault();

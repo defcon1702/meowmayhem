@@ -5,7 +5,7 @@
  track.volume=.5;const adjustable=track.volume===.5;
  let available=false,request=0,source='',prevAudible=false,prevWorld='';
  // Quiet before the first key press, in a pause and after a round. The settings screen always plays, otherwise the volume could not be judged.
- const audible=()=>{const s=currentScreen();return ['playing','menu','setup','settings','match','online-menu','online-lobby'].includes(s)||((s==='help'||s==='leaderboard')&&(isFront()||!!matchMenu))};
+ const audible=()=>{const s=currentScreen();return ['playing','menu','setup','rules','settings','match','online-menu','online-lobby'].includes(s)||((s==='help'||s==='leaderboard')&&(isFront()||!!matchMenu))};
  const wanted=()=>available&&settings.music.on&&audible();
  const sync=()=>{const token=++request;track.volume=Math.min(1,BASE*volume('music'));if(!wanted()){track.pause();return}if(!track.paused)return;try{const result=track.play();if(result?.catch)result.catch(()=>{if(token===request)track.pause()})}catch(e){}};
  track.addEventListener('error',()=>{available=false});

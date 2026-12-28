@@ -51,5 +51,5 @@ await Promise.all(Object.values(PAGES).map(async p=>{
  fs.writeFileSync(out+'.br',br);fs.writeFileSync(out+'.gz',gz);
 }));
 for(const f of ['favicon.png','apple-touch-icon.png','og.jpg','og-en.jpg'])fs.copyFileSync(path.join(root,'assets/web',f),path.join(root,'dist',f));
-fs.writeFileSync(path.join(root,'server/engine.generated.mjs'),read('server/engine.template.mjs').replace('__VERSION__',()=>version).replace('__WORLDS__',()=>read('src/worlds.js')).replace('__RULES__',()=>read('src/rules.js').replace(/^'use strict';\n/,'')));
+fs.writeFileSync(path.join(root,'server/engine.generated.mjs'),read('server/engine.template.mjs').replace('__VERSION__',()=>version).replace('__WORLDS__',()=>read('src/worlds.js')).replace('__ITEM_TYPES__',()=>JSON.stringify([...read('src/rules.js').match(/const DROPS=\{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m=>m[1]))).replace('__RULES__',()=>read('src/rules.js').replace(/^'use strict';\n/,'')));
 console.log('Build ready:', Math.round(Buffer.byteLength(html)/1024)+' KiB');

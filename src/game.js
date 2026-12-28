@@ -2,7 +2,12 @@
 const $=id=>document.getElementById(id);
 const canvas=$('board'), ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const options={mode:'coop',cpu:2,difficulty:'normal',world:DEFAULT_WORLD,ghosts:true};
+const options={mode:'coop',cpu:2,difficulty:'normal',world:DEFAULT_WORLD,ghosts:true,off:[],flaps:true,dog:true};
+// Game rules (which pickups drop, cat flaps, ghosts, dog) are remembered between visits. Whatever is stored is rebuilt from known names only.
+const RULES_KEY='meow-mayhem.rules.v1';
+function normalizeRules(r){r=r&&typeof r==='object'?r:{};return {off:Object.keys(DROPS).filter(t=>Array.isArray(r.off)&&r.off.includes(t)),flaps:r.flaps!==false,dog:r.dog!==false,ghosts:r.ghosts!==false}}
+function saveRules(){try{window.localStorage.setItem(RULES_KEY,JSON.stringify(normalizeRules(options)))}catch(e){}}
+try{Object.assign(options,normalizeRules(JSON.parse(window.localStorage.getItem(RULES_KEY)||'null')))}catch(e){}
 const modeCounts={solo:3,coop:2,versus:2};
 // One local ranking per mode: Koop counts team wins, others count cats.
 const RANK_KEY='meow-mayhem.ranking.v1', RANK_MODES=['solo','coop','versus'];
@@ -23,8 +28,10 @@ function renderRanking(){
  $('panel').querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>{rankMode=b.dataset.rank;renderRanking()});$('rank-back').onclick=closeRanking;
 }
 const SHAKE_TIME=.25, SHAKE_PIXELS=2;
-let activeWorld=DEFAULT_WORLD,flaps=worldFlaps(activeWorld);
-function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;flaps=worldFlaps(next);backgroundDirty=true}}
+let activeWorld=DEFAULT_WORLD,flapsOn=true,flaps=worldFlaps(activeWorld);
+function setActiveWorld(id){const next=validWorld(id)?id:DEFAULT_WORLD;if(next!==activeWorld){activeWorld=next;flaps=flapsOn?worldFlaps(next):[];backgroundDirty=true}}
+// Cat flaps can be switched off in the game rules; the arena then has none, in the rules and in the picture.
+function syncFlaps(on){if(on===flapsOn)return;flapsOn=on;flaps=on?worldFlaps(activeWorld):[];backgroundDirty=true}
 function worldPicker(value){return '<div class="world-label">'+t('menu.arena')+'</div><div class="world-picker">'+[...WORLD_IDS,'random'].map(id=>'<button class="world-card '+(id===value?'active':'')+'" data-world="'+id+'" aria-pressed="'+(id===value)+'" aria-label="'+worldName(id)+'"><canvas width="'+PREVIEW_W+'" height="'+PREVIEW_H+'" data-preview="'+id+'"></canvas><span>'+(id==='random'?t('world.random'):worldShort(id))+'</span></button>').join('')+'</div>'}
 function bindWorldPicker(panel,onSelect){panel.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>onSelect(b.dataset.world));panel.querySelectorAll('[data-preview]').forEach(c=>drawWorldPreview(c,c.dataset.preview));}
 function chooseWorld(id){if(id!=='random'&&!validWorld(id))return;options.world=id;if(id!=='random')setActiveWorld(id);showSetup()}
@@ -139,7 +146,7 @@ function rumble(b){
   try{const a=pad.vibrationActuator;if(a?.playEffect)Promise.resolve(a.playEffect('dual-rumble',{startDelay:0,duration,strongMagnitude:strength,weakMagnitude:Math.min(1,strength*.8+.15)})).catch(()=>{});else if(pad.hapticActuators?.[0]?.pulse)Promise.resolve(pad.hapticActuators[0].pulse(strength,duration)).catch(()=>{});}catch(e){}
  });
 }
-function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));accumulator=0;players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();bombs=[];flames=[];items=[];particles=[];furballs=[];laser=null;dog=null;dogAt=45;sim=0;remaining=150;nextBomb=1;shake=0;shakeStrength=0;padUsed.fill(false);state='playing';$('overlay').hidden=true;actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
+function start(){if(window.meowOnline?.active){window.meowOnline.restart();return}if(!ready)return;window.meowShare?.clear();setActiveWorld(resolveWorld(options.world,activeWorld));syncFlaps(options.flaps!==false);accumulator=0;players=Array.from({length:humans()+options.cpu},(_,i)=>createPlayer(i,i<humans(),options.mode==='coop'?(i<2?0:1):i));makeBoard();bombs=[];flames=[];items=[];particles=[];furballs=[];laser=null;dog=null;dogAt=45;sim=0;remaining=150;nextBomb=1;shake=0;shakeStrength=0;padUsed.fill(false);state='playing';$('overlay').hidden=true;actions.forEach(a=>a.bomb=a.laser=false);keys.clear();keyOrder.length=0;sound('pick');renderHUD(true);toast({k:options.mode==='coop'?'start.coop':'start.go'},2);}
 // Particles are cosmetic and exist only in the browser; the server engine reports a puff as an event.
 function puff(x,y,color,n=8){for(let j=0;j<n;j++){let a=Math.random()*Math.PI*2,s=10+Math.random()*32;particles.push({x:OX+(x+.5)*TILE,y:OY+(y+.5)*TILE,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.25+Math.random()*.35,color,size:1+rand(3)})}}
 function toast(s,seconds=1.8){$('toast').textContent=say(s);$('toast').hidden=false;toastUntil=performance.now()+seconds*1000}
@@ -218,7 +225,7 @@ function drawCat(p,x,y){
 // The garden painting carries a mock-up clock on its roof. Cover it with the roof next to it; the real clock lives in the HUD.
 function withoutPaintedClock(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');if(!x)return img;x.imageSmoothingEnabled=false;x.drawImage(img,0,0);
  x.drawImage(img,432,112,194,40,626,112,194,40);x.drawImage(img,636,162,174,10,636,152,174,10);return c}
-function drawFrame(){if(activeWorld!==DEFAULT_WORLD){drawAlternateWorld(ctx,activeWorld,board,imgs.worlds?.[activeWorld],art);return}ctx.fillStyle='#422a47';ctx.fillRect(0,0,W,H);const g=imgs.garden;
+function drawFrame(){if(activeWorld!==DEFAULT_WORLD){drawAlternateWorld(ctx,activeWorld,board,imgs.worlds?.[activeWorld],art,flaps);return}ctx.fillStyle='#422a47';ctx.fillRect(0,0,W,H);const g=imgs.garden;
  ctx.drawImage(g,0,119,1448,106,0,0,W,OY);
  ctx.drawImage(g,0,998,1448,88,0,OY+ROWS*TILE,W,H-(OY+ROWS*TILE));
  ctx.drawImage(g,0,225,116,773,0,OY,OX,ROWS*TILE);

@@ -123,7 +123,8 @@ function movement(p,d,dt){
 }
 // What a crate leaves behind, by weight. A crate drops something in 55 % of the cases.
 const DROPS={range:20,cap:20,speed:15,fish:12,laser:12,kick:6,catnip:9,mega:6};
-function drop(x,y){if(Math.random()>=.55)return;const list=Object.entries(DROPS);let r=Math.random()*list.reduce((s,[,w])=>s+w,0);for(const [type,w] of list){r-=w;if(r<0){items.push({x,y,type,age:0});return}}}
+function drop(x,y){if(Math.random()>=.55)return;// options.off lists the pickup types switched off for this round.
+ const list=Object.entries(DROPS).filter(([type])=>!options.off?.includes(type));if(!list.length)return;let r=Math.random()*list.reduce((s,[,w])=>s+w,0);for(const [type,w] of list){r-=w;if(r<0){items.push({x,y,type,age:0});return}}}
 function stepParticles(dt){for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0)}
 function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b);
  for(let a of path){flames.push({...a,t:.55,owner:b.owner,team:b.team,center:a.x===b.x&&a.y===b.y});puff(a.x,a.y,'#ffb4d2',6);
@@ -160,6 +161,7 @@ function updateRolling(dt){
 function dogCan(x,y,d){return free(x,y,true)&&bombs.every(b=>b.x!==x||b.y!==y||!b.roll&&rollFree(x+d.x,y+d.y))}
 function dogGo(d){for(const b of bombs.filter(b=>b.x===dog.x+d.x&&b.y===dog.y+d.y))if(nudge(b,d))sound('nudge');dog.tx=dog.x+d.x;dog.ty=dog.y+d.y;dog.dir=d.n;dog.progress=0}
 function updateDog(dt){
+ if(options.dog===false&&!dog)return;
  if(!dog&&sim>=dogAt){dog={x:0,y:0,tx:0,ty:0,progress:1,warning:2.5,ttl:13,route:0,dir:3};toast({k:'toast.dog'},2.5);sound('bark');dogAt=sim+45}
  if(!dog)return;
  if(dog.warning>0){dog.warning-=dt;if(dog.warning>0)return;for(const b of bombs.filter(b=>b.x===dog.x&&b.y===dog.y)){const d=DIRS.find(d=>!b.roll&&rollFree(b.x+d.x,b.y+d.y));if(d&&nudge(b,d))sound('nudge')}}
