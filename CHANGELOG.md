@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.13.0 (Zwinkern)
+- **Die Katzen zwinkern:** Jede Katze blinzelt für sich alle paar Sekunden, manchmal doppelt. Gilt für die neuen Katzen in der Arena; wer im System „Bewegung reduzieren“ eingestellt hat, sieht kein Zwinkern.
+
 ## v0.12.0 (Spielernamen online)
 - **Eigener Name:** Im Online-Menü lässt sich ein Name mit bis zu 12 Zeichen eintragen. Er steht im Warteraum, auf der Spielerkarte, in Meldungen und auf der Siegerkarte. Wer nichts einträgt, heißt wie seine Katze. Der Name bleibt im Browser gespeichert.
 - **Eindeutig:** Wählen zwei denselben Namen, bekommt der spätere eine Zahl dahinter. Buchstaben, Ziffern und einfache Satzzeichen sind erlaubt, alles andere entfernt der Server.
