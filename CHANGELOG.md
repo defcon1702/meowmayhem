@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.16 (Steuerung auf dem Handy)
+- Auf Touch-Geräten lässt sich spielen: Links erscheint ein Steuerknüppel dort, wo der Daumen aufsetzt, und wandert mit. Rechts liegen durchscheinende Knöpfe für Knäuel und Laser; der Laser-Knopf zeigt sich nur, solange eine Ladung da ist.
+- Die Bedienung erscheint erst nach der ersten Berührung und nur in der Runde. Sie steuert die erste Katze, auch online.
+
 ## v0.25.15 (Darstellung auf dem Handy)
 - Handy quer: Das Spielfeld nutzt die volle Höhe und ist rund ein Fünftel größer. Uhr und Katzen stehen links und rechts daneben statt gestaucht darüber.
 - Handy hochkant: Die Uhr passt in ihren Kasten, die Porträts sind nicht mehr verzerrt.

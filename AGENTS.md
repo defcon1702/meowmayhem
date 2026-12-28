@@ -22,6 +22,7 @@ Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
 - Code in `src/`, `shared/`, `server/`, `tests/` und `build.mjs` wird von Prettier formatiert (`.prettierrc.json`). Vor dem Commit `npm run format`; `npm test` bricht ab, wenn etwas unformatiert ist. Nicht von Hand gegen den Formatierer arbeiten.
 - Abhängigkeiten nur mit exakter Version und nur, wenn es ohne nicht geht. Sicherheitsrelevante Stände (`ws`, Header, Limits) nicht zurückdrehen.
 - Ändert sich das Format zwischen Browser und Server, die Protokollnummer in `server/protocol.ts` und `src/online.ts` erhöhen und die Typen in `server/protocol.ts` nachziehen.
+- Eingaben kommen aus drei Quellen: Tastatur und Gamepads (`src/input.ts`) und Touch (`src/touch.ts`, steuert die erste lokale Katze). Die Regeln sehen davon nur eine Richtung je Katze und die Aktionen in `actions`.
 - Kein sichtbarer Text fest im Code. Texte stehen deutsch und englisch in `src/i18n.ts` und werden mit `t('schlüssel')` geholt. `shared/` und der Server schicken nie Sätze, nur Meldungen wie `{k:'win.cat',name:'Cleo'}` oder Fehlercodes. `tests/i18n.cjs` prüft, dass beide Sprachen vollständig sind.
 - Titel, Beschreibung und Vorschauangaben je Sprache stehen in `PAGES` in `build.mjs`; der Build erzeugt `dist/index.html` und `dist/en/index.html`.
 

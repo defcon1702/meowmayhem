@@ -19,6 +19,7 @@ import {
 import { renderHUD } from './hud.ts';
 import { t, worldName, say } from './i18n.ts';
 import { keys, keyOrder, keyboard } from './input.ts';
+import { touchDir } from './touch.ts';
 import {
   leaveMatchMenu,
   showMenu,
@@ -637,7 +638,7 @@ export const meowOnline = (function () {
       err.y *= k;
     }
     if (!active || state !== 'playing' || ws?.readyState !== WebSocket.OPEN) return;
-    const d = dirs[0] || keyboard(0),
+    const d = dirs[0] || keyboard(0) || touchDir(),
       dir = d ? (d.n as DirIndex) : null,
       a = actions[0];
     predAcc += Math.min(0.1, Math.max(0, dt));
