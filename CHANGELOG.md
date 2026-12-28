@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.25.5 (Image-Prüfung)
+- Im Spiel ändert sich nichts.
+- CI: Das fertige Docker-Image wird mit Grype auf bekannte Lücken geprüft, bei jedem Pull Request und jeden Montag.
+- Das Image enthält nur noch Node ohne npm und Yarn und holt beim Bauen die aktuellen Alpine-Korrekturen.
+
 ## v0.25.4 (Seitenskripte als Module)
 - Im Spiel ändert sich nichts.
 - Die Skripte der Seite sind ES-Module und werden vom Build zu einem Skript gebündelt. Sie teilen keine globalen Variablen mehr; die Übergangsbrücke aus 0.25.3 ist entfernt.

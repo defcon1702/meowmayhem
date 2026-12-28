@@ -5,7 +5,7 @@ Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
 ## Ablauf
 - Das Repository ist die einzige Quelle. Keine ZIP-Pakete, keine Arbeit auf Kopien.
 - Jede Änderung auf einem eigenen Branch von `main`, dann Pull Request. `main` wird nur über Pull Requests geändert.
-- Vor dem Pull Request: `npm ci` und `npm run test:all` müssen grün sein. Die CI prüft zusätzlich `npm audit` und den Docker-Build.
+- Vor dem Pull Request: `npm ci` und `npm run test:all` müssen grün sein. Die CI prüft zusätzlich `npm audit`, den Docker-Build und das fertige Image mit Grype; hohe und kritische Lücken, für die es eine Korrektur gibt, lassen sie scheitern.
 - Neue Funktion heißt neuer Test in `tests/`.
 
 ## Regeln im Code

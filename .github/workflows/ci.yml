@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # New vulnerabilities appear without a commit, so check main every Monday as well.
+    - cron: '17 5 * * 1'
 permissions:
   contents: read
 jobs:
@@ -27,3 +30,10 @@ jobs:
           docker run -d --name meow -p 3000:3000 meow-mayhem
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:3000/healthz && exit 0; sleep 1; done
           docker logs meow; exit 1
+      - name: Image auf bekannte Lücken prüfen
+        # Grype v0.124.0, pinned by digest. Fails on high or critical findings that already have a fix.
+        run: |
+          docker save -o "$RUNNER_TEMP/image.tar" meow-mayhem
+          docker run --rm -v "$RUNNER_TEMP/image.tar:/image.tar:ro" \
+            anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
+            docker-archive:/image.tar --only-fixed --fail-on high
