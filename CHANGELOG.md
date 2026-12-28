@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.21.0 (Wollkick)
+- **Neues Sammelstück Wollkick:** Wer es trägt und gegen ein liegendes Wollknäuel läuft, stupst es an. Es rollt, bis eine Wand, ein Hindernis, ein anderes Knäuel, eine Katze, der Hund oder ein Sammelstück im Weg ist; die Zündschnur läuft weiter. Das eigene, gerade gelegte Knäuel rollt erst, wenn man es einmal verlassen hat. Gilt bis zum Rundenende, in der Kopfleiste steht dafür ein „T“.
+- **Seltener als die Grundausstattung:** Kisten verteilen ihre Sammelstücke jetzt nach Gewichten statt gleich häufig.
+- CPU-Katzen weichen rollenden Knäueln entlang der ganzen Bahn aus. Sie kicken selbst nicht gezielt.
+- Das Symbol kommt aus dem neuen Generator `tools/item_sprites.py`.
+- Online braucht die neue Seite (Protokoll 8).
+
 ## v0.20.1 (Menü aufgeräumt)
 - **Sprache:** Der Sprachwechsel steht nur noch in den Einstellungen unter „Anzeige“, nicht mehr zusätzlich auf dem Startbild und im Hauptmenü.
 - **Einstellungen:** Reihenfolge der Reiter ist Anzeige, Audio, Steuerung; geöffnet wird mit „Anzeige“. Die Gamepad-Vibration steht jetzt unter „Steuerung“. „P1“ und „P2“ haben Abstand zum Auswahlfeld darunter.

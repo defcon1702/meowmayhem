@@ -47,7 +47,7 @@ const dom=new JSDOM(html,{url:'file:///meow/index.html',runScripts:'dangerously'
   for(let t=0;t<180000;t+=10){const p=w.poseOf(3,t);seen.add(p);if(p){if(!run||rest>400){run={start:t,kinds:new Set()};runs.push(run)}run.kinds.add(family(p));rest=0}else rest+=10}
   assert.deepEqual([...seen].sort(),[0,1,2,3,4,5]);assert.ok(runs.every(r=>r.kinds.size===1),'no mixed gestures');assert.ok(runs.length>=30&&runs.length<=80,'a gesture every few seconds')}
  // Dog: three poses times four directions in the sheet; it stands while waiting and takes two steps per tile.
- {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/dog-32.webp'))),[96,128]);w.meowDebug.start();assert.deepEqual([1,0,.2,.49,.5,.99].map(progress=>w.dogPose({progress})),[0,1,1,1,2,2]);toMenu()}
+ {assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/dog-32.webp'))),[96,128]);assert.deepEqual(imageSize(fs.readFileSync(path.join(__dirname,'../assets/game/items-22.webp'))),[66,22]);w.meowDebug.start();assert.deepEqual([1,0,.2,.49,.5,.99].map(progress=>w.dogPose({progress})),[0,1,1,1,2,2]);toMenu()}
  // The garden painting is repainted once on load so its mock-up clock is gone.
  {const clean=w.withoutPaintedClock({width:1448,height:1086});assert.equal(clean.tagName,'CANVAS');assert.equal(clean.width,1448);assert.equal(clean.height,1086)}
  // Player cards: portrait block first, role tag on it, then name, hearts and power-ups.

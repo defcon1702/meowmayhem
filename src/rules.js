@@ -21,7 +21,7 @@ function makeBoard(live=true){
   return ((x*7+y*13)%11)<5?2:0;
  }));
 }
-function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
+function createPlayer(i,human,team){let [x,y]=STARTS[i];return {i,name:NAMES[i],human,team,x,y,tx:x,ty:y,progress:1,dir:i===1?2:0,hp:3,alive:true,inv:0,stun:0,stunFree:0,ghost:null,cap:1,range:2,speed:1,laser:0,kick:false,decision:0,want:null,walk:0,moving:false,anim:rand(20)}}
 function free(x,y,ignoreBomb=false){return inside(x,y)&&board[y][x]===0&&(ignoreBomb||!bombs.some(b=>b.x===x&&b.y===y))}
 function position(p){return p.human?{x:p.x,y:p.y}:{x:p.x+(p.tx-p.x)*p.progress,y:p.y+(p.ty-p.y)*p.progress}}
 function cell(p){const v=position(p);return {x:Math.round(v.x),y:Math.round(v.y)}}
@@ -34,7 +34,8 @@ function castLaser(p){if(!p.alive||p.laser<=0)return;const c=cell(p),d=DIRS[p.di
 function blastCells(b){let a=[{x:b.x,y:b.y}];for(const d of DIRS)for(let k=1;k<=b.range;k++){const x=b.x+d.x*k,y=b.y+d.y*k;if(!inside(x,y)||board[y][x]===1)break;a.push({x,y});if(board[y][x]===2)break}return a}
 function dangerMap(extra=null){
  const map=new Map();const all=extra?[...bombs,extra]:bombs;
- let times=all.map(b=>b.t),paths=all.map(blastCells);
+ // A rolling ball threatens every tile it could burst on along its lane.
+ let times=all.map(b=>b.t),paths=all.map(b=>b.roll?rollLane(b).flatMap(c=>blastCells({...b,...c})):blastCells(b));
  for(let pass=0;pass<all.length;pass++)for(let i=0;i<all.length;i++)for(let j=0;j<all.length;j++)if(i!==j&&times[i]+CHAIN_DELAY<times[j]&&paths[i].some(c=>c.x===all[j].x&&c.y===all[j].y))times[j]=times[i]+CHAIN_DELAY;
  all.forEach((b,i)=>paths[i].forEach(c=>{let k=key(c.x,c.y);map.set(k,Math.min(map.get(k)??Infinity,times[i]))}));
  flames.forEach(f=>map.set(key(f.x,f.y),0));return map
@@ -85,16 +86,18 @@ function glide(p,d,distance){
  p[a]=clamp(n,0,(a==='x'?COLS:ROWS)-1);
 }
 function movement(p,d,dt){
- if(p.human){p.moving=false;if(!d||dt<=0)return;const ox=p.x,oy=p.y;p.dir=d.n;
+ if(p.human){p.moving=false;if(!d||dt<=0)return;const ox=p.x,oy=p.y;p.dir=d.n;kick(p,d);
   // Substep even batched diagnostic calls so no tile or bomb can be skipped.
   let left=BASE_SPEED*p.speed*dt;while(left>1e-7){const step=Math.min(left,.15);glide(p,d,step);prunePass(p);left-=step}
   p.tx=p.x;p.ty=p.y;p.progress=1;const travelled=Math.abs(p.x-ox)+Math.abs(p.y-oy);p.moving=travelled>1e-7;p.walk+=travelled;return;
  }
  // CPU path-finding continues to use grid waypoints and the original AI decisions.
  if(p.progress<1){p.progress=Math.min(1,p.progress+dt*BASE_SPEED*p.speed);prunePass(p);if(p.progress>=1){p.x=p.tx;p.y=p.ty}return}
- if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*BASE_SPEED*p.speed);if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
+ if(!d)return;p.dir=d.n;let x=p.x+d.x,y=p.y+d.y;if(!free(x,y)&&!kick(p,d))return;p.tx=x;p.ty=y;p.progress=Math.min(1,dt*BASE_SPEED*p.speed);if(p.progress>=1){p.x=x;p.y=y}prunePass(p);
 }
-function drop(x,y){if(Math.random()<.55){let types=['range','speed','cap','fish','laser'];items.push({x,y,type:types[rand(types.length)],age:0})}}
+// What a crate leaves behind, by weight. A crate drops something in 55 % of the cases.
+const DROPS={range:20,cap:20,speed:15,fish:12,laser:12,kick:6};
+function drop(x,y){if(Math.random()>=.55)return;const list=Object.entries(DROPS);let r=Math.random()*list.reduce((s,[,w])=>s+w,0);for(const [type,w] of list){r-=w;if(r<0){items.push({x,y,type,age:0});return}}}
 function stepParticles(dt){for(let p of particles){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}particles=particles.filter(p=>p.t>0)}
 function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);const path=blastCells(b);
  for(let a of path){flames.push({...a,t:.55,owner:b.owner,team:b.team,center:a.x===b.x&&a.y===b.y});puff(a.x,a.y,'#ffb4d2',6);
@@ -103,13 +106,21 @@ function explode(b){if(!bombs.includes(b))return;bombs=bombs.filter(q=>q!==b);co
  }sound('burst');rumble(b)
 }
 function hit(p){if(!p.alive||p.inv>0)return;p.hp--;p.inv=1.45;sound('hit');const c=cell(p);puff(c.x,c.y,'#fce5b5',12);if(p.hp<=0){p.alive=false;if(options.ghosts)makeGhost(p);toast({k:'toast.out',name:p.name},1.2)}}
-function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
+function pickup(p){let c=cell(p),i=items.findIndex(o=>o.x===c.x&&o.y===c.y&&o.age>.6);if(i<0)return;let a=items.splice(i,1)[0];if(a.type==='range')p.range=Math.min(6,p.range+1);if(a.type==='cap')p.cap=Math.min(5,p.cap+1);if(a.type==='speed')p.speed=Math.min(1.7,p.speed+.18);if(a.type==='fish')p.hp=Math.min(3,p.hp+1);if(a.type==='laser')p.laser=Math.min(3,p.laser+1);if(a.type==='kick')p.kick=true;sound('pick');puff(c.x,c.y,'#fff093',10);if(p.human)toast({k:'pickup.'+a.type,name:p.name},1)}
 // Rolling yarn. b.x,b.y is always the cell the ball counts in (blocking, blast, chain); while it rolls, b.slide runs from 0 to 1 on the way into that cell.
 const ROLL_SPEED=6,DOG_SPEED=3.4;
 function rollFree(x,y){return free(x,y)&&!items.some(i=>i.x===x&&i.y===y)&&!players.some(p=>{if(!p.alive)return false;const c=cell(p);return c.x===x&&c.y===y})&&!(dog&&dog.warning<=0&&(dog.x===x&&dog.y===y||dog.tx===x&&dog.ty===y))}
 function rollStep(b){b.x+=b.roll.x;b.y+=b.roll.y;b.slide=Math.max(0,(b.slide??1)-1)}
 // Start a resting ball rolling in direction d. It stops in front of walls, obstacles, other balls, cats, the dog and items.
 function nudge(b,d){if(b.roll||!rollFree(b.x+d.x,b.y+d.y))return false;b.roll={x:d.x,y:d.y};b.pass=[];b.slide=1;rollStep(b);return true}
+// Wollkick: a cat with the perk that runs into a resting ball it cannot walk through sets it rolling.
+// The cat has to stand in the lane and at the centre of its tile. Online prediction never moves balls; the server does.
+function kick(p,d){
+ if(!p.kick||!d||p.predictionLost)return false;const c=cell(p),v=position(p),b=bombs.find(b=>b.x===c.x+d.x&&b.y===c.y+d.y&&!b.roll&&!b.pass?.includes(p.i));
+ if(!b||Math.abs(d.x?v.y-c.y:v.x-c.x)>.2||(d.x?(v.x-c.x)*d.x:(v.y-c.y)*d.y)<-.05||!nudge(b,d))return false;sound('kick');return true
+}
+// Every cell a rolling ball can still come to rest in: its free lane ahead.
+function rollLane(b){const lane=[{x:b.x,y:b.y}];if(!b.roll)return lane;let {x,y}=b;for(let k=0;k<COLS;k++){x+=b.roll.x;y+=b.roll.y;if(!rollFree(x,y))break;lane.push({x,y})}return lane}
 function updateRolling(dt){
  for(const b of [...bombs]){if(!b.roll||!bombs.includes(b))continue;
   if(flames.some(f=>f.x===b.x&&f.y===b.y)){explode(b);continue}
