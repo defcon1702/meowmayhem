@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.17.0 (Lesbare Schrift)
+- **Kleine Schrift doppelt so groß:** Auf großen Bildschirmen ist die kleinste Pixelschrift jetzt 14 statt 7 Pixel hoch, mit doppelter Strichstärke. Betrifft Hilfe, Einstellungen, Rundeneinrichtung, Rangliste, Online-Menü, Spielerkarten und Meldungen. Hilfe und Einstellungen sind dafür breiter.
+- **Handy im Hochformat:** Kleinste Schrift rund 10 bis 12 Pixel in ganzen Gerätepixeln, Hauptknöpfe 14 Pixel. Die Spielerkarten stehen in zwei Zeilen neben der Uhr, damit Namen und Werte nicht mehr abgeschnitten sind.
+- Handy im Querformat bleibt vorerst bei der bisherigen Größe, dort fehlt die Höhe.
+
 ## v0.16.0 (Hund)
 - **Der Hund stupst Wollknäuel an:** Läuft er auf ein Knäuel zu, rollt es in seiner Laufrichtung los, bis eine Wand, ein Hindernis, ein anderes Knäuel, eine Katze oder ein Sammelstück im Weg ist. Die Zündschnur läuft dabei weiter; rollt es in eine Wollwelle, geht es sofort hoch.
 - **Er läuft durch nichts mehr hindurch:** Kann ein Knäuel nicht rollen, dreht der Hund um. Es ist weiterhin immer nur ein Hund unterwegs.

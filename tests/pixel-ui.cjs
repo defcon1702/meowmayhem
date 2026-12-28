@@ -11,5 +11,7 @@ assert.equal(label('.panel h1'),'Ready, set, meow!');assert.equal(d.querySelecto
 const select=d.querySelector('select');select.value='2';select.dispatchEvent(new w.Event('change'));assert.equal(d.querySelector('.pixel-select-preview').dataset.value,'2');
 d.querySelector('#button').textContent='SOUND AUS';d.querySelector('.clock>span').textContent='02:29';d.querySelector('.toast').textContent='Los geht’s!';await new Promise(r=>setTimeout(r,10));assert.equal(label('#button'),'SOUND AUS');assert.equal(label('.clock>span'),'02:29');assert.equal(label('.toast'),'Los geht’s!');
 const before=d.querySelectorAll('canvas').length;await new Promise(r=>setTimeout(r,10));assert.equal(d.querySelectorAll('canvas').length,before);assert.equal(d.querySelectorAll('.pixel-label .pixel-label').length,0);
+// The smallest text step is a variable: two CSS pixels on large screens, whole device pixels on phones. No label is pinned to one pixel.
+{const css=fs.readFileSync(path.join(__dirname,'../src/index.template.html'),'utf8');assert.equal(/--px:\s*1px/.test(css),false);assert.match(css,/:root\{--u:2px/);assert.match(css,/min-resolution:2dppx\)\{:root\{--u:1\.5px\}/)}
 console.log('PASS pixel UI: labels, glyphs, wrapping, changing timer/labels, native select overlay, no recursive mutation.');w.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
