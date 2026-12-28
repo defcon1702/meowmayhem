@@ -69,3 +69,30 @@ ev('options.world="random";start()');assert.ok(ev('WORLD_IDS.includes(activeWorl
 ev('board=Array.from({length:ROWS},()=>Array(COLS).fill(0)); players[0].x=0;players[0].y=0; bombs=[{id:100,x:0,y:0,pass:[0]}];let ghost={...players[0],predictionLost:[]};movement(ghost,DIRS[3],.3);movement(ghost,DIRS[1],.3)');
 assert.equal(ev('bombs[0].pass.includes(0)'),true);assert.ok(ev('ghost.predictionLost.includes(100)'));assert.ok(ev('ghost.x>=.5'));
 console.log('PASS world selection, random non-repeat, and prediction without authoritative bomb mutations.');
+
+// Dog and rolling yarn: one dog, stopped by obstacles, nudges balls ahead of it; a ball rolls until something is in its way.
+{const open='start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];for(const p of players){p.x=p.tx=12;p.y=p.ty=8;p.progress=1}players[1].x=players[1].tx=10;';
+ const ball=(x,y,t=9)=>'bombs.push({id:nextBomb++,x:'+x+',y:'+y+',owner:0,team:0,t:'+t+',range:1,pass:[]});';
+ const dogAt=(x,y)=>'dog={x:'+x+',y:'+y+',tx:'+x+',ty:'+y+',progress:1,warning:0,ttl:99,route:0,dir:3};';
+ const run=s=>'for(let i=0;i<'+Math.round(s*60)+';i++){updateRolling(STEP);updateDog(STEP)}';
+ // Free row: the ball leaves faster than the dog follows and stops in front of the far wall.
+ ev(open+ball(1,0)+dogAt(0,0)+run(.05));assert.equal(ev('bombs[0].x'),2);assert.equal(ev('JSON.stringify([dog.tx,dog.ty])'),'[1,0]');assert.ok(ev('bombs[0].roll'));
+ ev(run(2));assert.equal(ev("bombs[0].x"),12);assert.equal(ev('bombs[0].roll'),null);assert.equal(ev('bombs[0].slide'),1);assert.ok(ev('dog.x<12'));
+ // The dog never shares a cell with a ball, however long it runs.
+ ev(open+ball(3,0)+ball(12,4)+ball(6,8)+dogAt(0,0));for(let i=0;i<900;i++){ev('updateRolling(STEP);updateDog(STEP)');assert.equal(ev('bombs.some(b=>b.x===dog.x&&b.y===dog.y||b.x===dog.tx&&b.y===dog.ty)'),false)}
+ // A ball stops in front of an obstacle, another ball, a cat and an item.
+ for(const [block,stop] of [['board[0][5]=2;',4],[ball(6,0),5],['players[1].x=players[1].tx=7;players[1].y=players[1].ty=0;',6],['items.push({x:4,y:0,type:"fish",age:1});',3]]){ev(open+ball(1,0)+block+dogAt(0,0)+run(1.5));assert.equal(ev('bombs[0].x'),stop,block)}
+ // A ball that cannot move blocks the dog: it turns around instead of walking through.
+ ev(open+'board[0][2]=1;'+ball(1,0)+dogAt(0,0)+run(.2));assert.equal(ev('JSON.stringify([bombs[0].x,bombs[0].y])'),'[1,0]');assert.equal(ev('JSON.stringify([dog.tx,dog.ty])'),'[0,1]');assert.equal(ev('dog.dir'),0);
+ // Walls and obstacles stop the dog as before.
+ ev(open+'board[0][1]=2;board[1][0]=2;'+dogAt(0,0)+run(1));assert.equal(ev('JSON.stringify([dog.x,dog.y,dog.progress])'),'[0,0,1]');
+ // The fuse keeps running while the ball rolls, and the blast is where the ball counts.
+ ev(open+ball(1,0,.2)+dogAt(0,0)+'for(let i=0;i<30;i++)update(STEP,[])');assert.equal(ev('bombs.length'),0);assert.ok(ev('flames.some(f=>f.center&&f.x>1&&f.y===0)'));
+ // Rolling into a yarn wave sets the ball off.
+ ev(open+ball(1,0)+'flames.push({x:4,y:0,t:5,owner:1,team:1});'+dogAt(0,0)+run(.6));assert.equal(ev('bombs.length'),0);
+ // A rolling ball is not nudged a second time; only one dog exists at a time.
+ ev(open+ball(1,0)+'nudge(bombs[0],DIRS[3])');assert.equal(ev('nudge(bombs[0],DIRS[0])'),false);
+ ev(open+'sim=45;dogAt=45;updateDog(STEP);dog.mark=1;sim=200;updateDog(STEP)');assert.equal(ev('dog.mark'),1);
+ ev('dog=null;bombs=[]');
+ console.log('PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog.');
+}

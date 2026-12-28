@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.16.0 (Hund)
+- **Der Hund stupst Wollknäuel an:** Läuft er auf ein Knäuel zu, rollt es in seiner Laufrichtung los, bis eine Wand, ein Hindernis, ein anderes Knäuel, eine Katze oder ein Sammelstück im Weg ist. Die Zündschnur läuft dabei weiter; rollt es in eine Wollwelle, geht es sofort hoch.
+- **Er läuft durch nichts mehr hindurch:** Kann ein Knäuel nicht rollen, dreht der Hund um. Es ist weiterhin immer nur ein Hund unterwegs.
+- **Neu gezeichnet und animiert:** Der Hund hat vier Blickrichtungen und läuft mit Schritten, statt als Standbild zu gleiten.
+- Online braucht die neue Seite (Protokoll 6); ältere geöffnete Seiten werden zum Neuladen aufgefordert.
+
 ## v0.15.0 (Ohrenzucken)
 - **Die Katzen zucken mit einem Ohr:** Ab und zu kippt ein Ohr zweimal kurz zur Seite, in allen vier Blickrichtungen. Gilt für die neuen Katzen in der Arena; bei „Bewegung reduzieren“ bleibt es aus.
 - **Ruhiger Takt:** Zwinkern, Wedeln und Ohrenzucken laufen bei einer Katze nie gleichzeitig. Nach jeder Geste ruht sie etwa zwei bis vier Sekunden; die Hälfte der Gesten ist ein Zwinkern, der Rest verteilt sich auf Schwanz und Ohr.
