@@ -37,7 +37,7 @@ export function createRoomService({now=()=>Date.now(),send=(c,msg)=>c.send(JSON.
  }
  // A room without any connected member only holds reconnect reservations; it must never block a new room.
  function evictOrphan(){let victim=null;for(const r of rooms.values())if(r.members.every(m=>!m.socket)&&(!victim||r.last<victim.last))victim=r;if(!victim)return false;for(const m of [...victim.members])remove(m);return true}
- function attach(c){if(clients.size>=MAX_CLIENTS)return false;const u={id:randomBytes(8).toString('hex'),member:null,rateAt:now(),count:0};clients.set(c,u);tell(c,{type:'hello',id:u.id,protocol:8});return true}
+ function attach(c){if(clients.size>=MAX_CLIENTS)return false;const u={id:randomBytes(8).toString('hex'),member:null,rateAt:now(),count:0};clients.set(c,u);tell(c,{type:'hello',id:u.id,protocol:9});return true}
  function detach(c){const u=clients.get(c),m=u?.member;clients.delete(c);if(!m||m.socket!==c)return;m.socket=null;m.deadline=now()+RECONNECT_MS;const r=rooms.get(m.room);if(!r)return;const slot=r.slots.get(m.id);if(r.status==='playing'&&slot!==undefined)r.engine.stop(slot);publish(r)}
  function snapshot(r){return {type:'snapshot',data:r.engine.snapshot(),acks:[...r.acks],events:[]}}
  function resume(c,u,msg){

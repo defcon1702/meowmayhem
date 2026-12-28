@@ -124,6 +124,30 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
  console.log('PASS yarn kick: pickup, kick and follow, stop conditions, lane and prediction guards, own ball, CPU, danger map along the lane, drop weights.');
 }
 
+// Catnip: a curse of eight seconds that slows a cat or makes it lay yarn; it jumps to a cat on the same tile; the CPU on "hard" walks around it.
+{const open="options.mode='coop';options.cpu=2;options.difficulty='normal';"+'start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];dog=null;dogAt=1e9;players.forEach((p,i)=>{p.x=p.tx=[0,12,0,12][i];p.y=p.ty=[0,0,8,8][i];p.progress=1;p.human=i<2;p.decision=i<2?0:1e9});',steps=s=>'for(let i=0;i<'+Math.round(s*60)+';i++)update(STEP,[]);';
+ const rnd=v=>'{const r=Math.random;Math.random=()=>'+v+';pickup(players[0]);Math.random=r}';
+ ev(open+'items.push({x:0,y:0,type:"catnip",age:1});'+rnd(.9));assert.equal(ev('players[0].curse'),'slow');assert.equal(ev('players[0].curseT'),8);assert.equal(ev('pace(players[0])'),3.5*.6);assert.equal(ev('pace(players[1])'),3.5);
+ ev(steps(7.9));assert.equal(ev('players[0].curse'),'slow');ev(steps(.2));assert.equal(ev('players[0].curse'),'');assert.equal(ev('pace(players[0])'),3.5);
+ // "drop": the cat lays a ball as soon as it stands on a free tile and has one left, and again after the blast.
+ ev(open+'items.push({x:0,y:0,type:"catnip",age:1});'+rnd(.1));assert.equal(ev('players[0].curse'),'drop');ev('update(STEP,[])');assert.equal(ev('bombs.length'),1);assert.equal(ev('bombs[0].owner'),0);ev('update(STEP,[])');assert.equal(ev('bombs.length'),1,'capacity still counts');
+ // A second catnip starts the eight seconds again.
+ ev('players[0].curseT=2;items.push({x:0,y:0,type:"catnip",age:1});'+rnd(.9));assert.equal(ev('players[0].curseT'),8);assert.equal(ev('players[0].curse'),'slow');
+ // Jumping over: remaining time moves along, the giver is free, and nothing jumps back within a second.
+ ev(open+'bombs=[];players[0].curse="slow";players[0].curseT=5;players[1].x=players[1].tx=0;players[1].y=players[1].ty=0;update(STEP,[])');
+ assert.equal(ev('players[0].curse'),'');assert.equal(ev('players[1].curse'),'slow');assert.ok(Math.abs(ev('players[1].curseT')-5)<.05);ev(steps(.5));assert.equal(ev('players[1].curse'),'slow','no ping-pong');ev(steps(.6));assert.equal(ev('players[0].curse'),'slow','after a second it can jump back');
+ // A hit does not end the curse; a cat that is out carries none on.
+ ev(open+'players[0].curse="slow";players[0].curseT=5;hit(players[0])');assert.equal(ev('players[0].curse'),'slow');
+ // CPU: "hard" never steps on catnip while it is not fleeing, "normal" does not look for it, "easy" collects it.
+ const lane=open+'for(let x=0;x<COLS;x++)board[1][x]=1;players.forEach(p=>p.human=false);players[1].x=players[1].tx=12;players[1].y=players[1].ty=8;players[0].decision=0;items.push({x:2,y:0,type:"catnip",age:1});';
+ const first=diff=>ev(lane+"options.difficulty='"+diff+"';JSON.stringify(cpu(players[0],1))");
+ assert.equal(first('easy'),JSON.stringify({x:1,y:0,n:3}));
+ for(let i=0;i<40;i++){ev(lane+"options.difficulty='hard';for(let i=0;i<240;i++){const p=players[0];movement(p,cpu(p,STEP),STEP)}");assert.ok(ev('players[0].x<2&&players[0].tx<2'),'hard stays in front of the catnip');assert.equal(ev('items.length'),1)}
+ ev(lane+"options.difficulty='normal';items[0].x=1");assert.equal(ev('search(players[0],a=>items.some(i=>i.x===a.x&&i.y===a.y&&i.type!=="catnip"),dangerMap(),null,8)'),null);
+ ev("options.difficulty='normal'");
+ console.log('PASS catnip: both curses, duration, renewal, jump with cooldown, survives a hit, CPU by difficulty.');
+}
+
 // Ghosts: a cat that is out walks the rim and throws fur balls; a hit stuns for a moment. Off by option.
 {const near=(a,b)=>Math.abs(a-b)<1e-9,pos=s=>JSON.parse(ev('JSON.stringify(ringPos('+s+'))'));
  const open='options.mode="solo";options.cpu=3;options.difficulty="normal";options.ghosts=true;start();board=Array.from({length:ROWS},()=>Array(COLS).fill(0));items=[];flames=[];bombs=[];furballs=[];dog=null;dogAt=999;for(const p of players){p.human=p.i===0;p.decision=99}';

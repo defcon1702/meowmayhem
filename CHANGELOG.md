@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.22.0 (Katzenminze)
+- **Neues Sammelstück Katzenminze, ein Fluch:** Acht Sekunden lang ist die Katze entweder langsam oder legt von selbst Wollknäuel, sobald sie kann. Welche Wirkung es wird, zeigt sich erst nach dem Aufsammeln.
+- **Springt über:** Stehen zwei Katzen auf demselben Feld, wandert der Fluch mit der Restzeit zur anderen, auch zum Koop-Partner, höchstens einmal je Sekunde.
+- Eine grüne Spirale über dem Kopf und ein grünes Bild in der Kopfleiste zeigen, wer verflucht ist; in den letzten zwei Sekunden blinkt die Spirale.
+- CPU-Katzen: „Leicht“ sammelt Katzenminze wie alles andere, „Normal“ sucht sie nicht, „Schwer“ läuft um sie herum.
+- Online braucht die neue Seite (Protokoll 9).
+
 ## v0.21.0 (Wollkick)
 - **Neues Sammelstück Wollkick:** Wer es trägt und gegen ein liegendes Wollknäuel läuft, stupst es an. Es rollt, bis eine Wand, ein Hindernis, ein anderes Knäuel, eine Katze, der Hund oder ein Sammelstück im Weg ist; die Zündschnur läuft weiter. Das eigene, gerade gelegte Knäuel rollt erst, wenn man es einmal verlassen hat. Gilt bis zum Rundenende, in der Kopfleiste steht dafür ein „T“.
 - **Seltener als die Grundausstattung:** Kisten verteilen ihre Sammelstücke jetzt nach Gewichten statt gleich häufig.

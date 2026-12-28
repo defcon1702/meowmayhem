@@ -45,7 +45,7 @@ const server=http.createServer((req,res)=>{
   const accept=String(req.headers['accept-encoding']||''),enc=/\bbr\b/.test(accept)?'br':/\bgzip\b/.test(accept)?'gzip':null,body=enc?p.encoded[enc]:p.body;
   if(enc)head['Content-Encoding']=enc;
   res.writeHead(200,{...head,'Content-Type':'text/html; charset=utf-8','Content-Length':body.length});res.end(req.method==='HEAD'?undefined:body);
- }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,version:VERSION,protocol:8,rooms:service.rooms.size}))}
+ }else if(u.pathname==='/healthz'||u.pathname==='/api/info'){res.writeHead(200,{...headers,'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,version:VERSION,protocol:9,rooms:service.rooms.size}))}
  else if(Object.hasOwn(files,u.pathname)){const f=files[u.pathname];res.writeHead(200,{...headers,'Cache-Control':'public, max-age=86400','Content-Type':f.type,'Content-Length':f.body.length});res.end(req.method==='HEAD'?undefined:f.body)}
  else{res.writeHead(404,headers);res.end('Not found')}
 });
