@@ -44,11 +44,11 @@ npm start          # http://localhost:3000
 ## Bedienung
 - P1: WASD, Leertaste für Wollknäuel, Q für Laserpointer.
 - P2: Pfeiltasten, Enter für Wollknäuel, Shift für Laserpointer.
-- Gamepad: Stick oder Steuerkreuz, A/B für Wollknäuel, X/Y für Laserpointer, Start für Pause. Controller in Verbindungsreihenfolge an P1/P2. Einmal eine Taste am Controller drücken, damit der Browser ihn erkennt.
+- Gamepad: Stick oder Steuerkreuz, A/B für Wollknäuel, X/Y für Laserpointer, Start für Pause. Controller in Verbindungsreihenfolge an P1/P2, in den Einstellungen auch fest zuordnen oder ausschalten. Einmal eine Taste am Controller drücken, damit der Browser ihn erkennt.
 - Escape/P: Pause.
 - Solo mit 1–3 CPUs, lokales Koop (zwei Menschen gegen 1–2 CPUs) und Versus (zwei Menschen, 0–2 CPUs). Maximal vier Katzen gleichzeitig.
 - Gegnerzahl und Schwierigkeitsgrad im Menü wählbar.
-- Sound und Rumble/Screen Shake oben getrennt abschaltbar. Controller-Vibration setzt kompatible Browser und Hardware voraus.
+- Einstellungen (Menü oder Pause): Lautstärke für Musik und Effekte, freie Tastaturbelegung, Vibration und Bildwackeln, Sprache. Controller-Vibration setzt kompatible Browser und Hardware voraus.
 
 Gegner mit Wollwellen ausknocken, Hindernisse zerstören, Power-ups einsammeln. Im Koop sind Wellen des Partners ungefährlich, die eigenen nicht. Nach 45 Sekunden kann ein Hund auftauchen und Katzen wegschubsen. Der Laserpointer lockt Gegner-CPU kurz zu einem sichtbaren Punkt. In jeder Runde wird das Spielfeld neu erzeugt.
 
@@ -58,6 +58,7 @@ Canvas 2D, Gamepad API, JavaScript ohne Framework, bewusst ohne Phaser und TypeS
 - `src/rules.js`: gemeinsame Spiel-, Kollisions- und CPU-Regeln, geteilt zwischen Browser und Server (`server/engine.generated.mjs` wird daraus gebaut).
 - `src/game.js`: lokale Eingabe, Menü, HUD, Rendering.
 - `src/worlds.js` und `src/world-art.js`: Arenadefinitionen und Pixelgrafik.
+- `src/settings.js`, `src/settings-panel.js`: Einstellungen, Tastenbelegung, Gerätewahl und ihr Bildschirm.
 - `src/i18n.js`: Wörterbuch Deutsch/Englisch, Sprachwahl, `t()` und `say()`.
 - `src/online.js`: Netzwerkadapter, Reconnect, Prediction der eigenen Katze, Interpolation der übrigen.
 - `src/share.js`: Siegerkarte zum Teilen (Regeln, Speicher, Bild).
