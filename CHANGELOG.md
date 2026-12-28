@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.15.0 (Ohrenzucken)
+- **Die Katzen zucken mit einem Ohr:** Ab und zu kippt ein Ohr zweimal kurz zur Seite, in allen vier Blickrichtungen. Gilt für die neuen Katzen in der Arena; bei „Bewegung reduzieren“ bleibt es aus.
+- **Ruhiger Takt:** Zwinkern, Wedeln und Ohrenzucken laufen bei einer Katze nie gleichzeitig. Nach jeder Geste ruht sie etwa zwei bis vier Sekunden; die Hälfte der Gesten ist ein Zwinkern, der Rest verteilt sich auf Schwanz und Ohr.
+
 ## v0.14.0 (Schwanzwedeln)
 - **Die Katzen wedeln mit dem Schwanz:** Jede Katze wedelt für sich alle paar Sekunden in zwei kurzen Schwüngen, in allen vier Blickrichtungen. Gilt für die neuen Katzen in der Arena; wer im System „Bewegung reduzieren“ eingestellt hat, sieht kein Wedeln.
 - **Schlankere Kontur:** Bei Cleo und Kiana ist der Schwanz von hinten nur noch einfach umrandet.
