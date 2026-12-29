@@ -319,8 +319,9 @@ export const pieces = [
     mode: 'F major',
     bpm: 112,
     swing: 0.64,
-    lead: 'meow',
-    form: ['A', 'A+', 'B', 'A++'],
+    lead: 'vibes',
+    answer: 'meow',
+    form: ['A+', 'A+', 'B', 'A++'],
     sections: {
       A: {
         groove: { bass: 'walk', drums: 'swing', harm: 'comp' },
@@ -793,22 +794,40 @@ function synth(piece, events, seconds, wrap) {
       );
     },
   };
-  // A voice that slides up into every note while its tone closes from bright to round: mi-au.
-  LEAD.meow = (e) => {
+  // A voice that slides up into a note while its tone closes from bright to round: mi-au. `slide` is in semitones,
+  // `wah` how bright it opens.
+  const meow = (e, slide, wah, vol, pan, send) => {
     const f = hz(e.n);
     let pc = 0,
       pm = 0;
     const o = (t) => {
-      const ff = f * 2 ** ((-2.5 / 12) * Math.exp(-t * 26)) * (1 + vibrato(t, 0.008));
+      const ff = f * 2 ** ((-slide / 12) * Math.exp(-t * 26)) * (1 + vibrato(t, 0.008));
       pc += ff / S;
       pm += ff / S;
-      return Math.sin(TAU * pc + (0.5 + 2.4 * Math.exp(-t * 7)) * Math.sin(TAU * pm));
+      return Math.sin(TAU * pc + (0.5 + wah * Math.exp(-t * 7)) * Math.sin(TAU * pm));
     };
-    put(e.t, e.d * B, 0.09, (t) => o(t) * Math.min(1, t / 0.02), 0.16 * e.v, -0.1, 0.3);
+    put(e.t, e.d * B, 0.09, (t) => o(t) * Math.min(1, t / 0.02), vol * e.v, pan, send);
+  };
+  // Vibraphone: a soft mallet, a long body with a slow tremolo.
+  LEAD.vibes = (e) => {
+    const f = hz(e.n),
+      hit = fm(f, 4, (t) => 1.1 * Math.exp(-t * 24)),
+      body = fm(f, 1, () => 0.25);
+    put(
+      e.t,
+      e.d * B,
+      0.3,
+      (t) => (0.5 * hit(t) * Math.exp(-t * 9) + body(t) * Math.exp(-t * 1.3)) * (0.88 + 0.12 * Math.sin(TAU * 4.5 * t)),
+      0.19 * e.v,
+      -0.1,
+      0.35,
+    );
   };
   const play = {
     lead: LEAD[piece.lead],
     counter: (e) => {
+      // A piece may let the cat answer instead of the usual second voice.
+      if (piece.answer === 'meow') return meow(e, 2, 1.8, 0.1, 0.4, 0.3);
       const o = fm(hz(e.n), 2, (t) => 0.9 + 0.5 * Math.exp(-t * 6), 0.005);
       put(e.t, e.d * B, 0.08, (t) => o(t) * Math.min(1, t / 0.02), 0.085 * e.v, 0.4, 0.25);
     },
@@ -936,7 +955,7 @@ function wav(parts) {
   return buf;
 }
 // A piece as it is stored: intro, loop, and the first moments of the loop once more. `start` and `end` are the loop points.
-function renderPiece(piece) {
+export function renderPiece(piece) {
   const beat = 60 / piece.bpm,
     intro = arrangeIntro(piece),
     loop = arrange(piece),

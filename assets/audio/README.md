@@ -4,7 +4,7 @@ One loop per arena with a two-bar intro, one for the menus, and two jingles. Not
 
 | Where | File | Title | Mode | BPM | Loop | Lead |
 | --- | --- | --- | --- | ---: | ---: | --- |
-| Menus | menu.mp3 | Nine Lives Strut | F major, swung | 112 | 68.6 s | a voice that slides into each note |
+| Menus | menu.mp3 | Nine Lives Strut | F major, swung | 112 | 68.6 s | vibraphone; a cat answers in the gaps |
 | Koi & Sakura | arena.mp3 | Moonlit Paws | D Dorian | 132 | 72.7 s | plucked string |
 | Wohnzimmer | worlds/living-room.mp3 | Cushion Caper | G Mixolydian | 144 | 66.7 s | synth brass |
 | Tierarzt | worlds/vet-clinic.mp3 | Waiting Room Rumble | A harmonic minor | 152 | 63.2 s | reed |

@@ -3,7 +3,7 @@
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
 ## v0.27.0 (Musik folgt dem Spiel)
-- Die Menüs haben ein eigenes Stück: ruhiger, mit Swing und einer Leitstimme, die in jeden Ton hineinrutscht.
+- Die Menüs haben ein eigenes Stück: ruhiger, mit Swing und Vibraphon; in den Lücken antwortet eine Katze.
 - Jede Runde beginnt mit einem kurzen Vorspann, bevor das Stück der Arena einsetzt.
 - 30 Sekunden vor Schluss ertönt ein Signal, danach läuft das Stück schneller und etwas höher weiter.
 - Das Rundenende hat eine Fanfare; sie ersetzt den kurzen Sieg-Ton, solange die Musik an ist.
