@@ -1,5 +1,6 @@
 import { meowOnline } from './online.ts';
 import { meowShare } from './share.ts';
+import { meowMusic } from './music.ts';
 import type { Host, Notice, PadDirs } from '../shared/index.ts';
 import {
   DEFAULT_WORLD,
@@ -255,7 +256,7 @@ function finish(text: Notice, winningTeam: number | null = null) {
   state = 'ended';
   winner = text;
   renderResult();
-  sound('win');
+  if (!meowMusic?.fanfare()) sound('win');
   renderHUD(true);
 }
 export function renderResult() {

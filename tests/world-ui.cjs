@@ -62,21 +62,34 @@ const dom = new JSDOM(html, {
       };
     };
     w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,';
-    w.Audio = class {
+    // Web Audio stand-in: decodes at once and remembers which looping piece sounds.
+    w.AudioContext = class {
       constructor() {
-        audio = this;
-        this.paused = true;
-        this.events = {};
+        this.currentTime = 0;
+        this.state = 'running';
+        this.destination = {};
       }
-      addEventListener(k, f) {
-        this.events[k] = f;
+      addEventListener() {}
+      resume() {}
+      createGain() {
+        return { gain: { value: 1 }, connect() {} };
       }
-      play() {
-        this.paused = false;
-        return Promise.resolve();
+      createBufferSource() {
+        const node = {
+          playbackRate: { value: 1 },
+          connect() {},
+          disconnect() {},
+          start() {
+            if (node.loop) audio = node;
+          },
+          stop() {
+            if (audio === node) audio = null;
+          },
+        };
+        return node;
       }
-      pause() {
-        this.paused = true;
+      decodeAudioData(data) {
+        return { then: (ok) => ok({ bytes: data.byteLength }) };
       }
     };
     w.navigator.getGamepads = () => [];
@@ -116,6 +129,8 @@ const dom = new JSDOM(html, {
     assert.equal(w.meowDebug.snapshot().state, 'menu');
   };
   let sources = new Set();
+  // Sound needs a key press or click first.
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
   // Arena cards: large cut-outs that lie completely inside their source image.
   assert.ok([...d.querySelectorAll('[data-preview]')].every((c) => c.width === 432 && c.height === 288));
   for (const id of ['koi-sakura', 'living-room', 'vet-clinic', 'midnight-matsuri', 'mochi-workshop']) {
@@ -130,8 +145,8 @@ const dom = new JSDOM(html, {
     assert.equal(w.meowDebug.snapshot().state, 'playing');
     // First scheduled game + music frame: both remain live at the next frame.
     for (const f of frames.splice(0)) f(w.performance.now());
-    assert.equal(audio.paused, false);
-    sources.add(audio.src);
+    assert.ok(audio, 'the arena piece sounds');
+    sources.add(audio.buffer.bytes);
     toMenu();
     d.getElementById('play').click();
     assert.equal(w.meowDebug.snapshot().state, 'setup');

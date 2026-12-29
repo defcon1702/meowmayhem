@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.27.0 (Musik folgt dem Spiel)
+- Die Menüs haben ein eigenes Stück: ruhiger, mit Swing und einer Leitstimme, die in jeden Ton hineinrutscht.
+- Jede Runde beginnt mit einem kurzen Vorspann, bevor das Stück der Arena einsetzt.
+- 30 Sekunden vor Schluss ertönt ein Signal, danach läuft das Stück schneller und etwas höher weiter.
+- Das Rundenende hat eine Fanfare; sie ersetzt den kurzen Sieg-Ton, solange die Musik an ist.
+- Die Musik läuft jetzt über Web Audio. Die Schleifen schließen ohne Lücke, und die Lautstärke lässt sich auch auf iPhone und iPad stufenweise regeln (dort gab es bisher nur An und Aus).
+- Die Seite wird dadurch rund 1,5 MB größer (11,7 statt 10,1 MB).
+
 ## v0.26.0 (Neuer Soundtrack)
 - Alle fünf Arenen haben neu komponierte Musik. Jedes Stück hat ein wiedererkennbares Thema, einen Mittelteil und ein ruhigeres Zwischenspiel; die Schleifen dauern 60 bis 73 Sekunden statt bisher 41 bis 47.
 - Die Stücke teilen sich ein Leitmotiv und unterscheiden sich in Tonart, Tempo und Leitinstrument: Koi & Sakura dorisch mit gezupfter Saite, Wohnzimmer mixolydisch mit Synth-Bläsern, Tierarzt in Moll mit Rohrblatt, Midnight Matsuri pentatonisch mit Flöte und Festtrommeln, Mochi Workshop lydisch mit Schlägel.
