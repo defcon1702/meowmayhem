@@ -10,7 +10,7 @@
     "format": "prettier --write \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs tools/compose.mjs",
     "format:check": "prettier --check \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs tools/compose.mjs",
     "typecheck": "tsc && tsc -p tsconfig.page.json",
-    "test": "npm run format:check && npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/compose.mjs && node tests/server.mjs",
+    "test": "npm run format:check && npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/audio.cjs && node tests/compose.mjs && node tests/server.mjs",
     "test:all": "npm test && npm run test:ui && node tests/transport.mjs",
     "test:transport": "node tests/transport.mjs",
     "compose": "node tools/compose.mjs",

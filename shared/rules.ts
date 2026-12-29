@@ -684,7 +684,7 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
       }
       for (const q of bombs) if (q.x === a.x && q.y === a.y) q.t = Math.min(q.t, CHAIN_DELAY);
     }
-    sound('burst');
+    sound(b.mega ? 'megaburst' : 'burst');
     rumble(b);
   }
   function hit(p: Player): void {

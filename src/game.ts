@@ -18,7 +18,7 @@ import {
   NAMES,
   DIRS,
 } from '../shared/index.ts';
-import { sound, masterGain, SOUND_GAIN } from './audio.ts';
+import { sound, soundVolumeChanged } from './audio.ts';
 import { $ } from './dom.ts';
 import { stopShake, canvas, draw, presentShake, shakeOffset, rumble, withoutPaintedClock, shake } from './draw.ts';
 import { renderHUD } from './hud.ts';
@@ -333,7 +333,7 @@ function refreshSettings() {
     stopShake();
     canvas.style.transform = 'none';
   }
-  if (masterGain) masterGain.gain.value = SOUND_GAIN * volume('sound');
+  soundVolumeChanged();
   // A changed device is not a lost gamepad.
   padUsed.fill(false);
 }
