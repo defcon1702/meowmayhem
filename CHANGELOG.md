@@ -2,6 +2,11 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.28.0 (Eigene Themen je Arena)
+- Jede Arena hat jetzt ein eigenes musikalisches Thema mit eigenem Rhythmus. Vorher begannen alle fünf Stücke mit demselben Motiv und klangen im Kern gleich.
+- Koi & Sakura: lange gestrichene Melodie über laufenden Arpeggien und pumpendem Bass. Wohnzimmer: Funk-Riff mit Pausen. Tierarzt: Schleich-Thema in abgesetzten Tönen, das im Mittelteil dramatisch wird. Midnight Matsuri: Festtanz im punktierten Rhythmus, im ruhigen Teil nur Flöte gegen Trommeln. Mochi Workshop: zwei schnelle Töne und ein Hüpfer, im ruhigen Teil eine Spieluhr.
+- Das gemeinsame Motiv kommt in jedem Stück nur noch einmal als Zitat vor.
+
 ## v0.27.0 (Musik folgt dem Spiel)
 - Die Menüs haben ein eigenes Stück: ruhiger, mit Swing und Vibraphon; in den Lücken antwortet eine Katze.
 - Jede Runde beginnt mit einem kurzen Vorspann, bevor das Stück der Arena einsetzt.
