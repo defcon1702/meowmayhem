@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.26.0 (Neuer Soundtrack)
+- Alle fünf Arenen haben neu komponierte Musik. Jedes Stück hat ein wiedererkennbares Thema, einen Mittelteil und ein ruhigeres Zwischenspiel; die Schleifen dauern 60 bis 73 Sekunden statt bisher 41 bis 47.
+- Die Stücke teilen sich ein Leitmotiv und unterscheiden sich in Tonart, Tempo und Leitinstrument: Koi & Sakura dorisch mit gezupfter Saite, Wohnzimmer mixolydisch mit Synth-Bläsern, Tierarzt in Moll mit Rohrblatt, Midnight Matsuri pentatonisch mit Flöte und Festtrommeln, Mochi Workshop lydisch mit Schlägel.
+- Der Klang ist heller und breiter, mit Echo, Schlagzeug-Fills und Betonung in der Melodie. Alle Stücke sind gleich laut.
+- Die Musik entsteht jetzt aus einem Generator (`tools/compose.mjs`) statt aus zwei Skripten. Die Seite wird dadurch rund 1,7 MB größer (10,1 statt 8,4 MB).
+
 ## v0.25.17 (Geist: Fellknäuel-Anzeige)
 - Die Anzeige, dass ein Geist wieder werfen kann, ist jetzt ein kleines Fellknäuel vor der Katze. Vorher war es ein farbiges Quadrat, das auf der Figur saß und wie ein Bildfehler aussah.
 
