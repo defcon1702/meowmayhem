@@ -70,7 +70,6 @@ for (const piece of pieces) {
   }
   // The shared motif ties the soundtrack together; a piece with a theme of its own at least quotes it.
   assert.ok(motifs >= 1, piece.id + ': the motif appears (' + motifs + ')');
-  assert.ok(!menu || !isMotif(line(piece.sections.A.bars[0].l)), 'the menu opens with its own tune');
   assert.ok(longOnChord / long >= 0.6, piece.id + ': long notes mostly rest on the chord');
   assert.ok(high - low <= 24, piece.id + ': melody within two octaves');
   // Dynamics exist: the melody is not played at one level.
@@ -87,6 +86,14 @@ for (const piece of pieces) {
   assert.ok(Math.abs(listed.start - introSeconds - 0.1) < 0.002, piece.id + ': loop start');
   assert.ok(Math.abs(listed.end - listed.start - seconds) < 0.002, piece.id + ': loop length');
 }
+// No two pieces open their theme in the same rhythm, and none opens with the shared motif.
+const openings = pieces.map((p) =>
+  line(p.sections.A.bars[0].l)
+    .map((n) => n.q)
+    .join(' '),
+);
+assert.equal(new Set(openings).size, pieces.length, 'every theme has a rhythm of its own');
+for (const p of pieces) assert.ok(!isMotif(line(p.sections.A.bars[0].l)), p.id + ': a theme of its own');
 // The pieces are told apart by mode, tempo and lead instrument.
 for (const key of ['mode', 'bpm', 'lead', 'file']) assert.equal(new Set(pieces.map((p) => p[key])).size, 6, key);
 // The jingles are short one-shots.

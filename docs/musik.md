@@ -125,7 +125,7 @@ Am Rundenende spielt die Fanfare. Eine Pause merkt sich die Stelle im Stück.
 ## Erfahrungen
 
 1. **Das Thema entscheidet.** Die größte Schwäche des ersten Soundtracks ließ sich zählen: null wiederholte Motive.
-2. **Ein Leitmotiv ist kein Thema.** Die zweite Fassung gab allen fünf Stücken dasselbe Motiv im selben Rhythmus auf Takt 1. Sebastians Urteil: deutlich besser, aber die Stücke klingen im Grundthema gleich. Ein gemeinsames Motiv taugt als Zitat, jedes Stück braucht ein eigenes Thema mit eigenem Rhythmus. Koi & Sakura ist das erste, das so umgebaut wird.
+2. **Ein Leitmotiv ist kein Thema.** Die zweite Fassung gab allen fünf Stücken dasselbe Motiv im selben Rhythmus auf Takt 1. Sebastians Urteil: deutlich besser, aber die Stücke klingen im Grundthema gleich. Ein gemeinsames Motiv taugt als Zitat, jedes Stück braucht ein eigenes Thema mit eigenem Rhythmus. Seit 0.28.0 hat jede Arena eines; das gemeinsame Motiv kommt je Stück nur noch einmal als Zitat vor. Ein Test prüft, dass keine zwei Themen im selben Rhythmus beginnen.
 3. **Ein Effekt auf jedem Ton nervt.** Die Leitstimme des Menüstücks rutschte in jeden Ton hinein und klang wie Miauen. Nach kurzer Zeit störte es. Jetzt trägt ein Vibraphon die Melodie, und die Katze antwortet nur in den Lücken.
 4. **Schleifenpunkte in Proben rechnen.** Auf Millisekunden gerundete Schleifenpunkte lagen bis zu 23 Proben daneben; die Naht hätte geknackt. Der Generator schreibt sie jetzt probengenau.
 5. **Dekoder verschieben MP3 um Millisekunden.** Die Schleifenpunkte liegen deshalb 0,1 Sekunden innerhalb eines Nachlaufs, in dem sich die Musik exakt wiederholt.
