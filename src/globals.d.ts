@@ -8,10 +8,14 @@ declare const ASSETS: {
   items: string;
   tiles: string;
   garden: string;
-  music: string;
+  music: {
+    // Loop points in seconds into the file; what lies before `start` is the intro.
+    tracks: Record<string, { url: string; start: number; end: number }>;
+    // One-shots; `seconds` is the musical length, without the ringing tail.
+    jingles: Record<string, { url: string; seconds: number }>;
+  };
   splash: string;
   site: string;
-  worldMusic: Record<string, string>;
   worldImages: Record<string, string>;
   share: { logo: string; frames: Record<string, string> };
   [more: string]: unknown;

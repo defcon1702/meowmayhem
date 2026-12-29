@@ -16,31 +16,21 @@ const favicon =
   'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/web/favicon.png')).toString('base64');
 const font =
   'data:font/ttf;base64,' + fs.readFileSync(path.join(root, 'assets/fonts/meow-pixel.ttf')).toString('base64');
-const musicFile = ['mp3', 'ogg', 'wav']
-  .map((ext) => ({ ext, p: path.join(root, 'assets/audio/arena.' + ext) }))
-  .find((f) => fs.existsSync(f.p));
-const music = musicFile
-  ? 'data:audio/' +
-    { mp3: 'mpeg', ogg: 'ogg', wav: 'wav' }[musicFile.ext] +
-    ';base64,' +
-    fs.readFileSync(musicFile.p).toString('base64')
-  : '';
+// The soundtrack and its loop points come from tools/compose.mjs, which writes both the files and this list.
+const audio = (p) => 'data:audio/mpeg;base64,' + fs.readFileSync(path.join(root, 'assets/audio', p)).toString('base64');
+const soundtrack = JSON.parse(read('assets/audio/tracks.json'));
 const worldIds = ['living-room', 'vet-clinic', 'midnight-matsuri', 'mochi-workshop'];
-const worldMusic = Object.fromEntries(
-  worldIds.map((id) => {
-    const ext = ['mp3', 'ogg', 'wav'].find((ext) =>
-      fs.existsSync(path.join(root, 'assets/audio/worlds', id + '.' + ext)),
-    );
-    if (!ext) throw Error('Missing arena soundtrack: ' + id);
-    return [
-      id,
-      'data:audio/' +
-        { mp3: 'mpeg', ogg: 'ogg', wav: 'wav' }[ext] +
-        ';base64,' +
-        fs.readFileSync(path.join(root, 'assets/audio/worlds', id + '.' + ext)).toString('base64'),
-    ];
-  }),
-);
+for (const id of ['menu', 'koi-sakura', ...worldIds])
+  if (!soundtrack.tracks[id]) throw Error('Missing soundtrack: ' + id);
+for (const id of ['fanfare', 'hurry']) if (!soundtrack.jingles[id]) throw Error('Missing jingle: ' + id);
+const music = {
+  tracks: Object.fromEntries(
+    Object.entries(soundtrack.tracks).map(([id, t]) => [id, { url: audio(t.file), start: t.start, end: t.end }]),
+  ),
+  jingles: Object.fromEntries(
+    Object.entries(soundtrack.jingles).map(([id, j]) => [id, { url: audio(j.file), seconds: j.seconds }]),
+  ),
+};
 const worldImages = {
   'midnight-matsuri': data('midnight-matsuri.webp'),
   'mochi-workshop': data('mochi-workshop.webp'),
@@ -106,8 +96,7 @@ const base = read('src/index.template.html')
   .replace('__ITEMS__', data('items-22.webp'))
   .replace('__TILES__', data('garden-atlas-concept.webp'))
   .replace('__GARDEN__', data('koi-sakura.webp'))
-  .replace('__MUSIC__', music)
-  .replace('__WORLD_MUSIC__', JSON.stringify(worldMusic))
+  .replace('__MUSIC__', JSON.stringify(music))
   .replace('__WORLD_IMAGES__', JSON.stringify(worldImages))
   .replace('__SPLASH__', data('splash.webp'))
   .replace('__SHARE_ART__', JSON.stringify(shareArt))

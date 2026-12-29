@@ -1,7 +1,9 @@
 // The soundtrack generator: checks the written notes, not the sound.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { pieces, arrange, line, chord } from '../tools/compose.mjs';
+import { pieces, jingles, arrange, arrangeIntro, line, chord } from '../tools/compose.mjs';
+
+const manifest = JSON.parse(fs.readFileSync(new URL('../assets/audio/tracks.json', import.meta.url), 'utf8'));
 
 // The shared motif by its rhythm and shape: three eighths down and up, a long syncopated note above, back down.
 const isMotif = (notes) =>
@@ -15,12 +17,16 @@ const isMotif = (notes) =>
   notes[2].n === notes[0].n &&
   notes[3].n > notes[2].n;
 
-assert.equal(pieces.length, 5);
+assert.equal(pieces.length, 6);
 for (const piece of pieces) {
-  const { events, bars, seconds } = arrange(piece);
+  const { events, bars, seconds } = arrange(piece),
+    menu = piece.id === 'menu';
   assert.ok(seconds >= 60, piece.id + ': the loop lasts at least a minute');
-  assert.equal(bars, 40, piece.id);
-  assert.ok(new Set(piece.form.map((f) => f.replace(/\+/g, ''))).size >= 3, piece.id + ': three different sections');
+  assert.equal(bars, menu ? 32 : 40, piece.id);
+  assert.ok(
+    new Set(piece.form.map((f) => f.replace(/\+/g, ''))).size >= (menu ? 2 : 3),
+    piece.id + ': different sections',
+  );
   assert.ok(
     fs.existsSync(new URL('../assets/audio/' + piece.file + '.mp3', import.meta.url)),
     piece.id + ': rendered file',
@@ -62,14 +68,39 @@ for (const piece of pieces) {
         }
     });
   }
-  assert.ok(motifs >= 4, piece.id + ': the motif returns (' + motifs + ')');
+  // The arenas are built on the shared motif; the menu has a tune of its own and only quotes it.
+  assert.ok(motifs >= (menu ? 2 : 4), piece.id + ': the motif returns (' + motifs + ')');
+  assert.ok(!menu || !isMotif(line(piece.sections.A.bars[0].l)), 'the menu opens with its own tune');
   assert.ok(longOnChord / long >= 0.6, piece.id + ': long notes mostly rest on the chord');
   assert.ok(high - low <= 24, piece.id + ': melody within two octaves');
   // Dynamics exist: the melody is not played at one level.
   const levels = events.filter((e) => e.role === 'lead').map((e) => e.v);
   assert.ok(Math.max(...levels) / Math.min(...levels) > 1.5, piece.id + ': phrasing');
   for (const e of events) assert.ok(e.t >= 0 && e.t < bars * 4 && e.v > 0, piece.id + ': event inside the loop');
+  // Every arena has two bars of intro before the loop; the loop points in the list the build reads match the notes.
+  const intro = arrangeIntro(piece),
+    introSeconds = (intro.bars * 4 * 60) / piece.bpm,
+    listed = manifest.tracks[piece.id];
+  assert.equal(intro.bars, menu ? 0 : 2, piece.id + ': intro');
+  for (const e of intro.events) assert.ok(e.t >= 0 && e.t < 8, piece.id + ': intro event inside the intro');
+  assert.equal(listed.file, piece.file + '.mp3');
+  assert.ok(Math.abs(listed.start - introSeconds - 0.1) < 0.002, piece.id + ': loop start');
+  assert.ok(Math.abs(listed.end - listed.start - seconds) < 0.002, piece.id + ': loop length');
 }
 // The pieces are told apart by mode, tempo and lead instrument.
-for (const key of ['mode', 'bpm', 'lead', 'file']) assert.equal(new Set(pieces.map((p) => p[key])).size, 5, key);
-console.log('PASS compose: five pieces, loop length, form, shared motif, voices, phrasing, rendered files.');
+for (const key of ['mode', 'bpm', 'lead', 'file']) assert.equal(new Set(pieces.map((p) => p[key])).size, 6, key);
+// The jingles are short one-shots.
+assert.deepEqual(jingles.map((j) => j.id).sort(), ['fanfare', 'hurry']);
+for (const jingle of jingles) {
+  const { seconds, events } = arrange(jingle);
+  assert.ok(seconds <= 4, jingle.id + ': short');
+  assert.ok(events.some((e) => e.role === 'lead'));
+  assert.ok(Math.abs(manifest.jingles[jingle.id].seconds - seconds) < 0.002, jingle.id);
+  assert.ok(
+    fs.existsSync(new URL('../assets/audio/' + jingle.file + '.mp3', import.meta.url)),
+    jingle.id + ': rendered file',
+  );
+}
+console.log(
+  'PASS compose: six pieces, loop length and loop points, intro, form, shared motif, voices, phrasing, jingles, rendered files.',
+);

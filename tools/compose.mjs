@@ -1,4 +1,5 @@
-// The Meow Mayhem soundtrack: five original loops, one per arena, composed as note lists and synthesised offline (FM).
+// The Meow Mayhem soundtrack: a loop with a short intro for each arena, one for the menus, and two jingles (round won,
+// time running out), composed as note lists and synthesised offline (FM).
 // Run: npm run compose [id …]   (needs FFmpeg for loudness and MP3). Importing the file only gives the notes.
 //
 // All pieces share one motif (fifth, third, fifth, a syncopated upper neighbour, back down to the root) and the same
@@ -58,6 +59,7 @@ export const pieces = [
     mode: 'G Mixolydian',
     bpm: 144,
     lead: 'brass',
+    intro: '0 G4 .5,.5 B4 .5,1 D5 .5,1.5 G5 1',
     form: ['A', 'A+', 'B', 'C', 'A++'],
     sections: {
       A: {
@@ -103,12 +105,13 @@ export const pieces = [
   },
   {
     // Koi & Sakura garden: D Dorian, the raised sixth (B) on a plucked string.
-    id: 'garden',
+    id: 'koi-sakura',
     file: 'arena',
     title: 'Moonlit Paws',
     mode: 'D Dorian',
     bpm: 132,
     lead: 'koto',
+    intro: '0 D5 .5,.5 F5 .5,1 A5 .5,1.5 D6 1',
     form: ['A', 'B', 'A+', 'C', 'A++'],
     sections: {
       A: {
@@ -160,6 +163,7 @@ export const pieces = [
     mode: 'A harmonic minor',
     bpm: 152,
     lead: 'reed',
+    intro: '0 A4 .5,.5 C5 .5,1 E5 .5,1.5 A5 1',
     form: ['A', 'A+', 'B', 'C', 'A++'],
     sections: {
       A: {
@@ -211,6 +215,7 @@ export const pieces = [
     mode: 'E minor pentatonic',
     bpm: 150,
     lead: 'flute',
+    intro: '0 E5 .5,.5 G5 .5,1 B5 .5,1.5 E6 1',
     form: ['A', 'A+', 'B', 'C', 'A++'],
     sections: {
       A: {
@@ -262,6 +267,7 @@ export const pieces = [
     mode: 'C Lydian',
     bpm: 160,
     lead: 'mallet',
+    intro: '0 C5 .5,.5 E5 .5,1 G5 .5,1.5 C6 1',
     form: ['A', 'B', 'A+', 'C', 'A++'],
     sections: {
       A: {
@@ -305,6 +311,90 @@ export const pieces = [
       },
     },
   },
+  {
+    // Menus: F major, swung, at walking pace. A tune of its own; the shared motif only passes by in the middle part.
+    id: 'menu',
+    file: 'menu',
+    title: 'Nine Lives Strut',
+    mode: 'F major',
+    bpm: 112,
+    swing: 0.64,
+    lead: 'vibes',
+    answer: 'meow',
+    form: ['A+', 'A+', 'B', 'A++'],
+    sections: {
+      A: {
+        groove: { bass: 'walk', drums: 'swing', harm: 'comp' },
+        bars: [
+          { ch: 'F F', l: '1 C5 .5,1.5 D5 .5,2 F5 1,3 A5 1', c: '0 A4 .5,.5 C5 .5' },
+          { ch: 'D D', l: '0 F#5 1.5,1.5 A5 .5,2 F#5 .5,2.5 D5 1.5' },
+          { ch: 'Gm Gm', l: '1 D5 .5,1.5 E5 .5,2 G5 1,3 Bb5 1', c: '0 Bb4 .5,.5 D5 .5' },
+          { ch: 'C C', l: '0 G5 1.5,1.5 E5 .5,2 C5 2', c: '2.5 E4 .5,3 G4 .5,3.5 Bb4 .5' },
+          { ch: 'Am Am', l: '1 E5 .5,1.5 G5 .5,2 A5 1,3 C6 1', c: '0 C5 .5,.5 E5 .5' },
+          { ch: 'D D', l: '0 A5 1,1 F#5 .5,1.5 D5 .5,2 F#5 .5,2.5 A5 1.5' },
+          { ch: 'Gm C', l: '0 Bb5 .5,.5 A5 .5,1 G5 1,2 E5 .5,2.5 G5 .5,3 Bb5 1' },
+          { ch: 'F F', l: '0 A5 1.5,1.5 F5 2', c: '2 A4 .5,2.5 C5 .5,3 F4 1' },
+        ],
+      },
+      B: {
+        groove: { bass: 'long', drums: 'drive', harm: 'push' },
+        bars: [
+          { ch: 'Bb Bb', l: '0 F5 .5,.5 D5 .5,1 F5 .5,1.5 G5 1,2.5 F5 .5,3 D5 .5,3.5 Bb4 .5' },
+          { ch: 'Bb Bb', l: '0 D5 1,1 F5 1,2 Bb5 2', c: '0 Bb4 2,2 D5 2' },
+          { ch: 'F F', l: '0 C5 .5,.5 A4 .5,1 C5 .5,1.5 D5 1,2.5 C5 .5,3 A4 .5,3.5 F4 .5' },
+          { ch: 'F F', l: '0 A4 1,1 C5 1,2 F5 2', c: '0 F4 2,2 A4 2' },
+          { ch: 'G G', l: '0 D5 .5,.5 B4 .5,1 D5 .5,1.5 E5 1,2.5 D5 .5,3 B4 .5,3.5 G4 .5' },
+          { ch: 'G G', l: '0 B4 1,1 D5 1,2 G5 1.5,3.5 A5 .5', c: '0 G4 2,2 B4 2' },
+          { ch: 'C C', l: '0 Bb5 1.5,1.5 G5 .5,2 E5 1,3 G5 1' },
+          { ch: 'C C', l: '0 C6 2,2 Bb5 .5,2.5 G5 .5,3 E5 .5,3.5 C5 .5', c: '0 E5 2,2 G4 2' },
+        ],
+      },
+    },
+  },
+];
+
+// One-shots, played once over silence.
+export const jingles = [
+  {
+    // Round over: the flat sixth and flat seventh lift into the tonic, with the head of the motif on top.
+    id: 'fanfare',
+    file: 'fanfare',
+    title: 'Top Cat',
+    bpm: 150,
+    lead: 'brass',
+    tail: 1.6,
+    plain: true,
+    form: ['J'],
+    sections: {
+      J: {
+        groove: { bass: 'long', drums: 'roll', harm: 'hold' },
+        bars: [
+          { ch: 'Ab Bb', l: '0 Eb5 .5,.5 Ab5 .5,1 C6 1,2 F5 .5,2.5 Bb5 .5,3 D6 1' },
+          { ch: 'C C', l: '0 G5 .5,.5 E5 .5,1 G5 .5,1.5 C6 2.5' },
+        ],
+      },
+    },
+  },
+  {
+    // Time is running out: major chords climbing by semitones.
+    id: 'hurry',
+    file: 'hurry',
+    title: 'Hurry, Kitty',
+    bpm: 200,
+    lead: 'brass',
+    tail: 0.6,
+    plain: true,
+    form: ['J'],
+    sections: {
+      J: {
+        groove: { bass: 'drive', drums: 'alarm', harm: 'skank' },
+        bars: [
+          { ch: 'E F', l: '0 E5 .5,.5 G#5 .5,1 E5 .5,1.5 G#5 .5,2 F5 .5,2.5 A5 .5,3 F5 .5,3.5 A5 .5' },
+          { ch: 'F# G', l: '0 F#5 .5,.5 A#5 .5,1 F#5 .5,1.5 A#5 .5,2 G5 .5,2.5 B5 .5,3 D6 1' },
+        ],
+      },
+    },
+  },
 ];
 
 // What plays besides melody, bass and drums. "A+" adds the answering voice, "A++" is the full band.
@@ -314,6 +404,7 @@ const LAYERS = {
   'A++': { harm: 1, counter: 1, pad: 1, arp: 1, double: 1 },
   B: { harm: 1, counter: 1, pad: 1 },
   C: { counter: 1, arp: 1 },
+  J: { harm: 1, pad: 1, double: 1 },
 };
 // Bass figures per half bar: [position, semitones above the root, length]. `second` is the second half of a bar on the same chord.
 const BASS = {
@@ -407,6 +498,14 @@ const HARM = {
           [1.5, 0.9],
         ]
       : [[1, 0.9]],
+  comp: (h) =>
+    h === 0
+      ? [
+          [0, 0.4],
+          [1.5, 0.5],
+        ]
+      : [[1.5, 0.4]],
+  hold: () => [[0, 1.9]],
   none: () => [],
 };
 // Drum patterns for one bar; `until` cuts the pattern where a fill takes over.
@@ -446,6 +545,25 @@ const DRUMS = {
     for (const q of [1, 3]) if (q < until) D('snare', q, 0.9);
     for (const q of [0.5, 1.5, 2.5, 3.5]) if (q < until) D(q === 3.5 && bi % 2 === 1 ? 'ohat' : 'hat', q, 1);
     for (const q of [0.25, 2.25]) if (q < until) D('hat', q, 0.35);
+  },
+  swing: (D, bi, until) => {
+    for (const q of [0, 2]) if (q < until) D('kick', q, 0.9);
+    for (const q of [1, 3]) if (q < until) D('snare', q, 0.65);
+    for (const q of [0, 1, 1.5, 2, 3, 3.5]) if (q < until) D('hat', q, q % 1 ? 0.6 : 1);
+  },
+  // Snare roll into a final hit, for the fanfare.
+  roll: (D, bi) => {
+    if (bi === 0) {
+      for (let k = 0; k < 16; k++) D('snare', k / 4, 0.45 + k * 0.035);
+      for (const q of [0, 1, 2, 3]) D('kick', q, 1);
+    } else {
+      D('kick', 0, 1);
+      D('crash', 0, 1);
+    }
+  },
+  alarm: (D) => {
+    for (let k = 0; k < 8; k++) D('snare', k / 2, k % 2 ? 0.6 : 0.9);
+    for (const q of [0, 1, 2, 3]) D('kick', q, 1);
   },
   // The break thins out for six bars, then builds into the return of the theme.
   break: (D, bi) => {
@@ -502,7 +620,7 @@ export function arrange(piece) {
             });
       });
       const D = (role, q, v) => ev.push({ role, t: t + q, v });
-      const fill = last && groove.drums !== 'break';
+      const fill = last && groove.drums !== 'break' && !piece.plain;
       if (bi === 0) D('crash', 0, groove.drums === 'break' ? 0.5 : 1);
       DRUMS[groove.drums](D, bi, fill ? 2 : 9);
       if (fill) {
@@ -514,7 +632,7 @@ export function arrange(piece) {
         D('tomlo', 3.75, 1);
         D('kick', 2, 1);
         D('kick', 3, 1);
-      } else if (bi % 4 === 3 && groove.drums !== 'break') {
+      } else if (bi % 4 === 3 && groove.drums !== 'break' && !piece.plain) {
         D('snare', 3.5, 0.55);
         D('snare', 3.75, 0.75);
       }
@@ -531,13 +649,37 @@ export function arrange(piece) {
     }
     bar0 += bars.length;
   }
+  for (const e of ev) e.t = swung(e.t, piece.swing);
   return { events: ev, bars: bar0, seconds: (bar0 * 4 * 60) / piece.bpm };
 }
+// Swing: the off-beat eighth comes late. 0.5 is straight, 0.67 a full triplet feel.
+const swung = (t, swing = 0.5) => {
+  const beat = Math.floor(t),
+    f = t - beat;
+  return beat + (f < 0.5 ? f * 2 * swing : swing + (f - 0.5) * 2 * (1 - swing));
+};
+// Two bars before the loop: the rhythm section sets the tempo on the home chord, then a pickup and a snare roll.
+export function arrangeIntro(piece) {
+  if (!piece.intro) return { events: [], bars: 0 };
+  const ev = [],
+    { root } = chord(piece.sections.A.bars[0].ch.split(' ')[0]);
+  for (let k = 0; k < 8; k++) {
+    ev.push({ role: 'bass', t: k / 2, d: 0.4, n: root, v: k % 2 ? 0.8 : 1 });
+    ev.push({ role: 'hat', t: k / 2, v: k % 2 ? 0.9 : 0.5 });
+  }
+  for (const q of [0, 2, 4, 5]) ev.push({ role: 'kick', t: q, v: 1 });
+  for (const q of [4, 5]) ev.push({ role: 'bass', t: q, d: 0.45, n: root, v: 1 });
+  for (let k = 0; k < 8; k++) ev.push({ role: 'snare', t: 6 + k / 4, v: 0.45 + k * 0.075 });
+  for (const n of line(piece.intro)) ev.push({ role: 'lead', t: 4 + n.q, d: n.d * 0.85, n: n.n, v: 0.8 + n.q * 0.12 });
+  for (const e of ev) e.t = swung(e.t, piece.swing);
+  return { events: ev, bars: 2 };
+}
 
-function render(piece) {
+// Plays a list of notes into a stereo buffer of `seconds`. With `wrap` the tails and echoes run around the end,
+// so the buffer loops without a seam; without it they are cut off there.
+function synth(piece, events, seconds, wrap) {
   const B = 60 / piece.bpm,
-    { events, bars } = arrange(piece),
-    N = Math.round(bars * 4 * B * S),
+    N = Math.round(seconds * S),
     L = new Float32Array(N),
     R = new Float32Array(N),
     SB = new Float32Array(N);
@@ -546,13 +688,14 @@ function render(piece) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 2147483648 - 1;
   };
-  // Adds one sound; tails wrap around the end so the loop closes without a seam. `send` feeds the echo.
+  // Adds one sound. `send` feeds the echo.
   const put = (t0, len, rel, gen, vol, pan = 0, send = 0) => {
     const start = Math.round(t0 * B * S),
       n = Math.round((len + rel) * S),
       gl = Math.sqrt((1 - pan) * 0.5),
       gr = Math.sqrt((1 + pan) * 0.5);
     for (let i = 0; i < n; i++) {
+      if (!wrap && start + i >= N) break;
       const t = i / S,
         e = t < len ? 1 : Math.max(0, 1 - (t - len) / rel),
         v = gen(t) * e * vol,
@@ -651,9 +794,40 @@ function render(piece) {
       );
     },
   };
+  // A voice that slides up into a note while its tone closes from bright to round: mi-au. `slide` is in semitones,
+  // `wah` how bright it opens.
+  const meow = (e, slide, wah, vol, pan, send) => {
+    const f = hz(e.n);
+    let pc = 0,
+      pm = 0;
+    const o = (t) => {
+      const ff = f * 2 ** ((-slide / 12) * Math.exp(-t * 26)) * (1 + vibrato(t, 0.008));
+      pc += ff / S;
+      pm += ff / S;
+      return Math.sin(TAU * pc + (0.5 + wah * Math.exp(-t * 7)) * Math.sin(TAU * pm));
+    };
+    put(e.t, e.d * B, 0.09, (t) => o(t) * Math.min(1, t / 0.02), vol * e.v, pan, send);
+  };
+  // Vibraphone: a soft mallet, a long body with a slow tremolo.
+  LEAD.vibes = (e) => {
+    const f = hz(e.n),
+      hit = fm(f, 4, (t) => 1.1 * Math.exp(-t * 24)),
+      body = fm(f, 1, () => 0.25);
+    put(
+      e.t,
+      e.d * B,
+      0.3,
+      (t) => (0.5 * hit(t) * Math.exp(-t * 9) + body(t) * Math.exp(-t * 1.3)) * (0.88 + 0.12 * Math.sin(TAU * 4.5 * t)),
+      0.19 * e.v,
+      -0.1,
+      0.35,
+    );
+  };
   const play = {
     lead: LEAD[piece.lead],
     counter: (e) => {
+      // A piece may let the cat answer instead of the usual second voice.
+      if (piece.answer === 'meow') return meow(e, 2, 1.8, 0.1, 0.4, 0.3);
       const o = fm(hz(e.n), 2, (t) => 0.9 + 0.5 * Math.exp(-t * 6), 0.005);
       put(e.t, e.d * B, 0.08, (t) => o(t) * Math.min(1, t / 0.02), 0.085 * e.v, 0.4, 0.25);
     },
@@ -731,24 +905,35 @@ function render(piece) {
     },
   };
   for (const e of events) play[e.role](e);
-  // Stereo echo with feedback, darker on every repeat. Two passes, so the echoes of the last bar land in the first.
+  // Stereo echo with feedback, darker on every repeat. In a loop a second pass lets the echoes of the last bar land in the first.
   const dl = Math.round(0.75 * B * S),
     dr = Math.round(0.5 * B * S),
-    W = new Float32Array(N);
+    W = new Float32Array(N),
+    tap = (i, d) => (wrap ? W[(i - d + N) % N] : i >= d ? W[i - d] : 0);
   let lp = 0;
-  for (let pass = 0; pass < 2; pass++)
+  for (let pass = 0; pass < (wrap ? 2 : 1); pass++)
     for (let i = 0; i < N; i++) {
-      lp += 0.4 * (W[(i - dl + N) % N] - lp);
+      lp += 0.4 * (tap(i, dl) - lp);
       W[i] = SB[i] + 0.34 * lp;
     }
-  let peak = 0;
+  // What is cut off at the end of a buffer that does not wrap fades out, so the cut does not click.
+  const fade = Math.round(0.008 * S);
   for (let i = 0; i < N; i++) {
-    R[i] += W[(i - dl + N) % N] * 0.7;
-    L[i] += W[(i - dr + N) % N] * 0.5;
-    peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+    const g = wrap ? 1 : Math.min(1, (N - 1 - i) / fade);
+    R[i] = (R[i] + tap(i, dl) * 0.7) * g;
+    L[i] = (L[i] + tap(i, dr) * 0.5) * g;
   }
-  const buf = Buffer.alloc(44 + N * 4),
-    gain = 0.89 / peak;
+  return { L, R };
+}
+// The loop needs a little of its own beginning after its end: decoders may shift the audio by a few milliseconds, and
+// with this margin both loop points still lie in music that repeats exactly.
+const MARGIN = 0.1;
+function wav(parts) {
+  const N = parts.reduce((n, p) => n + p.L.length, 0),
+    buf = Buffer.alloc(44 + N * 4);
+  let peak = 0;
+  for (const p of parts) for (let i = 0; i < p.L.length; i++) peak = Math.max(peak, Math.abs(p.L[i]), Math.abs(p.R[i]));
+  const gain = 0.89 / peak;
   buf.write('RIFF', 0);
   buf.writeUInt32LE(buf.length - 8, 4);
   buf.write('WAVEfmt ', 8);
@@ -761,11 +946,30 @@ function render(piece) {
   buf.writeUInt16LE(16, 34);
   buf.write('data', 36);
   buf.writeUInt32LE(N * 4, 40);
-  for (let i = 0; i < N; i++) {
-    buf.writeInt16LE(Math.round(L[i] * gain * 32767), 44 + i * 4);
-    buf.writeInt16LE(Math.round(R[i] * gain * 32767), 46 + i * 4);
-  }
+  let at = 44;
+  for (const p of parts)
+    for (let i = 0; i < p.L.length; i++, at += 4) {
+      buf.writeInt16LE(Math.round(p.L[i] * gain * 32767), at);
+      buf.writeInt16LE(Math.round(p.R[i] * gain * 32767), at + 2);
+    }
   return buf;
+}
+// A piece as it is stored: intro, loop, and the first moments of the loop once more. `start` and `end` are the loop points.
+export function renderPiece(piece) {
+  const beat = 60 / piece.bpm,
+    intro = arrangeIntro(piece),
+    loop = arrange(piece),
+    head = synth(piece, intro.events, intro.bars * 4 * beat, false),
+    body = synth(piece, loop.events, loop.seconds, true),
+    margin = Math.round(MARGIN * S),
+    again = { L: body.L.subarray(0, 2 * margin), R: body.R.subarray(0, 2 * margin) },
+    // Counted in samples: a loop that is a few samples too long or short would click.
+    start = (head.L.length + margin) / S;
+  return { data: wav([head, body, again]), start, end: start + body.L.length / S };
+}
+function renderJingle(jingle) {
+  const { events, seconds } = arrange(jingle);
+  return { data: wav([synth(jingle, events, seconds + jingle.tail, false)]), seconds };
 }
 
 // Brings every piece to the same loudness and encodes it. The gain only ever goes down, so nothing clips.
@@ -804,13 +1008,30 @@ function encode(piece, wavData, dir) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/audio'),
-    only = process.argv.slice(2);
+    only = process.argv.slice(2),
+    manifestFile = path.join(dir, 'tracks.json'),
+    manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : {};
+  manifest.tracks ||= {};
+  manifest.jingles ||= {};
+  const round = (v) => Math.round(v * 1e6) / 1e6;
   for (const piece of pieces) {
     if (only.length && !only.includes(piece.id)) continue;
-    const { seconds, bars } = arrange(piece),
-      out = encode(piece, render(piece), dir);
+    const { data, start, end } = renderPiece(piece),
+      out = encode(piece, data, dir);
+    manifest.tracks[piece.id] = { file: piece.file + '.mp3', start: round(start), end: round(end) };
     console.log(
-      `${piece.title} (${piece.mode}, ${piece.bpm} BPM): ${bars} bars, ${seconds.toFixed(1)} s, ${out.lufs.toFixed(1)} LUFS, ${(out.bytes / 1024).toFixed(0)} kB`,
+      `${piece.title} (${piece.mode}, ${piece.bpm} BPM): loop ${(end - start).toFixed(1)} s from ${start.toFixed(2)} s, ${out.lufs.toFixed(1)} LUFS, ${(out.bytes / 1024).toFixed(0)} kB`,
     );
   }
+  for (const jingle of jingles) {
+    if (only.length && !only.includes(jingle.id)) continue;
+    const { data, seconds } = renderJingle(jingle),
+      out = encode(jingle, data, dir);
+    manifest.jingles[jingle.id] = { file: jingle.file + '.mp3', seconds: round(seconds) };
+    console.log(
+      `${jingle.title}: ${seconds.toFixed(1)} s, ${out.lufs.toFixed(1)} LUFS, ${(out.bytes / 1024).toFixed(0)} kB`,
+    );
+  }
+  // The page needs the loop points; build.mjs reads them from here.
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
 }

@@ -42,7 +42,16 @@ const standIn={actions,options,game,movement,stepParticles,leaveMatchMenu:()=>ma
 window.require=()=>standIn;window.getState=()=>({state,options,players:game.players,activeWorld,particles:game.particles,flapsOn});window.fire=()=>{actions[0].bomb=true};`);
 w.eval(
   bundle('src/online.ts', {
-    external: ['./round.ts', './menu.ts', './game.ts', './audio.ts', './draw.ts', './hud.ts', './input.ts'],
+    external: [
+      './round.ts',
+      './menu.ts',
+      './game.ts',
+      './audio.ts',
+      './draw.ts',
+      './hud.ts',
+      './input.ts',
+      './music.ts',
+    ],
   }),
 );
 // A page older than the server's protocol is told to reload and never enters a room.

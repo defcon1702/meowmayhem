@@ -1,4 +1,5 @@
 // Online: server-authoritative game state, reconnect token, local input prediction and interpolation of everyone else.
+import { meowMusic } from './music.ts';
 import { meowShare } from './share.ts';
 import { WORLDS, WORLD_IDS, DEFAULT_WORLD, validWorld, DIRS, STEP, position } from '../shared/index.ts';
 import { sound } from './audio.ts';
@@ -608,8 +609,10 @@ export const meowOnline = (function () {
       record(s);
       reconcile(Number.isSafeInteger(m.acks?.[slot]) ? m.acks[slot] : -1);
       for (const ev of m.events || []) {
-        if (ev.type === 'sound') sound(ev.kind, ev.level);
-        else if (ev.type === 'rumble') rumble(ev);
+        // The fanfare marks the end of a round; the short effect is left out when it plays.
+        if (ev.type === 'sound') {
+          if (ev.kind !== 'win' || !meowMusic?.fanfare()) sound(ev.kind, ev.level);
+        } else if (ev.type === 'rumble') rumble(ev);
         else if (ev.type === 'toast') toast(ev.msg, ev.seconds);
         else if (ev.type === 'puff') puff(ev.x, ev.y, ev.color, ev.n);
       }

@@ -4,6 +4,18 @@ let audioCtx: AudioContext | null = null,
   lastBurst = -Infinity;
 export let masterGain: GainNode | null = null;
 export const SOUND_GAIN = 0.24;
+// Effects and music share one context. Browsers start it only after a click or key press; without Web Audio there is none.
+export function audioContext(): AudioContext | null {
+  try {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return null;
+    audioCtx ||= new Context();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
 // Original procedural effects from v0.1, remixed with short layered retro waveforms.
 export function sound(kind: string, level = 1) {
   if (!settings.sound.on) return;

@@ -22,13 +22,14 @@ Gilt für jeden Agenten, der an Meow Mayhem arbeitet.
 - Code in `src/`, `shared/`, `server/`, `tests/`, `build.mjs` und `tools/compose.mjs` wird von Prettier formatiert (`.prettierrc.json`). Vor dem Commit `npm run format`; `npm test` bricht ab, wenn etwas unformatiert ist. Nicht von Hand gegen den Formatierer arbeiten.
 - Abhängigkeiten nur mit exakter Version und nur, wenn es ohne nicht geht. Sicherheitsrelevante Stände (`ws`, Header, Limits) nicht zurückdrehen.
 - Ändert sich das Format zwischen Browser und Server, die Protokollnummer in `server/protocol.ts` und `src/online.ts` erhöhen und die Typen in `server/protocol.ts` nachziehen.
+- Musik und Effekte laufen über einen gemeinsamen Web-Audio-Kontext (`audioContext()` in `src/audio.ts`). `src/music.ts` entscheidet allein aus Bildschirm, Arena, Rundenuhr und Einstellungen, was klingt; andere Module stoßen dort nichts an.
 - Eingaben kommen aus drei Quellen: Tastatur und Gamepads (`src/input.ts`) und Touch (`src/touch.ts`, steuert die erste lokale Katze). Die Regeln sehen davon nur eine Richtung je Katze und die Aktionen in `actions`.
 - Kein sichtbarer Text fest im Code. Texte stehen deutsch und englisch in `src/i18n.ts` und werden mit `t('schlüssel')` geholt. `shared/` und der Server schicken nie Sätze, nur Meldungen wie `{k:'win.cat',name:'Cleo'}` oder Fehlercodes. `tests/i18n.cjs` prüft, dass beide Sprachen vollständig sind.
 - Titel, Beschreibung und Vorschauangaben je Sprache stehen in `PAGES` in `build.mjs`; der Build erzeugt `dist/index.html` und `dist/en/index.html`.
 
 ## Grafik und Klang aus Code
 - Grafik, Schrift und Klang entstehen immer zuerst aus den Generatoren im Repository, nicht aus einzeln gezeichneten oder extern erzeugten Dateien. Vor der Arbeit an einem Asset prüfen, ob es dafür schon einen Generator gibt, und ihn verwenden.
-- Vorhanden: `src/world-art.ts` (Böden, Hindernisse und Einrichtung der Arenen), `tools/compose.mjs` (Musik: Noten, Vortrag und FM-Klang aller fünf Stücke), `sound()` in `src/audio.ts` (Effekte), `tools/make_font.py` (Pixelschrift), `tools/cats_sprites.py` (Katzen samt Zwinkern, Wedeln, Ohren), `tools/dog_sprites.py` (Hund) und `tools/item_sprites.py` (Symbole der neueren Sammelstücke). Geplant: ein Charaktergenerator für die Katzen und der Ausbau der Synth-Skripte.
+- Vorhanden: `src/world-art.ts` (Böden, Hindernisse und Einrichtung der Arenen), `tools/compose.mjs` (Musik: Noten, Vortrag und FM-Klang aller Stücke und Jingles; schreibt auch die Schleifenpunkte nach `assets/audio/tracks.json`, die der Build einbettet), `sound()` in `src/audio.ts` (Effekte), `tools/make_font.py` (Pixelschrift), `tools/cats_sprites.py` (Katzen samt Zwinkern, Wedeln, Ohren), `tools/dog_sprites.py` (Hund) und `tools/item_sprites.py` (Symbole der neueren Sammelstücke). Geplant: ein Charaktergenerator für die Katzen und der Ausbau der Synth-Skripte.
 - Fehlt einem Generator etwas, wird er erweitert. Ihn ersetzen oder mit fertigen Bildern umgehen nur nach ausdrücklicher Freigabe durch Sebastian; der Pull Request begründet es.
 - Gemalte Vorlagen in `assets/concepts/` bleiben in Gebrauch, bis ein Generator sie ablöst.
 
