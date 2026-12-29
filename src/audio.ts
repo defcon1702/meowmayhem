@@ -6,7 +6,7 @@ const SOUND_GAIN = 0.24;
 // The setting changed: every way out follows it.
 export function soundVolumeChanged() {
   if (masterGain) masterGain.gain.value = SOUND_GAIN * volume('sound');
-  if (blastOut) blastOut.gain.value = BLAST_LEVEL * volume('sound');
+  for (const [name, w] of ways) w.out.gain.value = WAYS[name].level * volume('sound');
 }
 // Effects and music share one context. Browsers start it only after a click or key press; without Web Audio there is none.
 export function audioContext(): AudioContext | null {
@@ -20,17 +20,96 @@ export function audioContext(): AudioContext | null {
     return null;
   }
 }
+// The effects that carry the game leave through a soft clipper of their own, past the limiter of the small ones:
+// it makes them denser, and the blast stays the loudest thing. drive is how hard it clips, level what comes out.
+const WAYS = {
+  blast: { drive: 4.5, level: 0.316 },
+  hit: { drive: 3, level: 0.242 },
+  place: { drive: 2.2, level: 0.219 },
+};
+type Way = keyof typeof WAYS;
+const ways = new Map<Way, { input: GainNode; out: GainNode }>();
+function way(ctx: AudioContext, name: Way): GainNode {
+  let w = ways.get(name);
+  if (!w) {
+    const { drive, level } = WAYS[name],
+      shaper = ctx.createWaveShaper(),
+      curve = new Float32Array(8193);
+    w = { input: ctx.createGain(), out: ctx.createGain() };
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(drive * (i / 4096 - 1)) / Math.tanh(drive);
+    shaper.curve = curve;
+    shaper.oversample = '2x';
+    w.out.gain.value = level * volume('sound');
+    w.input.connect(shaper);
+    shaper.connect(w.out);
+    w.out.connect(ctx.destination);
+    ways.set(name, w);
+  }
+  return w.input;
+}
+// No two alike: up to `semitones` higher or lower.
+const bend = (semitones: number) => 2 ** (((Math.random() * 2 - 1) * semitones) / 12);
+const fade = (g: GainNode, t: number, amp: number, attack: number, tau: number) => {
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(amp, t + attack);
+  g.gain.setTargetAtTime(0, t + attack, tau);
+};
+// A tone that falls from `from` towards `to`; `drop` is how fast. With a sine and a quick drop it is a thump.
+function fall(
+  ctx: AudioContext,
+  out: AudioNode,
+  t: number,
+  type: OscillatorType,
+  from: number,
+  to: number,
+  drop: number,
+  amp: number,
+  tau: number,
+) {
+  const o = ctx.createOscillator(),
+    g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.setTargetAtTime(to, t, drop);
+  fade(g, t, amp, 0.003, tau);
+  o.connect(g);
+  g.connect(out);
+  o.start(t);
+  o.stop(t + tau * 7);
+}
+// Held noise through a low-pass that closes from `from` to `to`.
+function rush(
+  ctx: AudioContext,
+  out: AudioNode,
+  t: number,
+  rate: number,
+  from: number,
+  to: number,
+  amp: number,
+  attack: number,
+  tau: number,
+) {
+  const src = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter(),
+    g = ctx.createGain();
+  src.buffer = heldNoise(ctx, rate);
+  filter.type = 'lowpass';
+  filter.Q.value = 0.7;
+  filter.frequency.setValueAtTime(from, t);
+  filter.frequency.setTargetAtTime(to, t, tau * 1.2);
+  fade(g, t, amp, attack, tau);
+  src.connect(filter);
+  filter.connect(g);
+  g.connect(out);
+  src.start(t, Math.random() * 0.1);
+  src.stop(t + attack + tau * 7);
+}
 // The blast: the old ingredients (triangle falling, held noise, a square underneath) with a thump in front, longer and
-// denser. It leaves through its own soft clipper, past the limiter of the small effects, so it stays the loudest thing.
-// The big ball adds a low rumble and rings on for about a second.
-const BLAST_LEVEL = 0.316,
-  BLAST_DRIVE = 4.5,
-  BLAST_GAP = 0.045,
+// denser. The big ball adds a low rumble and rings on for about a second.
+const BLAST_GAP = 0.045,
   CHAIN_GAP = 0.25,
   CHAIN_MAX = 7;
-let blastIn: GainNode | null = null,
-  blastOut: GainNode | null = null,
-  chain = 0;
+let chain = 0;
 const lastBlast = { small: -Infinity, big: -Infinity },
   held = new Map<number, AudioBuffer>();
 // Noise whose value changes `rate` times a second: the coarse grain of the old effect, the same at every sample rate.
@@ -54,65 +133,18 @@ function blast(ctx: AudioContext, t: number, big: boolean) {
   // Blasts in quick succession are a chain reaction: each link sounds a semitone higher.
   chain = t - Math.max(lastBlast.small, lastBlast.big) < CHAIN_GAP ? Math.min(chain + 1, CHAIN_MAX) : 0;
   lastBlast[size] = t;
-  if (!blastIn) {
-    blastIn = ctx.createGain();
-    blastOut = ctx.createGain();
-    const shaper = ctx.createWaveShaper(),
-      curve = new Float32Array(8193);
-    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(BLAST_DRIVE * (i / 4096 - 1)) / Math.tanh(BLAST_DRIVE);
-    shaper.curve = curve;
-    shaper.oversample = '2x';
-    blastOut.gain.value = BLAST_LEVEL * volume('sound');
-    blastIn.connect(shaper);
-    shaper.connect(blastOut);
-    blastOut.connect(ctx.destination);
-  }
-  const out = blastIn,
-    k = 2 ** ((chain + (Math.random() * 2 - 1) * 0.4) / 12);
-  const fade = (g: GainNode, amp: number, attack: number, tau: number) => {
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(amp, t + attack);
-    g.gain.setTargetAtTime(0, t + attack, tau);
-  };
-  // A tone that falls from `from` towards `to`; `drop` is how fast.
-  const fall = (type: OscillatorType, from: number, to: number, drop: number, amp: number, tau: number) => {
-    const o = ctx.createOscillator(),
-      g = ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(from * k, t);
-    o.frequency.setTargetAtTime(to * k, t, drop);
-    fade(g, amp, 0.003, tau);
-    o.connect(g);
-    g.connect(out);
-    o.start(t);
-    o.stop(t + tau * 7);
-  };
-  const rush = (rate: number, from: number, to: number, amp: number, attack: number, tau: number) => {
-    const src = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      g = ctx.createGain();
-    src.buffer = heldNoise(ctx, rate);
-    filter.type = 'lowpass';
-    filter.Q.value = 0.7;
-    filter.frequency.setValueAtTime(from, t);
-    filter.frequency.setTargetAtTime(to, t, tau * 1.2);
-    fade(g, amp, attack, tau);
-    src.connect(filter);
-    filter.connect(g);
-    g.connect(out);
-    src.start(t, Math.random() * 0.1);
-    src.stop(t + attack + tau * 7);
-  };
+  const out = way(ctx, 'blast'),
+    k = 2 ** (chain / 12) * bend(0.4);
   if (big) {
-    fall('sine', 330, 50, 0.028, 1.1, 0.17);
-    fall('triangle', 165, 44, 0.08, 0.55, 0.14);
-    rush(4800, 1900, 150, 0.7, 0.002, 0.13);
-    rush(1200, 420, 90, 0.7, 0.03, 0.24);
+    fall(ctx, out, t, 'sine', 330 * k, 50 * k, 0.028, 1.1, 0.17);
+    fall(ctx, out, t, 'triangle', 165 * k, 44 * k, 0.08, 0.55, 0.14);
+    rush(ctx, out, t, 4800, 1900, 150, 0.7, 0.002, 0.13);
+    rush(ctx, out, t, 1200, 420, 90, 0.7, 0.03, 0.24);
   } else {
-    fall('sine', 330, 52, 0.028, 0.9, 0.1);
-    fall('triangle', 170, 42, 0.09, 0.7, 0.12);
-    fall('square', 95, 40, 0.05, 0.2, 0.06);
-    rush(4800, 2100, 170, 0.8, 0.002, 0.12);
+    fall(ctx, out, t, 'sine', 330 * k, 52 * k, 0.028, 0.9, 0.1);
+    fall(ctx, out, t, 'triangle', 170 * k, 42 * k, 0.09, 0.7, 0.12);
+    fall(ctx, out, t, 'square', 95 * k, 40 * k, 0.05, 0.2, 0.06);
+    rush(ctx, out, t, 4800, 2100, 170, 0.8, 0.002, 0.12);
   }
 }
 // Original procedural effects from v0.1, remixed with short layered retro waveforms.
@@ -131,7 +163,15 @@ export function sound(kind: string, level = 1) {
       limiter.connect(audioCtx.destination);
     }
     const t = audioCtx.currentTime;
-    const tone = (freq: number, end: number, dur: number, type: OscillatorType = 'square', amp = 0.13, delay = 0) => {
+    const tone = (
+      freq: number,
+      end: number,
+      dur: number,
+      type: OscillatorType = 'square',
+      amp = 0.13,
+      delay = 0,
+      out: AudioNode = masterGain!,
+    ) => {
       const o = audioCtx!.createOscillator(),
         g = audioCtx!.createGain(),
         at = t + delay;
@@ -142,21 +182,30 @@ export function sound(kind: string, level = 1) {
       g.gain.linearRampToValueAtTime(amp * level, at + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, at + dur);
       o.connect(g);
-      g.connect(masterGain!);
+      g.connect(out);
       o.start(at);
       o.stop(at + dur + 0.01);
     };
     if (kind === 'burst' || kind === 'megaburst') {
       blast(audioCtx, t, kind === 'megaburst');
     } else if (kind === 'place') {
-      tone(330, 145, 0.085, 'triangle', 0.22);
-      tone(720, 460, 0.045, 'square', 0.07);
+      // the old plop with a small thump underneath
+      const out = way(audioCtx, 'place'),
+        k = bend(0.3);
+      tone(330 * k, 145 * k, 0.085, 'triangle', 0.22, 0, out);
+      tone(720 * k, 460 * k, 0.045, 'square', 0.07, 0, out);
+      fall(audioCtx, out, t, 'sine', 260 * k, 85 * k, 0.016, 0.14 * level, 0.03);
     } else if (kind === 'pick') {
       tone(740, 860, 0.075, 'square', 0.14);
       tone(1040, 1320, 0.1, 'triangle', 0.24, 0.045);
     } else if (kind === 'hit') {
-      tone(370, 130, 0.18, 'square', 0.1);
-      tone(520, 175, 0.14, 'triangle', 0.22);
+      // the old falling cry with a thump and a short rush of noise
+      const out = way(audioCtx, 'hit'),
+        k = bend(0.3);
+      tone(370 * k, 130 * k, 0.18, 'square', 0.1, 0, out);
+      tone(520 * k, 175 * k, 0.14, 'triangle', 0.22, 0, out);
+      fall(audioCtx, out, t, 'sine', 250 * k, 70 * k, 0.02, 0.18 * level, 0.045);
+      rush(audioCtx, out, t, 4800, 2600, 400, 0.2 * level, 0.002, 0.04);
     } else if (kind === 'laser') {
       tone(1250, 330, 0.18, 'square', 0.09);
       tone(560, 200, 0.15, 'triangle', 0.1);

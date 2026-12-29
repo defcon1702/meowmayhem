@@ -1,5 +1,5 @@
 // The blast: its own way out, the small and the big one, chain reactions climbing by semitones, the gap between
-// two of a kind, volume and the switch.
+// two of a kind. Placing and being hit: the old sound with a thump, each through its own way out. Volume and the switch.
 const vm = require('node:vm'),
   assert = require('node:assert/strict');
 // A stand-in for Web Audio that remembers every node and where it leads.
@@ -10,7 +10,9 @@ const param = (value = 0) => ({
   setValueAtTime(v, t) {
     this.set.push([v, t]);
   },
-  linearRampToValueAtTime() {},
+  linearRampToValueAtTime(v) {
+    this.ramp = v;
+  },
   exponentialRampToValueAtTime() {},
   setTargetAtTime(v, t, tau) {
     this.target = [v, t, tau];
@@ -70,10 +72,10 @@ const oscillators = (nodes) => nodes.filter((n) => n.kind === 'osc');
 const length = (nodes) => Math.max(...nodes.filter((n) => n.stopped).map((n) => n.stopped - n.started));
 
 // The small effects leave through the limiter.
-const plop = play('place', 0);
+const blip = play('pick', 0);
 const limiter = made.find((n) => n.kind === 'limiter'),
   master = made.find((n) => n.to.includes(limiter));
-assert.ok(plop.some((n) => n.to.includes(master)));
+assert.ok(blip.some((n) => n.to.includes(master)));
 // The small blast: three tones and a rush of noise through the soft clipper, not through the limiter.
 const small = play('burst', 1);
 assert.equal(oscillators(small).length, 3);
@@ -107,10 +109,36 @@ assert.equal(play('burst', 8.02).length, 0);
 assert.ok(play('megaburst', 8.03).length > 0);
 assert.equal(play('megaburst', 8.05).length, 0);
 
-// The volume setting reaches the blast, the switch silences everything.
+// Placing a ball: the two old tones and a thump, through a clipper of its own; a cat of the computer is quieter.
+const amps = (nodes) => nodes.filter((n) => n.kind === 'gain' && n.gain.ramp).map((n) => n.gain.ramp);
+const place = play('place', 9);
+assert.equal(oscillators(place).length, 3);
+assert.equal(place.filter((n) => n.kind === 'source').length, 0);
+const placeOut = place.find((n) => n.kind === 'shaper').to[0];
+assert.ok(placeOut !== out && Math.abs(placeOut.gain.value - 0.219) < 1e-9 && placeOut.to[0] === audio.destination);
+audio.currentTime = 9.2;
+const before = made.length;
+ev("sound('place', 0.5)");
+const quiet = amps(made.slice(before)),
+  loud = amps(place);
+assert.equal(quiet.length, 3);
+quiet.forEach((a, i) => assert.ok(Math.abs(a - loud[i] / 2) < 1e-9));
+// Being hit: the two old tones, a thump and a rush of noise, again through its own clipper.
+const hit = play('hit', 9.5);
+assert.equal(oscillators(hit).length, 3);
+assert.equal(hit.filter((n) => n.kind === 'source').length, 1);
+const hitOut = hit.find((n) => n.kind === 'shaper').to[0];
+assert.ok(hitOut !== out && hitOut !== placeOut && Math.abs(hitOut.gain.value - 0.242) < 1e-9);
+for (const n of [...place, ...hit]) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
+
+// The volume setting reaches every way out, the switch silences everything.
 ev("setLevel('sound', 10)");
 ev('soundVolumeChanged()');
 assert.ok(Math.abs(out.gain.value - 0.316 * (10 / 7) ** 2) < 1e-9);
+assert.ok(Math.abs(placeOut.gain.value - 0.219 * (10 / 7) ** 2) < 1e-9);
+assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
 assert.equal(play('burst', 10).length, 0);
-console.log('PASS audio: blast small and big, own way out, chain reaction by semitones, gap, volume, switch.');
+console.log(
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing and hit with a thump, volume, switch.',
+);
