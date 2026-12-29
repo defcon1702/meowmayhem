@@ -68,8 +68,8 @@ for (const piece of pieces) {
         }
     });
   }
-  // The arenas are built on the shared motif; the menu has a tune of its own and only quotes it.
-  assert.ok(motifs >= (menu ? 2 : 4), piece.id + ': the motif returns (' + motifs + ')');
+  // The shared motif ties the soundtrack together; a piece with a theme of its own at least quotes it.
+  assert.ok(motifs >= 1, piece.id + ': the motif appears (' + motifs + ')');
   assert.ok(!menu || !isMotif(line(piece.sections.A.bars[0].l)), 'the menu opens with its own tune');
   assert.ok(longOnChord / long >= 0.6, piece.id + ': long notes mostly rest on the chord');
   assert.ok(high - low <= 24, piece.id + ': melody within two octaves');

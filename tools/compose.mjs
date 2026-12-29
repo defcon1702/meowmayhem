@@ -104,53 +104,58 @@ export const pieces = [
     },
   },
   {
-    // Koi & Sakura garden: D Dorian, the raised sixth (B) on a plucked string.
+    // Koi & Sakura garden: D minor with the Dorian sixth (B). A long bowed melody over running arpeggios and a
+    // pumping bass; the middle part lifts into F major and quotes the shared motif once, then a plucked string takes
+    // over for a quieter passage.
     id: 'koi-sakura',
     file: 'arena',
     title: 'Moonlit Paws',
     mode: 'D Dorian',
     bpm: 132,
-    lead: 'koto',
-    intro: '0 D5 .5,.5 F5 .5,1 A5 .5,1.5 D6 1',
+    lead: 'bowed',
+    intro: '0 D5 .5,.5 F5 .5,1 A5 .5,1.5 C#5 1',
     form: ['A', 'B', 'A+', 'C', 'A++'],
     sections: {
       A: {
-        groove: { bass: 'pedal', drums: 'half', harm: 'push' },
+        groove: { bass: 'pump', drums: 'drive', harm: 'push' },
+        layers: { arp: 1 },
         bars: [
-          { ch: 'Dm Dm', l: gardenMotif },
-          { ch: 'Dm Dm', l: '0 E5 .5,.5 F5 .5,1 A5 1.5,3.5 A5 .5', c: '2.5 D5 .5,3 F5 .5' },
-          { ch: 'C C', l: '0 G5 .5,.5 E5 .5,1 G5 .5,1.5 A5 1,2.5 G5 .5,3 E5 .5,3.5 C5 .5' },
-          { ch: 'G G', l: '0 D5 .5,.5 E5 .5,1 G5 .5,1.5 B5 1.5,3 A5 .5,3.5 G5 .5', c: '2 D5 .5,2.5 B4 .5' },
-          { ch: 'Dm Dm', l: gardenMotif },
-          { ch: 'Dm Dm', l: '0 E5 .5,.5 F5 .5,1 A5 .5,1.5 D6 1.5,3 C6 .5,3.5 A5 .5', c: '2 A4 .5,2.5 D5 .5' },
-          { ch: 'F C', l: '0 A5 .5,.5 C6 .5,1 A5 .5,1.5 F5 .5,2 G5 .5,2.5 E5 .5,3 C5 .5,3.5 E5 .5' },
-          { ch: 'G A', l: '0 D5 .5,.5 G5 .5,1 B5 .5,1.5 A5 2', c: '2 E5 .5,2.5 C#5 .5,3 E5 .5' },
+          { ch: 'Dm Dm', l: '0 D5 1.5,1.5 F5 .5,2 A5 2', c: '0 A4 2,2 F4 2' },
+          { ch: 'Bb Bb', l: '0 G5 1,1 F5 .5,1.5 D5 .5,2 F5 1.5,3.5 G5 .5', c: '0 Bb4 2,2 D5 1.5' },
+          { ch: 'C C', l: '0 E5 1.5,1.5 G5 .5,2 C6 2', c: '0 G4 2,2 E5 2' },
+          { ch: 'Am Am', l: '0 B5 .5,.5 A5 .5,1 E5 1,2 A5 1,3 G5 .5,3.5 E5 .5', c: '0 E4 2,2 C5 2' },
+          { ch: 'Dm Dm', l: '0 F5 1.5,1.5 A5 .5,2 D6 2', c: '0 A4 2,2 F5 2' },
+          { ch: 'Bb Bb', l: '0 D6 1,1 Bb5 .5,1.5 F5 .5,2 Bb5 1.5,3.5 A5 .5', c: '0 D5 2,2 D5 2' },
+          { ch: 'C C', l: '0 G5 1,1 E5 .5,1.5 G5 .5,2 C6 1,3 A5 .5,3.5 G5 .5', c: '0 C5 2,2 E5 2' },
+          { ch: 'A A', l: '0 A5 1.5,1.5 E5 .5,2 C#5 1,3 A4 .5,3.5 C#5 .5', c: '0 E4 2,2 A4 1' },
         ],
       },
       B: {
-        groove: { bass: 'long', drums: 'drive', harm: 'push' },
+        groove: { bass: 'long', drums: 'four', harm: 'skank' },
         bars: [
-          { ch: 'F F', l: '0 C6 1.5,1.5 A5 1,2.5 F5 .5,3 A5 1', c: '0 A4 2,2 C5 2' },
-          { ch: 'C C', l: '0 G5 1.5,1.5 E5 1,2.5 C5 .5,3 E5 1', c: '0 G4 2,2 E4 2' },
-          { ch: 'Dm Dm', l: '0 F5 1.5,1.5 A5 1,2.5 D6 .5,3 C6 .5,3.5 A5 .5', c: '0 F4 2,2 D4 2' },
-          { ch: 'Am Am', l: '0 E5 2,2 C5 .5,2.5 D5 .5,3 E5 .5,3.5 G5 .5', c: '0 C5 2,2 A4 1,3 C5 1' },
-          { ch: 'Bb Bb', l: '0 F5 .5,.5 D5 .5,1 F5 .5,1.5 G5 1,2.5 F5 .5,3 D5 .5,3.5 Bb4 .5', c: '0 D4 2,2 Bb3 2' },
-          { ch: 'C C', l: '0 G5 .5,.5 E5 .5,1 G5 .5,1.5 A5 1,2.5 G5 .5,3 E5 .5,3.5 C5 .5', c: '0 E4 2,2 C4 2' },
-          { ch: 'Dm Dm', l: '0 A5 1,1 D6 1,2 A5 .5,2.5 F5 .5,3 A5 1', c: '0 F4 2,2 A4 2' },
-          { ch: 'A A', l: '0 E5 1,1 A5 1.5,2.5 G5 .5,3 E5 .5,3.5 C#5 .5', c: '0 E4 2,2 C#4 2' },
+          { ch: 'F F', l: '.5 A5 .5,1 C6 .5,1.5 A5 .5,2 F5 1,3 A5 1', c: '2 C5 2' },
+          { ch: 'C C', l: '.5 G5 .5,1 C6 .5,1.5 G5 .5,2 E5 1,3 G5 1', c: '2 C5 2' },
+          { ch: 'Gm Gm', l: '.5 Bb5 .5,1 D6 .5,1.5 Bb5 .5,2 G5 1,3 Bb5 .5,3.5 A5 .5', c: '2 D5 2' },
+          { ch: 'Dm Dm', l: '0 A5 2,2 F5 1,3 D5 .5,3.5 E5 .5', c: '0 D5 2,2 A4 2' },
+          { ch: 'F F', l: '0 C6 .5,.5 A5 .5,1 C6 .5,1.5 D6 1,2.5 C6 .5,3 A5 .5,3.5 F5 .5', c: '0 C5 2,2 A4 2' },
+          { ch: 'C C', l: '0 C6 .5,.5 G5 .5,1 E5 1,2 G5 1,3 C6 1', c: '0 C5 2,2 E5 2' },
+          { ch: 'Bb Bb', l: '0 D6 1.5,1.5 Bb5 .5,2 F5 1,3 Bb5 1', c: '0 F5 2,2 D5 2' },
+          { ch: 'A A', l: '0 A5 1,1 C#6 1.5,2.5 A5 .5,3 E5 .5,3.5 C#5 .5', c: '0 E5 2,2 C#5 1' },
         ],
       },
       C: {
-        groove: { bass: 'break', drums: 'break', harm: 'none' },
+        groove: { bass: 'pedal', drums: 'half', harm: 'none' },
+        layers: { counter: 0, arp: 0, pad: 1 },
+        lead: 'koto',
         bars: [
-          { ch: 'Dm Dm', l: gardenHead, c: '2 B5 .5,2.5 A5 .5,3 F5 .75' },
-          { ch: 'Dm Dm', l: '0 B5 1.5,2.5 A5 .5,3 F5 .5,3.5 D5 .5' },
-          { ch: 'G G', l: '0 G5 .5,.5 D5 .5,1 G5 .5', c: '2 A5 .5,2.5 G5 .5,3 D5 .75' },
-          { ch: 'G G', l: '0 B5 1.5,2.5 A5 .5,3 G5 .5,3.5 A5 .5' },
-          { ch: 'Dm Dm', l: gardenHead, c: '2 B5 .5,2.5 A5 .5,3 F5 .75' },
-          { ch: 'Dm Dm', l: '0 D6 1,1 A5 1,2 F5 1.5,3.5 A5 .5' },
-          { ch: 'Bb Bb', l: '0 Bb5 .5,.5 F5 .5,1 D5 .5,1.5 F5 .5,2 Bb5 .5,2.5 F5 .5,3 Bb5 .5,3.5 D6 .5' },
-          { ch: 'A A', l: '0 C#6 1.5,1.5 A5 .5,2 E5 .5,2.5 A5 .5,3 C#5 1' },
+          { ch: 'Dm Dm', l: '0 D5 .5,.5 A5 .5,1 F5 .5,1.5 A5 .5,2 D6 .5,2.5 A5 .5,3 F5 .5,3.5 A5 .5' },
+          { ch: 'Dm Dm', l: '0 E5 .5,.5 A5 .5,1 F5 .5,1.5 A5 .5,2 D6 1,3 C6 .5,3.5 A5 .5' },
+          { ch: 'Bb Bb', l: '0 D5 .5,.5 Bb5 .5,1 F5 .5,1.5 Bb5 .5,2 D6 .5,2.5 Bb5 .5,3 F5 .5,3.5 Bb5 .5' },
+          { ch: 'Bb Bb', l: '0 F5 .5,.5 Bb5 .5,1 D6 1,2 C6 .5,2.5 Bb5 .5,3 A5 .5,3.5 F5 .5' },
+          { ch: 'Gm Gm', l: '0 D5 .5,.5 G5 .5,1 Bb5 .5,1.5 G5 .5,2 D6 .5,2.5 Bb5 .5,3 G5 .5,3.5 Bb5 .5' },
+          { ch: 'Gm Gm', l: '0 G5 .5,.5 Bb5 .5,1 D6 1,2 C6 .5,2.5 Bb5 .5,3 A5 .5,3.5 G5 .5' },
+          { ch: 'A A', l: '0 E5 .5,.5 A5 .5,1 C#6 .5,1.5 A5 .5,2 E5 .5,2.5 A5 .5,3 C#6 .5,3.5 E6 .5' },
+          { ch: 'A A', l: '0 E6 1.5,1.5 C#6 .5,2 A5 1,3 A4 .5,3.5 C#5 .5' },
         ],
       },
     },
@@ -408,6 +413,15 @@ const LAYERS = {
 };
 // Bass figures per half bar: [position, semitones above the root, length]. `second` is the second half of a bar on the same chord.
 const BASS = {
+  // Sixteenths with the octave thrown in, the engine room of a shooter soundtrack.
+  pump: () => [
+    [0, 0, 0.22],
+    [0.5, 0, 0.22],
+    [0.75, 0, 0.22],
+    [1, 12, 0.22],
+    [1.5, 0, 0.22],
+    [1.75, 7, 0.22],
+  ],
   drive: (second) =>
     second
       ? [
@@ -591,7 +605,7 @@ export function arrange(piece) {
   for (const entry of piece.form) {
     const key = entry.replace(/\+/g, ''),
       section = piece.sections[key],
-      opt = LAYERS[entry],
+      opt = { ...LAYERS[entry], ...section.layers },
       { groove, bars } = section,
       lead = [];
     bars.forEach((bar, bi) => {
@@ -644,7 +658,7 @@ export function arrange(piece) {
         metric = n.q % 1 === 0 ? 1 : n.d >= 1 ? 1.08 : 0.88,
         high = Math.pow(1.41, (n.n - 76) / 12),
         d = n.d <= 0.5 ? n.d * 0.82 : n.d - 0.08;
-      ev.push({ role: 'lead', t: n.t, d, n: n.n, v: arc * metric * high });
+      ev.push({ role: 'lead', voice: section.lead, t: n.t, d, n: n.n, v: arc * metric * high });
       if (opt.double) ev.push({ role: 'counter', t: n.t, d, n: n.n + 12, v: 0.4 * arc });
     }
     bar0 += bars.length;
@@ -748,6 +762,13 @@ function synth(piece, events, seconds, wrap) {
         0.3,
       );
     },
+    // A bowed string: slow attack, the tone opens as the bow digs in, wide vibrato once the note stands.
+    bowed: (e) => {
+      const f = hz(e.n),
+        a = fm(f, 1, (t) => 1.7 - 0.8 * Math.exp(-t * 5), 0.009),
+        b = fm(f, 2, (t) => 0.5, 0.009, 0.003);
+      put(e.t, e.d * B, 0.1, (t) => (0.75 * a(t) + 0.25 * b(t)) * Math.min(1, t / 0.045), 0.14 * e.v, -0.1, 0.4);
+    },
     koto: (e) => {
       const f = hz(e.n),
         pluck = fm(f, 3, (t) => 3 * Math.exp(-t * 18)),
@@ -824,7 +845,8 @@ function synth(piece, events, seconds, wrap) {
     );
   };
   const play = {
-    lead: LEAD[piece.lead],
+    // A section may hand the melody to another instrument.
+    lead: (e) => LEAD[e.voice || piece.lead](e),
     counter: (e) => {
       // A piece may let the cat answer instead of the usual second voice.
       if (piece.answer === 'meow') return meow(e, 2, 1.8, 0.1, 0.4, 0.3);
