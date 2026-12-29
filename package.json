@@ -1,21 +1,20 @@
 {
   "name": "meow-mayhem",
-  "version": "0.25.17",
+  "version": "0.26.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "start": "node server/server.ts",
-    "format": "prettier --write \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs",
-    "format:check": "prettier --check \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs",
+    "format": "prettier --write \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs tools/compose.mjs",
+    "format:check": "prettier --check \"{src,shared,server,tests}/**/*.{js,ts,cjs,mjs}\" build.mjs tools/compose.mjs",
     "typecheck": "tsc && tsc -p tsconfig.page.json",
-    "test": "npm run format:check && npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/server.mjs",
+    "test": "npm run format:check && npm run typecheck && node build.mjs && node tests/i18n.cjs && node tests/settings.cjs && node tests/logic.cjs && node tests/music.cjs && node tests/compose.mjs && node tests/server.mjs",
     "test:all": "npm test && npm run test:ui && node tests/transport.mjs",
     "test:transport": "node tests/transport.mjs",
-    "compose": "node tools/compose_arena.mjs",
-    "test:ui": "node tests/online-ui.cjs && node tests/share-ui.cjs && node tests/pixel-ui.cjs && node tests/world-ui.cjs && node tests/menu.cjs && node tests/touch.cjs",
-    "compose:worlds": "node tools/compose_worlds.mjs"
+    "compose": "node tools/compose.mjs",
+    "test:ui": "node tests/online-ui.cjs && node tests/share-ui.cjs && node tests/pixel-ui.cjs && node tests/world-ui.cjs && node tests/menu.cjs && node tests/touch.cjs"
   },
   "dependencies": {
     "ws": "8.23.4"
