@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.30.0 (Effekte überarbeitet)
+- Die Explosion ist satter und länger und bleibt der lauteste Klang im Spiel. Das Große Knäuel klingt tiefer und grollt nach. Kettenreaktionen steigen mit jedem Knäuel um einen Halbton.
+- Ablegen, Treffer, Kick, Schubs, Betäubung und Fluch behalten ihren Klang und bekommen einen Schlag oder eine zweite Stimme dazu: Das Große Knäuel grollt schon beim Ablegen, die Betäubung zittert nach, der Fluch klingt schief.
+- Der Hund bellt mit einem tiefen Wuff und knurrt kurz, wenn er einer Katze nahekommt.
+- Scheidet eine Katze aus, folgen auf den Treffer drei fallende Töne.
+- Laser, Katzenklappe und der Wurf des Geists sind lauter, damit sie neben den anderen Effekten nicht untergehen. Kein Effekt klingt zweimal genau gleich.
+
 ## v0.29.0 (Gamepads anlernen)
 - Gamepads, die der Browser nicht in der Standardbelegung meldet (zum Beispiel viele Controller in Firefox), lassen sich unter Einstellungen, Steuerung anlernen: einmal Hoch, Runter, Links, Rechts, Knäuel, Laser, Zurück und Pause drücken. Danach funktionieren sie wie jedes andere Gamepad, im Menü und im Spiel. Die Belegung bleibt im Browser gespeichert.
 - Die Hilfe weist unter Steuerung darauf hin.
