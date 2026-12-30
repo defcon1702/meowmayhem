@@ -3,7 +3,8 @@ import { sound } from './audio.ts';
 import { $, $one } from './dom.ts';
 import { setState } from './game.ts';
 import { t, setLang, LANG } from './i18n.ts';
-import { pads } from './input.ts';
+import { pads, foreignPads } from './input.ts';
+import { PAD_ACTIONS, startLearning, learn, layoutOf, type PadLearner } from './padmap.ts';
 import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.ts';
 import {
   settings,
@@ -13,6 +14,7 @@ import {
   setLevel,
   saveSettings,
   setDevice,
+  setPadLayout,
   keyName,
   resetControls,
   LOOKS,
@@ -25,6 +27,8 @@ type ToggleName = 'music' | 'rumble' | 'shake' | 'pads';
 export let settingsReturn = 'menu',
   settingsTab = 'display',
   capturing: { id: string; player: number; action: KeyAction } | null = null,
+  // The gamepad whose layout is being learned, by the number and name the browser gives it.
+  padLearning: { index: number; id: string; learner: PadLearner } | null = null,
   settingsNote = '';
 const SETTINGS_TABS = ['display', 'audio', 'controls'];
 export function openSettings() {
@@ -38,6 +42,7 @@ export function openSettings() {
 }
 export function closeSettings() {
   capturing = null;
+  padLearning = null;
   returnTo(settingsReturn);
 }
 function levelRow(kind: LevelKind) {
@@ -78,6 +83,54 @@ function toggleRow(name: ToggleName, on: boolean) {
     t(on ? 'set.on' : 'set.off') +
     '</button></div>'
   );
+}
+// One line per gamepad the browser reports in a layout of its own, with the button that starts or stops learning it.
+// The name comes from the device, so it is filled in as text after rendering.
+function foreignPadRows() {
+  return foreignPads()
+    .map((p) => {
+      const busy = padLearning?.index === p.index,
+        label = t(busy ? 'set.pad.cancel' : settings.padLayouts[p.id] ? 'set.pad.relearn' : 'set.pad.learn');
+      return (
+        '<div class="set-row"><span data-pad-name="' +
+        p.index +
+        '"></span><button class="mode set-toggle ' +
+        (busy ? 'active' : '') +
+        '" data-learn="' +
+        p.index +
+        '">' +
+        label +
+        '</button></div>'
+      );
+    })
+    .join('');
+}
+const learnPrompt = (l: PadLearner) =>
+  t('set.pad.step', { action: t('set.pad.' + PAD_ACTIONS[l.step]), n: l.step + 1, total: PAD_ACTIONS.length });
+// Called every frame while a gamepad is being learned.
+export function learnPadTick(connected: Gamepad[]) {
+  if (!padLearning) return;
+  const { index, id, learner } = padLearning,
+    p = connected.find((x) => x.index === index && x.id === id);
+  if (!p) {
+    padLearning = null;
+    settingsNote = t('set.pad.lost');
+  } else {
+    const result = learn(learner, p, performance.now());
+    if (result === 'waiting') return;
+    const layout = result === 'done' && layoutOf(learner);
+    if (layout) {
+      padLearning = null;
+      setPadLayout(id, layout);
+      settingsNote = t('set.pad.saved');
+    } else settingsNote = (result === 'refused' ? t('set.pad.twice') + ' ' : '') + learnPrompt(learner);
+  }
+  renderSettings('[data-learn="' + index + '"]');
+}
+// Stops learning a gamepad without keeping anything.
+export function cancelPadLearning() {
+  padLearning = null;
+  settingsNote = '';
 }
 function controlColumn(i: number) {
   const connected = new Set(pads().map((p) => p.index)),
@@ -129,7 +182,12 @@ export function renderSettings(focus = '') {
           '<div class="settings set-players">' +
           controlColumn(0) +
           controlColumn(1) +
-          '</div><p class="hint" role="status">' +
+          '</div>' +
+          foreignPadRows() +
+          (foreignPads().some((p) => !settings.padLayouts[p.id])
+            ? '<p class="hint" id="padsUnreadable">' + t('set.pads.unreadable') + '</p>'
+            : '') +
+          '<p class="hint" role="status">' +
           (settingsNote || t('set.keys.hint')) +
           '</p><button class="btn" id="keysReset">' +
           t('set.keys.reset') +
@@ -144,7 +202,7 @@ export function renderSettings(focus = '') {
           '</span><button class="mode set-toggle" id="setLang" aria-label="' +
           t('aria.lang') +
           '">' +
-          t('lang.other') +
+          t('lang.name') +
           '</button></div>';
   const panel = $('panel');
   show(
@@ -162,6 +220,7 @@ export function renderSettings(focus = '') {
       panel.querySelectorAll<E>(sel).forEach(fn),
     again = (sel: string) => {
       capturing = null;
+      padLearning = null;
       settingsNote = '';
       renderSettings(sel);
     };
@@ -218,6 +277,25 @@ export function renderSettings(focus = '') {
       renderSettings('[data-key="' + b.dataset.key + '"]');
     };
   });
+  all('[data-pad-name]', (s) => {
+    s.textContent =
+      foreignPads()
+        .find((p) => p.index === +s.dataset.padName!)
+        ?.id.slice(0, 40) ?? '';
+  });
+  all('[data-learn]', (b) => {
+    b.onclick = () => {
+      const p = foreignPads().find((x) => x.index === +b.dataset.learn!);
+      if (padLearning || !p) {
+        again('[data-learn="' + b.dataset.learn + '"]');
+        return;
+      }
+      capturing = null;
+      padLearning = { index: p.index, id: p.id, learner: startLearning(p) };
+      settingsNote = learnPrompt(padLearning.learner);
+      renderSettings('[data-learn="' + b.dataset.learn + '"]');
+    };
+  });
   if ($('keysReset'))
     $('keysReset').onclick = () => {
       resetControls();
@@ -256,5 +334,6 @@ export function captureKey(e: KeyboardEvent) {
 // Stops waiting for a key to assign and drops the hint that goes with it.
 export function cancelCapture() {
   capturing = null;
+  padLearning = null;
   settingsNote = '';
 }

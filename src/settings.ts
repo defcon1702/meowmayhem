@@ -1,9 +1,11 @@
 // Player settings: volumes, control devices, key bindings, effects. Stored in this browser only.
 // No rendering here; the screen lives in src/settings-panel.ts.
+import { validLayout, type PadLayout } from './padmap.ts';
 export const SETTINGS_KEY = 'meow-mayhem.settings.v1',
   LEVEL_MAX = 10,
   LEVEL_DEFAULT = 7,
-  PAD_COUNT = 4;
+  PAD_COUNT = 4,
+  PAD_LAYOUTS = 6;
 export const KEY_ACTIONS = ['up', 'left', 'down', 'right', 'bomb', 'laser'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 export type KeyMap = Record<KeyAction, string>;
@@ -19,6 +21,8 @@ export interface Settings {
   pads: boolean;
   look: string;
   players: { device: string; keys: KeyMap }[];
+  // Learned layouts of gamepads the browser does not report in the standard one, by the gamepad's id.
+  padLayouts: Record<string, PadLayout>;
   // The letter printed on a bound key, by key code.
   labels: Record<string, string>;
 }
@@ -52,6 +56,7 @@ function defaultSettings(): Settings {
     pads: true,
     look: LOOKS[0],
     players: DEFAULT_KEYS.map((keys) => ({ device: 'auto', keys: { ...keys } })),
+    padLayouts: {},
     labels: {},
   };
 }
@@ -80,6 +85,11 @@ function normalizeSettings(raw: any): Settings {
         p.keys[a] = codes[i * KEY_ACTIONS.length + j];
       }),
     );
+  if (raw?.padLayouts && typeof raw.padLayouts === 'object')
+    for (const [id, l] of Object.entries(raw.padLayouts).slice(-PAD_LAYOUTS)) {
+      const layout = validLayout(l);
+      if (layout && id.length <= 200) s.padLayouts[id] = layout;
+    }
   if (raw?.labels && typeof raw.labels === 'object')
     for (const p of s.players)
       for (const code of Object.values(p.keys)) {
@@ -113,6 +123,14 @@ export function setLevel(kind: 'music' | 'sound', level: number) {
   const s = settings[kind];
   s.on = level > 0;
   if (level > 0) s.level = Math.min(LEVEL_MAX, level);
+  saveSettings();
+}
+// Keeps what was learned for one gamepad; only the most recent few are remembered.
+export function setPadLayout(id: string, layout: PadLayout) {
+  if (id.length > 200) return;
+  delete settings.padLayouts[id];
+  settings.padLayouts[id] = layout;
+  for (const old of Object.keys(settings.padLayouts).slice(0, -PAD_LAYOUTS)) delete settings.padLayouts[old];
   saveSettings();
 }
 // Two players never share one gamepad: the other one goes back to automatic.

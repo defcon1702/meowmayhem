@@ -39,7 +39,14 @@ import {
 } from './menu.ts';
 import { recordRound, openRanking, ranking } from './ranking.ts';
 import { game, options, makeBoard, actions, update, hooks, movement, place, castLaser } from './round.ts';
-import { cancelCapture, capturing, captureKey, renderSettings } from './settings-panel.ts';
+import {
+  cancelCapture,
+  cancelPadLearning,
+  capturing,
+  captureKey,
+  padLearning,
+  renderSettings,
+} from './settings-panel.ts';
 import { boundAction, settings, volume, onSettings } from './settings.ts';
 import { applyLook, tailFrame, poseOf, lidFrame, earFrame, dogPose, cats, loadArt, art } from './sprites.ts';
 import { PREVIEW_W, PREVIEW_H, drawWorldPreview, worldPreviewArt } from './world-art.ts';
@@ -288,6 +295,15 @@ export function renderResult() {
 }
 $('pause').onclick = pause;
 window.addEventListener('keydown', (e) => {
+  // While a gamepad is being learned the keyboard only cancels.
+  if (padLearning) {
+    e.preventDefault();
+    if (e.code === 'Escape') {
+      cancelPadLearning();
+      renderSettings();
+    }
+    return;
+  }
   if (capturing) {
     captureKey(e);
     return;
@@ -318,7 +334,7 @@ window.addEventListener('keyup', (e) => {
   if (i >= 0) keyOrder.splice(i, 1);
 });
 window.addEventListener('blur', () => {
-  if (capturing) {
+  if (capturing || padLearning) {
     cancelCapture();
     renderSettings();
   }

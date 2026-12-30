@@ -33,6 +33,7 @@ import {
   renderSettings,
   closeSettings,
 } from './settings-panel.ts';
+import type { Pad } from './padmap.ts';
 import { keyName, settings, KEY_ACTIONS, type KeyAction } from './settings.ts';
 import { art, imgs } from './sprites.ts';
 export let matchMenu = '',
@@ -684,7 +685,7 @@ export function menuKey(e: KeyboardEvent) {
   }
 }
 const padHeld: ({ dir: string; next: number } | null)[] = [];
-export function padMenu(p: Gamepad, edge: (n: number) => boolean) {
+export function padMenu(p: Pad, edge: (n: number) => boolean) {
   const s = currentScreen();
   if (s === 'splash') {
     for (let n = 0; n < 16; n++)

@@ -80,8 +80,10 @@ function boot(raw, { calm = false, blocked = false } = {}) {
       }),
   };
 }
-const pad = (index, { x = 0, press = [] } = {}) => ({
+const pad = (index, { x = 0, press = [], mapping = 'standard' } = {}) => ({
   index,
+  id: 'pad ' + index,
+  mapping,
   connected: true,
   axes: [x, 0],
   buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: press.includes(i) })),
@@ -213,7 +215,38 @@ const pad = (index, { x = 0, press = [] } = {}) => ({
   one.ev("options.mode='solo';options.cpu=1;start()");
   one.world.pads = [pad(1, { x: 1 })];
   assert.equal(one.ev('gamepads()[0].n'), 3);
+  // A gamepad in a layout of the browser's own is left alone: no direction, no action, and the settings say why.
+  const raw = boot();
+  raw.ev("options.mode='solo';options.cpu=1;start()");
+  raw.world.pads = [pad(0, { x: 1, press: [0], mapping: '' })];
+  assert.equal(raw.ev('pads().length'), 0);
+  assert.equal(raw.ev('foreignPads().length'), 1);
+  assert.equal(raw.ev('gamepads()[0]'), null);
+  assert.equal(raw.ev('actions[0].bomb'), false);
+  assert.equal(raw.ev('actions[0].bomb'), false);
+  assert.equal(raw.ev('usesKeyboard(0)'), true);
+  const hint = () => raw.ev("settingsTab='controls';renderSettings();document.getElementById('panel').innerHTML");
+  assert.match(hint(), /id="padsUnreadable"/);
+  assert.match(hint(), /data-learn="0"/);
+  // Once its layout is learned it is read like any other: here the stick is axis 0 at 1 for right, button 0 the ball.
+  raw.ev(
+    "setPadLayout('pad 0',{rest:{},map:{up:{b:4},down:{b:5},left:{b:6},right:{a:0,v:1},bomb:{b:0},laser:{b:7},back:{b:8},pause:{b:9}}})",
+  );
+  assert.equal(raw.ev('pads().length'), 1);
+  assert.equal(raw.json('settings').padLayouts['pad 0'].map.right.a, 0);
+  assert.equal(raw.ev('gamepads()[0].n'), 3);
+  assert.equal(raw.ev('actions[0].bomb'), true);
+  assert.doesNotMatch(hint(), /id="padsUnreadable"/);
+  assert.match(hint(), /data-learn="0"/);
+  // Only the latest few layouts are kept.
+  for (let n = 1; n <= 7; n++) raw.ev("setPadLayout('other " + n + "',Object.values(settings.padLayouts)[0])");
+  assert.deepEqual(
+    Object.keys(raw.json('settings').padLayouts),
+    [2, 3, 4, 5, 6, 7].map((n) => 'other ' + n),
+  );
+  raw.world.pads = [pad(0)];
+  assert.doesNotMatch(hint(), /id="padsUnreadable"|data-learn/);
 }
 console.log(
-  'PASS settings: storage, volumes, bindings, swaps, refused keys, gamepad assignment, disconnect pause, device choice.',
+  'PASS settings: storage, volumes, bindings, swaps, refused keys, gamepad assignment, disconnect pause, device choice, foreign gamepad left alone until learned.',
 );
