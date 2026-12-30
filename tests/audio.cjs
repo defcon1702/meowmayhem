@@ -1,5 +1,5 @@
 // The blast: its own way out, the small and the big one, chain reactions climbing by semitones, the gap between
-// two of a kind. Placing and being hit: the old sound with a thump, each through its own way out. Volume and the switch.
+// two of a kind. Placing (small and big) and being hit: the old sound with a thump, each through its own way out. Volume and the switch.
 const vm = require('node:vm'),
   assert = require('node:assert/strict');
 // A stand-in for Web Audio that remembers every node and where it leads.
@@ -129,7 +129,13 @@ assert.equal(oscillators(hit).length, 3);
 assert.equal(hit.filter((n) => n.kind === 'source').length, 1);
 const hitOut = hit.find((n) => n.kind === 'shaper').to[0];
 assert.ok(hitOut !== out && hitOut !== placeOut && Math.abs(hitOut.gain.value - 0.242) < 1e-9);
-for (const n of [...place, ...hit]) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
+// Placing the big ball: the two old tones, a heavier thump and a low rumble.
+const mega = play('mega', 9.8);
+assert.equal(oscillators(mega).length, 3);
+assert.equal(mega.filter((n) => n.kind === 'source').length, 1);
+const megaOut = mega.find((n) => n.kind === 'shaper').to[0];
+assert.ok(![out, placeOut, hitOut].includes(megaOut) && Math.abs(megaOut.gain.value - 0.258) < 1e-9);
+for (const n of [...place, ...hit, ...mega]) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
 
 // The volume setting reaches every way out, the switch silences everything.
 ev("setLevel('sound', 10)");
@@ -140,5 +146,5 @@ assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
 assert.equal(play('burst', 10).length, 0);
 console.log(
-  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing and hit with a thump, volume, switch.',
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, volume, switch.',
 );

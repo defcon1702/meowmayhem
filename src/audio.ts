@@ -26,6 +26,7 @@ const WAYS = {
   blast: { drive: 4.5, level: 0.316 },
   hit: { drive: 3, level: 0.242 },
   place: { drive: 2.2, level: 0.219 },
+  mega: { drive: 2.6, level: 0.258 },
 };
 type Way = keyof typeof WAYS;
 const ways = new Map<Way, { input: GainNode; out: GainNode }>();
@@ -218,8 +219,13 @@ export function sound(kind: string, level = 1) {
       tone(300, 520, 0.05, 'square', 0.08);
       tone(520, 300, 0.07, 'triangle', 0.16, 0.05);
     } else if (kind === 'mega') {
-      tone(220, 110, 0.14, 'triangle', 0.26);
-      tone(880, 1320, 0.12, 'square', 0.07, 0.03);
+      // the old sound with a heavier thump and a short low rumble: what the big blast will bring
+      const out = way(audioCtx, 'mega'),
+        k = bend(0.3);
+      tone(220 * k, 110 * k, 0.14, 'triangle', 0.26, 0, out);
+      tone(880 * k, 1320 * k, 0.12, 'square', 0.07, 0.03, out);
+      fall(audioCtx, out, t, 'sine', 300 * k, 60 * k, 0.022, 0.22 * level, 0.06);
+      rush(audioCtx, out, t, 1200, 420, 90, 0.22 * level, 0.02, 0.09);
     } else if (kind === 'curse') {
       tone(620, 310, 0.16, 'square', 0.08);
       tone(466, 233, 0.2, 'triangle', 0.16, 0.07);
