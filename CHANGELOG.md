@@ -2,6 +2,10 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.29.0 (Gamepads anlernen)
+- Gamepads, die der Browser nicht in der Standardbelegung meldet (zum Beispiel viele Controller in Firefox), lassen sich unter Einstellungen, Steuerung anlernen: einmal Hoch, Runter, Links, Rechts, Knäuel, Laser, Zurück und Pause drücken. Danach funktionieren sie wie jedes andere Gamepad, im Menü und im Spiel. Die Belegung bleibt im Browser gespeichert.
+- Die Hilfe weist unter Steuerung darauf hin.
+
 ## v0.28.3 (Sprache in den Einstellungen)
 - Der Sprachschalter in den Einstellungen zeigt jetzt die eingestellte Sprache. Vorher stand dort die Sprache, zu der er wechselt.
 
