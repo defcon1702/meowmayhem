@@ -1,5 +1,6 @@
 // The blast: its own way out, the small and the big one, chain reactions climbing by semitones, the gap between
-// two of a kind. Placing (small and big) and being hit: the old sound with a thump, each through its own way out. Volume and the switch.
+// two of a kind. Placing (small and big) and being hit: the old sound with a thump, each through its own way out.
+// Stunned and cursed: told apart by a tremble and by a second voice a tritone lower. Volume and the switch.
 const vm = require('node:vm'),
   assert = require('node:assert/strict');
 // A stand-in for Web Audio that remembers every node and where it leads.
@@ -135,7 +136,24 @@ assert.equal(oscillators(mega).length, 3);
 assert.equal(mega.filter((n) => n.kind === 'source').length, 1);
 const megaOut = mega.find((n) => n.kind === 'shaper').to[0];
 assert.ok(![out, placeOut, hitOut].includes(megaOut) && Math.abs(megaOut.gain.value - 0.258) < 1e-9);
-for (const n of [...place, ...hit, ...mega]) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
+// Stunned: the two old tones, an impact and a trembling tone (its pitch is moved by a slow oscillator).
+const stun = play('stun', 10.2);
+assert.equal(oscillators(stun).length, 5);
+const lfo = oscillators(stun).find((o) => o.frequency.value === 16);
+assert.equal(lfo.to[0].gain.value, 45);
+assert.ok(oscillators(stun).some((o) => o.frequency === lfo.to[0].to[0]));
+const stunOut = stun.find((n) => n.kind === 'shaper').to[0];
+assert.ok(Math.abs(stunOut.gain.value - 0.446) < 1e-9);
+// Cursed: the two old tones and a third voice a tritone below the second.
+const curse = play('curse', 10.6);
+const starts = oscillators(curse).map((o) => o.frequency.set[0][0]);
+assert.equal(starts.length, 3);
+assert.ok(Math.abs(12 * Math.log2(starts[1] / starts[2]) - 6) < 0.05);
+const curseOut = curse.find((n) => n.kind === 'shaper').to[0];
+assert.ok(Math.abs(curseOut.gain.value - 0.316) < 1e-9);
+assert.equal(new Set([out, placeOut, hitOut, megaOut, stunOut, curseOut]).size, 6);
+for (const n of [...place, ...hit, ...mega, ...stun, ...curse])
+  assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
 
 // The volume setting reaches every way out, the switch silences everything.
 ev("setLevel('sound', 10)");
@@ -144,7 +162,7 @@ assert.ok(Math.abs(out.gain.value - 0.316 * (10 / 7) ** 2) < 1e-9);
 assert.ok(Math.abs(placeOut.gain.value - 0.219 * (10 / 7) ** 2) < 1e-9);
 assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
-assert.equal(play('burst', 10).length, 0);
+assert.equal(play('burst', 12).length, 0);
 console.log(
-  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, volume, switch.',
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, volume, switch.',
 );

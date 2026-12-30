@@ -27,6 +27,8 @@ const WAYS = {
   hit: { drive: 3, level: 0.242 },
   place: { drive: 2.2, level: 0.219 },
   mega: { drive: 2.6, level: 0.258 },
+  stun: { drive: 2.2, level: 0.446 },
+  curse: { drive: 2.2, level: 0.316 },
 };
 type Way = keyof typeof WAYS;
 const ways = new Map<Way, { input: GainNode; out: GainNode }>();
@@ -104,6 +106,39 @@ function rush(
   g.connect(out);
   src.start(t, Math.random() * 0.1);
   src.stop(t + attack + tau * 7);
+}
+// A triangle whose pitch trembles `rate` times a second by `depth` Hz while it sinks: dizzy.
+function tremble(
+  ctx: AudioContext,
+  out: AudioNode,
+  t: number,
+  from: number,
+  to: number,
+  dur: number,
+  amp: number,
+  rate: number,
+  depth: number,
+) {
+  const o = ctx.createOscillator(),
+    lfo = ctx.createOscillator(),
+    swing = ctx.createGain(),
+    g = ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  lfo.frequency.value = rate;
+  swing.gain.value = depth;
+  lfo.connect(swing);
+  swing.connect(o.frequency);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(amp, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g);
+  g.connect(out);
+  o.start(t);
+  lfo.start(t);
+  o.stop(t + dur + 0.01);
+  lfo.stop(t + dur + 0.01);
 }
 // The blast: the old ingredients (triangle falling, held noise, a square underneath) with a thump in front, longer and
 // denser. The big ball adds a low rumble and rings on for about a second.
@@ -213,8 +248,13 @@ export function sound(kind: string, level = 1) {
     } else if (kind === 'throw') {
       tone(520, 900, 0.09, 'triangle', 0.14);
     } else if (kind === 'stun') {
-      tone(880, 440, 0.12, 'square', 0.08);
-      tone(660, 330, 0.16, 'triangle', 0.16, 0.05);
+      // the old sound with a small impact and a short tremble after it
+      const out = way(audioCtx, 'stun'),
+        k = bend(0.3);
+      tone(880 * k, 440 * k, 0.12, 'square', 0.08, 0, out);
+      tone(660 * k, 330 * k, 0.16, 'triangle', 0.16, 0.05, out);
+      fall(audioCtx, out, t, 'sine', 240 * k, 80 * k, 0.018, 0.14 * level, 0.035);
+      tremble(audioCtx, out, t + 0.12, 520 * k, 440 * k, 0.24, 0.1 * level, 16, 45);
     } else if (kind === 'flap') {
       tone(300, 520, 0.05, 'square', 0.08);
       tone(520, 300, 0.07, 'triangle', 0.16, 0.05);
@@ -227,8 +267,12 @@ export function sound(kind: string, level = 1) {
       fall(audioCtx, out, t, 'sine', 300 * k, 60 * k, 0.022, 0.22 * level, 0.06);
       rush(audioCtx, out, t, 1200, 420, 90, 0.22 * level, 0.02, 0.09);
     } else if (kind === 'curse') {
-      tone(620, 310, 0.16, 'square', 0.08);
-      tone(466, 233, 0.2, 'triangle', 0.16, 0.07);
+      // the old sound with a second voice a tritone below: something is wrong
+      const out = way(audioCtx, 'curse'),
+        k = bend(0.3);
+      tone(620 * k, 310 * k, 0.16, 'square', 0.08, 0, out);
+      tone(466 * k, 233 * k, 0.2, 'triangle', 0.16, 0.07, out);
+      tone(330 * k, 165 * k, 0.24, 'triangle', 0.12, 0.07, out);
     } else if (kind === 'kick') {
       tone(260, 150, 0.06, 'triangle', 0.22);
       tone(640, 420, 0.05, 'square', 0.07, 0.015);
