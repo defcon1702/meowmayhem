@@ -35,7 +35,7 @@ const WAYS = {
   growl: { drive: 3, level: 0.116 },
 };
 // Old effects that stay as they are and are only raised to sit with the others.
-const LIFT = { laser: 2.6, flap: 2.2 };
+const LIFT = { laser: 2.6, flap: 2.2, throw: 2.6 };
 type Way = keyof typeof WAYS;
 const ways = new Map<Way, { input: GainNode; out: GainNode }>();
 function way(ctx: AudioContext, name: Way): GainNode {
@@ -363,7 +363,7 @@ export function sound(kind: string, level = 1) {
       tone(1250, 330, 0.18, 'square', 0.09 * LIFT.laser);
       tone(560, 200, 0.15, 'triangle', 0.1 * LIFT.laser);
     } else if (kind === 'throw') {
-      tone(520, 900, 0.09, 'triangle', 0.14);
+      tone(520, 900, 0.09, 'triangle', 0.14 * LIFT.throw);
     } else if (kind === 'stun') {
       // the old sound with a small impact and a short tremble after it
       const out = way(audioCtx, 'stun'),
