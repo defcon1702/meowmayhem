@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.28.3 (Sprache in den Einstellungen)
+- Der Sprachschalter in den Einstellungen zeigt jetzt die eingestellte Sprache. Vorher stand dort die Sprache, zu der er wechselt.
+
 ## v0.28.2 (Gamepads in fremder Belegung)
 - Meldet der Browser ein Gamepad nicht in der Standardbelegung (zum Beispiel Firefox auf dem Mac), wertet das Spiel es nicht mehr aus. Vorher lief die Katze von selbst los und die Richtungen im Menü waren vertauscht. Die Einstellungen unter Steuerung sagen, warum das Gamepad aus bleibt.
 
