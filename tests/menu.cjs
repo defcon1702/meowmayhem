@@ -117,6 +117,7 @@ const dom = new JSDOM(fs.readFileSync(path.join(__dirname, '../dist/index.html')
     pads = [
       {
         index: 0,
+        mapping: 'standard',
         connected: true,
         axes: [0, 0],
         buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: press.includes(i) })),
@@ -124,7 +125,13 @@ const dom = new JSDOM(fs.readFileSync(path.join(__dirname, '../dist/index.html')
     ];
     frame();
     pads = [
-      { index: 0, connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) },
+      {
+        index: 0,
+        mapping: 'standard',
+        connected: true,
+        axes: [0, 0],
+        buttons: Array.from({ length: 16 }, () => ({ pressed: false })),
+      },
     ];
     frame();
   };

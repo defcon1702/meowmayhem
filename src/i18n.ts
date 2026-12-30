@@ -105,6 +105,8 @@ const I18N: Record<Lang, Record<string, string>> = {
     'set.key.bomb': 'Knäuel',
     'set.key.laser': 'Laser',
     'set.keys.hint': 'Taste anklicken, um sie neu zu belegen.',
+    'set.pads.unreadable':
+      'Dieser Browser meldet dein Gamepad in einer eigenen Belegung. Es bleibt deshalb aus. In Chrome, Edge oder Brave funktioniert es meist.',
     'set.keys.reset': 'Standard wiederherstellen',
     'set.key.press': 'TASTE?',
     'set.key.pressHint': 'Neue Taste drücken. Escape bricht ab.',
@@ -338,6 +340,8 @@ const I18N: Record<Lang, Record<string, string>> = {
     'set.key.bomb': 'Yarn ball',
     'set.key.laser': 'Laser',
     'set.keys.hint': 'Click a key to change it.',
+    'set.pads.unreadable':
+      'This browser reports your gamepad in a layout of its own, so it stays off. It usually works in Chrome, Edge or Brave.',
     'set.keys.reset': 'Restore defaults',
     'set.key.press': 'KEY?',
     'set.key.pressHint': 'Press the new key. Escape cancels.',

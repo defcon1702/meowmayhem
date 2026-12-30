@@ -96,8 +96,20 @@ console.log('CPU 20 seconds:', initial, '→', after, 'crates', ev('players.map(
 ev('options.mode="versus";options.cpu=0;start()');
 assert.equal(ev('players.length'), 2);
 pads = [
-  { index: 0, connected: true, axes: [1, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === 0 })) },
-  { index: 1, connected: true, axes: [-1, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === 0 })) },
+  {
+    index: 0,
+    mapping: 'standard',
+    connected: true,
+    axes: [1, 0],
+    buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === 0 })),
+  },
+  {
+    index: 1,
+    mapping: 'standard',
+    connected: true,
+    axes: [-1, 0],
+    buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === 0 })),
+  },
 ];
 ev('globalThis.directions=gamepads();update(.01,directions)');
 assert.equal(ev('bombs.length'), 2);
@@ -125,6 +137,7 @@ assert.equal(ev('players.length'), 4);
 let effects = [];
 pads = [0, 1].map((index) => ({
   index,
+  mapping: 'standard',
   connected: true,
   axes: [0, 0],
   buttons: Array.from({ length: 16 }, () => ({ pressed: false })),
