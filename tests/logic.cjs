@@ -320,9 +320,24 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
   assert.equal(ev('nudge(bombs[0],DIRS[0])'), false);
   ev(open + 'sim=45;dogAt=45;updateDog(STEP);dog.mark=1;sim=200;updateDog(STEP)');
   assert.equal(ev('dog.mark'), 1);
-  ev('dog=null;bombs=[]');
+  // The dog growls once when it comes within two fields of a living cat, and not again right away.
+  ev('globalThis.heard=[];globalThis.loud=hooks.sound;hooks.sound=(k)=>heard.push(k)');
+  const growls = () => ev('heard.filter(k=>k==="growl").length'),
+    cat = (x, y) => 'players[0].x=players[0].tx=' + x + ';players[0].y=players[0].ty=' + y + ';',
+    away = cat(12, 8) + 'updateDog(STEP);';
+  ev(open + 'bombs=[];dog=null;sim=45;dogAt=45;updateDog(STEP);dog.warning=0;dog.ttl=99;' + cat(6, 1) + run(0.5));
+  assert.equal(growls(), 0);
+  ev(run(2.5));
+  assert.equal(growls(), 1);
+  ev(away + cat('dog.tx', 1) + 'updateDog(STEP)');
+  assert.equal(growls(), 1);
+  ev(away + 'sim+=3;' + cat('dog.tx', 1) + 'updateDog(STEP)');
+  assert.equal(growls(), 2);
+  ev(away + 'sim+=3;players[0].alive=false;' + cat('dog.tx', 1) + 'updateDog(STEP);players[0].alive=true');
+  assert.equal(growls(), 2);
+  ev('hooks.sound=loud;dog=null;bombs=[]');
   console.log(
-    'PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog.',
+    'PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog, growl on approach.',
   );
 }
 // Wollkick: a pickup, kicks resting balls a cat runs into, never the ball it still stands in; the CPU's danger map follows the rolling ball.

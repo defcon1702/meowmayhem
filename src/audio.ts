@@ -31,6 +31,8 @@ const WAYS = {
   curse: { drive: 2.2, level: 0.316 },
   kick: { drive: 2.2, level: 0.431 },
   nudge: { drive: 2.2, level: 0.304 },
+  bark: { drive: 3, level: 0.118 },
+  growl: { drive: 3, level: 0.116 },
 };
 type Way = keyof typeof WAYS;
 const ways = new Map<Way, { input: GainNode; out: GainNode }>();
@@ -185,6 +187,117 @@ function blast(ctx: AudioContext, t: number, big: boolean) {
     rush(ctx, out, t, 4800, 2100, 170, 0.8, 0.002, 0.12);
   }
 }
+// The dog's voice box: what goes in comes out through two resonances, like a mouth shaping a sound.
+function muzzle(ctx: AudioContext, out: AudioNode, form: number, spread: number, q: number): GainNode {
+  const input = ctx.createGain(),
+    low = ctx.createBiquadFilter(),
+    high = ctx.createBiquadFilter(),
+    half = ctx.createGain();
+  low.type = high.type = 'bandpass';
+  low.frequency.value = form;
+  high.frequency.value = form * spread;
+  low.Q.value = q;
+  high.Q.value = 3;
+  half.gain.value = 0.5;
+  input.connect(low);
+  input.connect(high);
+  low.connect(out);
+  high.connect(half);
+  half.connect(out);
+  return input;
+}
+// A deep woof: a sawtooth that jumps up and drops, with a breath of noise at the start.
+function woof(ctx: AudioContext, out: AudioNode, t: number, k: number, amp: number) {
+  const dur = 0.16,
+    form = 520,
+    o = ctx.createOscillator(),
+    g = ctx.createGain(),
+    src = ctx.createBufferSource(),
+    air = ctx.createBiquadFilter(),
+    breath = ctx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(170 * k, t);
+  o.frequency.linearRampToValueAtTime(250 * k, t + dur * 0.25);
+  o.frequency.exponentialRampToValueAtTime(105 * k, t + dur);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(amp, t + 0.006);
+  g.gain.setValueAtTime(amp, t + dur * 0.35);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g);
+  g.connect(muzzle(ctx, out, form, 2.3, 3));
+  src.buffer = heldNoise(ctx, 4800);
+  air.type = 'bandpass';
+  air.frequency.value = form * 1.5;
+  air.Q.value = 1;
+  breath.gain.setValueAtTime(0.3 * amp, t);
+  breath.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.6);
+  src.connect(air);
+  air.connect(breath);
+  breath.connect(out);
+  o.start(t);
+  o.stop(t + dur + 0.01);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur);
+}
+// A short growl: a very low sawtooth and some noise, swelling and ebbing about 25 times a second.
+function growl(ctx: AudioContext, out: AudioNode, t: number, k: number, amp: number) {
+  const dur = 0.38,
+    form = 430,
+    depth = 0.75,
+    o = ctx.createOscillator(),
+    wobble = ctx.createOscillator(),
+    drift = ctx.createGain(),
+    pulse = ctx.createOscillator(),
+    swing = ctx.createGain(),
+    throb = ctx.createGain(),
+    g = ctx.createGain(),
+    chest = ctx.createBiquadFilter(),
+    body = ctx.createGain(),
+    src = ctx.createBufferSource(),
+    air = ctx.createBiquadFilter(),
+    breath = ctx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(92 * k, t);
+  o.frequency.linearRampToValueAtTime(78 * k, t + dur);
+  wobble.frequency.value = 7;
+  drift.gain.value = 4;
+  wobble.connect(drift);
+  drift.connect(o.frequency);
+  pulse.type = 'triangle';
+  pulse.frequency.setValueAtTime(24, t);
+  pulse.frequency.linearRampToValueAtTime(31, t + dur);
+  throb.gain.value = 1 - depth / 2;
+  swing.gain.value = depth / 2;
+  pulse.connect(swing);
+  swing.connect(throb.gain);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(amp, t + 0.05);
+  g.gain.setValueAtTime(amp, t + dur - 0.12);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  chest.type = 'lowpass';
+  chest.frequency.value = 260;
+  body.gain.value = 0.35;
+  src.buffer = heldNoise(ctx, 4800);
+  air.type = 'bandpass';
+  air.frequency.value = form * 1.6;
+  air.Q.value = 1;
+  breath.gain.value = 0.22;
+  o.connect(throb);
+  src.connect(air);
+  air.connect(breath);
+  breath.connect(throb);
+  throb.connect(g);
+  g.connect(muzzle(ctx, out, form, 2.6, 2));
+  g.connect(chest);
+  chest.connect(body);
+  body.connect(out);
+  for (const x of [o, wobble, pulse]) {
+    x.start(t);
+    x.stop(t + dur + 0.02);
+  }
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.02);
+}
 // Original procedural effects from v0.1, remixed with short layered retro waveforms.
 export function sound(kind: string, level = 1) {
   if (!settings.sound.on) return;
@@ -290,8 +403,9 @@ export function sound(kind: string, level = 1) {
       tone(420 * k, 300 * k, 0.05, 'square', 0.05, 0.02, out);
       fall(audioCtx, out, t, 'sine', 180 * k, 60 * k, 0.02, 0.18 * level, 0.04);
     } else if (kind === 'bark') {
-      tone(160, 77, 0.105, 'triangle', 0.18);
-      tone(250, 110, 0.07, 'square', 0.09, 0.05);
+      woof(audioCtx, way(audioCtx, 'bark'), t, bend(0.5), level);
+    } else if (kind === 'growl') {
+      growl(audioCtx, way(audioCtx, 'growl'), t, bend(0.5), level);
     } else if (kind === 'win') {
       tone(480, 720, 0.16, 'triangle', 0.19);
       tone(840, 1020, 0.2, 'square', 0.1, 0.12);

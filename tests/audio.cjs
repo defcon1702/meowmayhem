@@ -164,6 +164,24 @@ assert.ok(Math.abs(kickOut.gain.value - 0.431) < 1e-9 && Math.abs(nudgeOut.gain.
 assert.equal(new Set([out, placeOut, hitOut, megaOut, stunOut, curseOut, kickOut, nudgeOut]).size, 8);
 for (const n of [...place, ...hit, ...mega, ...stun, ...curse, ...kick, ...nudge])
   assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
+// The dog: a deep woof that jumps up and drops, and a growl that throbs; both through resonances and their own ways out.
+const bark = play('bark', 11.6),
+  growl = play('growl', 11.9);
+const voice = oscillators(bark)[0];
+assert.equal(oscillators(bark).length, 1);
+assert.equal(voice.type, 'sawtooth');
+assert.ok(voice.frequency.ramp > voice.frequency.set[0][0]);
+assert.equal(bark.filter((n) => n.kind === 'filter' && n.type === 'bandpass').length, 3);
+const throb = oscillators(growl).find((o) => o.type === 'triangle'),
+  low = oscillators(growl).find((o) => o.type === 'sawtooth');
+assert.ok(low.frequency.set[0][0] < 110);
+assert.equal(throb.frequency.set[0][0], 24);
+assert.equal(throb.frequency.ramp, 31);
+const barkOut = bark.find((n) => n.kind === 'shaper').to[0],
+  growlOut = growl.find((n) => n.kind === 'shaper').to[0];
+assert.ok(Math.abs(barkOut.gain.value - 0.118) < 1e-9 && Math.abs(growlOut.gain.value - 0.116) < 1e-9);
+assert.notEqual(barkOut, growlOut);
+for (const n of [...bark, ...growl]) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
 
 // The volume setting reaches every way out, the switch silences everything.
 ev("setLevel('sound', 10)");
@@ -174,5 +192,5 @@ assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
 assert.equal(play('burst', 12).length, 0);
 console.log(
-  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, volume, switch.',
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, woof and growl, volume, switch.',
 );
