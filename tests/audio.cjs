@@ -151,8 +151,18 @@ assert.equal(starts.length, 3);
 assert.ok(Math.abs(12 * Math.log2(starts[1] / starts[2]) - 6) < 0.05);
 const curseOut = curse.find((n) => n.kind === 'shaper').to[0];
 assert.ok(Math.abs(curseOut.gain.value - 0.316) < 1e-9);
-assert.equal(new Set([out, placeOut, hitOut, megaOut, stunOut, curseOut]).size, 6);
-for (const n of [...place, ...hit, ...mega, ...stun, ...curse])
+// Kicking a ball and the dog's nudge: the old tones with a thump each, the kick's brighter than the nudge's.
+const kick = play('kick', 11),
+  nudge = play('nudge', 11.3);
+assert.equal(oscillators(kick).length, 3);
+assert.equal(oscillators(nudge).length, 3);
+const thumpOf = (nodes) => oscillators(nodes).find((o) => o.frequency.target).frequency.set[0][0];
+assert.ok(thumpOf(kick) > thumpOf(nudge) * 1.5);
+const kickOut = kick.find((n) => n.kind === 'shaper').to[0],
+  nudgeOut = nudge.find((n) => n.kind === 'shaper').to[0];
+assert.ok(Math.abs(kickOut.gain.value - 0.431) < 1e-9 && Math.abs(nudgeOut.gain.value - 0.304) < 1e-9);
+assert.equal(new Set([out, placeOut, hitOut, megaOut, stunOut, curseOut, kickOut, nudgeOut]).size, 8);
+for (const n of [...place, ...hit, ...mega, ...stun, ...curse, ...kick, ...nudge])
   assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
 
 // The volume setting reaches every way out, the switch silences everything.
@@ -164,5 +174,5 @@ assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
 assert.equal(play('burst', 12).length, 0);
 console.log(
-  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, volume, switch.',
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, volume, switch.',
 );

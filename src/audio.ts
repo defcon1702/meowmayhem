@@ -29,6 +29,8 @@ const WAYS = {
   mega: { drive: 2.6, level: 0.258 },
   stun: { drive: 2.2, level: 0.446 },
   curse: { drive: 2.2, level: 0.316 },
+  kick: { drive: 2.2, level: 0.431 },
+  nudge: { drive: 2.2, level: 0.304 },
 };
 type Way = keyof typeof WAYS;
 const ways = new Map<Way, { input: GainNode; out: GainNode }>();
@@ -274,11 +276,19 @@ export function sound(kind: string, level = 1) {
       tone(466 * k, 233 * k, 0.2, 'triangle', 0.16, 0.07, out);
       tone(330 * k, 165 * k, 0.24, 'triangle', 0.12, 0.07, out);
     } else if (kind === 'kick') {
-      tone(260, 150, 0.06, 'triangle', 0.22);
-      tone(640, 420, 0.05, 'square', 0.07, 0.015);
+      // the old sound with a short, bright thump: a paw meets the ball
+      const out = way(audioCtx, 'kick'),
+        k = bend(0.3);
+      tone(260 * k, 150 * k, 0.06, 'triangle', 0.22, 0, out);
+      tone(640 * k, 420 * k, 0.05, 'square', 0.07, 0.015, out);
+      fall(audioCtx, out, t, 'sine', 380 * k, 120 * k, 0.012, 0.16 * level, 0.025);
     } else if (kind === 'nudge') {
-      tone(210, 120, 0.07, 'triangle', 0.2);
-      tone(420, 300, 0.05, 'square', 0.05, 0.02);
+      // the old sound with a dull, low push: the dog's nose
+      const out = way(audioCtx, 'nudge'),
+        k = bend(0.3);
+      tone(210 * k, 120 * k, 0.07, 'triangle', 0.2, 0, out);
+      tone(420 * k, 300 * k, 0.05, 'square', 0.05, 0.02, out);
+      fall(audioCtx, out, t, 'sine', 180 * k, 60 * k, 0.02, 0.18 * level, 0.04);
     } else if (kind === 'bark') {
       tone(160, 77, 0.105, 'triangle', 0.18);
       tone(250, 110, 0.07, 'square', 0.09, 0.05);
