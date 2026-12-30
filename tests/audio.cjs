@@ -199,6 +199,16 @@ assert.equal(oscillators(fur).length, 1);
 assert.ok(Math.abs(amps(fur)[0] - 0.14 * 2.6) < 1e-9);
 assert.ok(![...laser, ...flap, ...fur].some((n) => n.kind === 'shaper'));
 assert.ok(laser.some((n) => n.to.includes(master)) && flap.some((n) => n.to.includes(master)));
+// Out of the round: three falling notes through a way out of their own, starting after the hit.
+const gone = play('out', 13.1);
+const notes = oscillators(gone).filter((o) => o.type === 'triangle');
+assert.equal(oscillators(gone).length, 6);
+assert.ok(notes[0].frequency.set[0][0] > notes[1].frequency.set[0][0]);
+assert.ok(notes[1].frequency.set[0][0] > notes[2].frequency.set[0][0]);
+assert.ok(notes[0].started > 13.2 && notes[2].started > notes[0].started + 0.19);
+const goneOut = gone.find((n) => n.kind === 'shaper').to[0];
+assert.ok(Math.abs(goneOut.gain.value - 0.327) < 1e-9);
+for (const n of gone) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
 
 // The volume setting reaches every way out, the switch silences everything.
 ev("setLevel('sound', 10)");
@@ -209,5 +219,5 @@ assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
 assert.equal(play('burst', 12).length, 0);
 console.log(
-  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, woof and growl, laser, flap and throw louder, volume, switch.',
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, woof and growl, laser, flap and throw louder, out of the round, volume, switch.',
 );

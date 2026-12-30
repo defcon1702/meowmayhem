@@ -33,6 +33,7 @@ const WAYS = {
   nudge: { drive: 2.2, level: 0.304 },
   bark: { drive: 3, level: 0.118 },
   growl: { drive: 3, level: 0.116 },
+  out: { drive: 2.2, level: 0.327 },
 };
 // Old effects that stay as they are and are only raised to sit with the others.
 const LIFT = { laser: 2.6, flap: 2.2, throw: 2.6 };
@@ -359,6 +360,14 @@ export function sound(kind: string, level = 1) {
       tone(520 * k, 175 * k, 0.14, 'triangle', 0.22, 0, out);
       fall(audioCtx, out, t, 'sine', 250 * k, 70 * k, 0.02, 0.18 * level, 0.045);
       rush(audioCtx, out, t, 4800, 2600, 400, 0.2 * level, 0.002, 0.04);
+    } else if (kind === 'out') {
+      // after the hit that did it: three falling notes
+      const out = way(audioCtx, 'out'),
+        k = bend(0.3);
+      [523, 392, 262].forEach((f, i) => {
+        tone(f * k, f * k * 0.94, 0.11, 'triangle', 0.22, 0.12 + i * 0.1, out);
+        tone(f * 2 * k, f * 2 * k * 0.94, 0.07, 'square', 0.06, 0.12 + i * 0.1, out);
+      });
     } else if (kind === 'laser') {
       tone(1250, 330, 0.18, 'square', 0.09 * LIFT.laser);
       tone(560, 200, 0.15, 'triangle', 0.1 * LIFT.laser);

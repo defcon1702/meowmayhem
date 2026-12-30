@@ -700,6 +700,7 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
     puff(c.x, c.y, '#fce5b5', 12);
     if (p.hp <= 0) {
       p.alive = false;
+      sound('out');
       if (options.ghosts) makeGhost(p);
       toast({ k: 'toast.out', name: p.name }, 1.2);
     }

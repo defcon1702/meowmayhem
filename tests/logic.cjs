@@ -335,6 +335,12 @@ console.log('PASS world selection, random non-repeat, and prediction without aut
   assert.equal(growls(), 2);
   ev(away + 'sim+=3;players[0].alive=false;' + cat('dog.tx', 1) + 'updateDog(STEP);players[0].alive=true');
   assert.equal(growls(), 2);
+  // The hit that takes a cat out sounds as a hit and then as out; one that leaves it standing only as a hit.
+  ev(open + 'heard.length=0;players[0].hp=2;players[0].inv=0;hit(players[0])');
+  assert.equal(ev('heard.join()'), 'hit');
+  ev('players[0].inv=0;hit(players[0])');
+  assert.equal(ev('heard.join()'), 'hit,hit,out');
+  assert.equal(ev('players[0].alive'), false);
   ev('hooks.sound=loud;dog=null;bombs=[]');
   console.log(
     'PASS dog and rolling yarn: nudge, stop conditions, blocked dog turns, fuse while rolling, wave ignition, single dog, growl on approach.',
