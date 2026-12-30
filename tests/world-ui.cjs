@@ -268,7 +268,8 @@ const dom = new JSDOM(html, {
     d.getElementById('settingsBack').click();
     await new Promise((r) => setTimeout(r, 20));
   };
-  await flip('English');
+  // The switch names the language that is set, not the one it leads to.
+  await flip('Deutsch');
   assert.equal(d.documentElement.lang, 'en');
   assert.equal(plain('play'), 'Play');
   assert.equal(plain('settings'), 'Settings');
@@ -280,7 +281,7 @@ const dom = new JSDOM(html, {
   w.meowDebug.advance(0.1);
   assert.equal(d.querySelector('#panel h1').textContent.trim(), 'Cleo wins!');
   d.getElementById('back').click();
-  await flip('Deutsch');
+  await flip('English');
   assert.equal(d.documentElement.lang, 'de');
   assert.equal(plain('play'), 'Spielen');
   // Settings: open from the menu, change volume and keys, and return to a paused round.

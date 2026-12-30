@@ -202,7 +202,7 @@ export function renderSettings(focus = '') {
           '</span><button class="mode set-toggle" id="setLang" aria-label="' +
           t('aria.lang') +
           '">' +
-          t('lang.other') +
+          t('lang.name') +
           '</button></div>';
   const panel = $('panel');
   show(

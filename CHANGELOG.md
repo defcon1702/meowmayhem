@@ -6,6 +6,9 @@ Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 - Gamepads, die der Browser nicht in der Standardbelegung meldet (zum Beispiel viele Controller in Firefox), lassen sich unter Einstellungen, Steuerung anlernen: einmal Hoch, Runter, Links, Rechts, Knäuel, Laser, Zurück und Pause drücken. Danach funktionieren sie wie jedes andere Gamepad, im Menü und im Spiel. Die Belegung bleibt im Browser gespeichert.
 - Die Hilfe weist unter Steuerung darauf hin.
 
+## v0.28.3 (Sprache in den Einstellungen)
+- Der Sprachschalter in den Einstellungen zeigt jetzt die eingestellte Sprache. Vorher stand dort die Sprache, zu der er wechselt.
+
 ## v0.28.2 (Gamepads in fremder Belegung)
 - Meldet der Browser ein Gamepad nicht in der Standardbelegung (zum Beispiel Firefox auf dem Mac), wertet das Spiel es nicht mehr aus. Vorher lief die Katze von selbst los und die Richtungen im Menü waren vertauscht. Die Einstellungen unter Steuerung sagen, warum das Gamepad aus bleibt.
 
