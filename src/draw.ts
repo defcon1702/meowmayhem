@@ -30,10 +30,6 @@ import type { Pic } from './sprites.ts';
 import type { Bomb, Cell, Dog, Player } from '../shared/index.ts';
 import { drawAlternateWorld } from './world-art.ts';
 // What is sorted by depth and drawn standing on the board.
-// Firefox's older rumble interface, which the DOM typings no longer carry.
-interface LegacyPad extends Gamepad {
-  hapticActuators?: { pulse?(strength: number, duration: number): Promise<unknown> }[];
-}
 type Drawable = (Player & { kind: 'cat' }) | (Dog & { kind: 'dog' });
 export const canvas = $canvas('board'),
   ctx = canvas.getContext('2d', { alpha: false })!;
@@ -68,8 +64,8 @@ export function rumble(b: Cell) {
             weakMagnitude: Math.min(1, strength * 0.8 + 0.15),
           }),
         ).catch(() => {});
-      else if ((pad as LegacyPad).hapticActuators?.[0]?.pulse)
-        Promise.resolve((pad as LegacyPad).hapticActuators![0]!.pulse!(strength, duration)).catch(() => {});
+      else if (pad.hapticActuators?.[0]?.pulse)
+        Promise.resolve(pad.hapticActuators[0].pulse(strength, duration)).catch(() => {});
     } catch (e) {}
   });
 }

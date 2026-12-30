@@ -4,7 +4,8 @@ import { DIRS, type Dir } from '../shared/index.ts';
 import { humans, pause } from './game.ts';
 import { currentScreen, padMenu } from './menu.ts';
 import { actions } from './round.ts';
-import { settingsTab, capturing, renderSettings } from './settings-panel.ts';
+import { standardView, type Pad } from './padmap.ts';
+import { settingsTab, capturing, padLearning, learnPadTick, renderSettings } from './settings-panel.ts';
 import { settings, boundAction } from './settings.ts';
 export let previousPads: boolean[][] = [],
   padSlots: (number | null)[] = [null, null],
@@ -15,13 +16,17 @@ const connectedPads = () =>
   !settings.pads
     ? []
     : (Array.from(navigator.getGamepads?.() || []).filter(Boolean) as Gamepad[]).filter((p) => p.connected);
-// Only gamepads the browser reports in the standard layout are read. With any other layout the stick and the buttons
-// sit at other numbers, and the cat would walk by itself.
-export function pads(): Gamepad[] {
-  return connectedPads().filter((p) => p.mapping === 'standard');
+// Gamepads the browser reports in the standard layout are read as they are. With any other layout the stick and the
+// buttons sit at other numbers (the cat would walk by itself); such a gamepad is read once its layout was learned.
+export function pads(): Pad[] {
+  return connectedPads().flatMap((p): Pad[] => {
+    if (p.mapping === 'standard') return [p];
+    const layout = settings.padLayouts[p.id];
+    return layout ? [standardView(p, layout)] : [];
+  });
 }
-// Connected, but in a layout of the browser's own: left alone, and the settings say so.
-export function unreadablePads(): Gamepad[] {
+// Connected, but in a layout of the browser's own: to be learned in the settings.
+export function foreignPads(): Gamepad[] {
   return connectedPads().filter((p) => p.mapping !== 'standard');
 }
 function localPlayers() {
@@ -32,7 +37,7 @@ export function usesKeyboard(i: number) {
   return !d.startsWith('pad') || !pads().some((p) => 'pad' + p.index === d);
 }
 // The gamepad of each local player, or null. A slot stays with its gamepad: when one disconnects, the others keep their player.
-export function playerPads(pp: Gamepad[]) {
+export function playerPads(pp: Pad[]) {
   const n = localPlayers(),
     find = (index: number | null) => pp.find((p) => p.index === index) || null,
     claimed = new Set<number | null>(),
@@ -61,16 +66,21 @@ export function playerPads(pp: Gamepad[]) {
 }
 let padList = '';
 export function gamepads() {
+  // While a gamepad is being learned, nothing it does reaches the menus or the cats.
+  if (padLearning) {
+    learnPadTick(foreignPads());
+    return [];
+  }
   const pp = pads();
-  const list = pp.map((p) => p.index).join() + '/' + unreadablePads().length;
+  const list = pp.map((p) => p.index).join() + '/' + foreignPads().length;
   if (list !== padList) {
     padList = list;
     if (currentScreen() === 'settings' && settingsTab === 'controls' && !capturing) renderSettings();
   }
   const out: (Dir | null)[] = [],
     own = playerPads(pp),
-    pressed = (p: Gamepad, n: number) => !!p.buttons[n]?.pressed,
-    edgeOf = (p: Gamepad) => {
+    pressed = (p: Pad, n: number) => !!p.buttons[n]?.pressed,
+    edgeOf = (p: Pad) => {
       const old = previousPads[p.index] || [];
       return (n: number) => pressed(p, n) && !old[n];
     };
