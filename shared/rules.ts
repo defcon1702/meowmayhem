@@ -240,7 +240,9 @@ export const DROPS: Record<string, number> = {
 };
 // Rolling yarn. b.x,b.y is always the cell the ball counts in (blocking, blast, chain); while it rolls, b.slide runs from 0 to 1 on the way into that cell.
 export const ROLL_SPEED = 6,
-  DOG_SPEED = 3.4;
+  DOG_SPEED = 3.4,
+  DOG_GROWL_REACH = 2,
+  DOG_GROWL_GAP = 2.5;
 // Ghosts (only with options.ghosts): a cat that is out walks the rim around the arena and throws fur balls into it.
 // A fur ball flies along its row or column over everything and stuns the first living cat it meets. Ghosts never win and never return.
 export const RING = 2 * (COLS + 2) + 2 * ROWS,
@@ -315,6 +317,8 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
   let laser: Laser | null = null,
     dog: Dog | null = null,
     dogAt = 45,
+    dogNear = false,
+    dogGrowlAt = 0,
     remaining = 150,
     sim = 0,
     nextBomb = 1,
@@ -684,7 +688,7 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
       }
       for (const q of bombs) if (q.x === a.x && q.y === a.y) q.t = Math.min(q.t, CHAIN_DELAY);
     }
-    sound('burst');
+    sound(b.mega ? 'megaburst' : 'burst');
     rumble(b);
   }
   function hit(p: Player): void {
@@ -696,6 +700,7 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
     puff(c.x, c.y, '#fce5b5', 12);
     if (p.hp <= 0) {
       p.alive = false;
+      sound('out');
       if (options.ghosts) makeGhost(p);
       toast({ k: 'toast.out', name: p.name }, 1.2);
     }
@@ -836,6 +841,8 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
       toast({ k: 'toast.dog' }, 2.5);
       sound('bark');
       dogAt = sim + 45;
+      dogNear = false;
+      dogGrowlAt = 0;
     }
     if (!dog) return;
     if (dog.warning > 0) {
@@ -894,6 +901,14 @@ export function createGame(host: Host, options: Options, actions: Action[]) {
         sound('bark');
       }
     }
+    // It growls when it comes within two fields of a cat, once per approach and not in quick succession.
+    const d = cell(dog),
+      near = players.some((p) => p.alive && Math.abs(cell(p).x - d.x) + Math.abs(cell(p).y - d.y) <= DOG_GROWL_REACH);
+    if (near && !dogNear && sim >= dogGrowlAt) {
+      sound('growl');
+      dogGrowlAt = sim + DOG_GROWL_GAP;
+    }
+    dogNear = near;
   }
   function throwFur(p: Player): boolean {
     const g = p.ghost!,
