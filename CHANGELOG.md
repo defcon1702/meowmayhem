@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.28.1 (Siegerkarte im Querformat)
+- Die Vorschau der Siegerkarte im Querformat war auf großen Bildschirmen in der Breite gestaucht (Schrift und Katzen zu schmal). Sie behält jetzt ihr Seitenverhältnis. Das gespeicherte Bild war nicht betroffen.
+
 ## v0.28.0 (Eigene Themen je Arena)
 - Jede Arena hat jetzt ein eigenes musikalisches Thema mit eigenem Rhythmus. Vorher begannen alle fünf Stücke mit demselben Motiv und klangen im Kern gleich.
 - Koi & Sakura: lange gestrichene Melodie über laufenden Arpeggien und pumpendem Bass. Wohnzimmer: Funk-Riff mit Pausen. Tierarzt: Schleich-Thema in abgesetzten Tönen, das im Mittelteil dramatisch wird. Midnight Matsuri: Festtanz im punktierten Rhythmus, im ruhigen Teil nur Flöte gegen Trommeln. Mochi Workshop: zwei schnelle Töne und ein Hüpfer, im ruhigen Teil eine Spieluhr.
