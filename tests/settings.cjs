@@ -80,8 +80,9 @@ function boot(raw, { calm = false, blocked = false } = {}) {
       }),
   };
 }
-const pad = (index, { x = 0, press = [] } = {}) => ({
+const pad = (index, { x = 0, press = [], mapping = 'standard' } = {}) => ({
   index,
+  mapping,
   connected: true,
   axes: [x, 0],
   buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: press.includes(i) })),
@@ -213,7 +214,20 @@ const pad = (index, { x = 0, press = [] } = {}) => ({
   one.ev("options.mode='solo';options.cpu=1;start()");
   one.world.pads = [pad(1, { x: 1 })];
   assert.equal(one.ev('gamepads()[0].n'), 3);
+  // A gamepad in a layout of the browser's own is left alone: no direction, no action, and the settings say why.
+  const raw = boot();
+  raw.ev("options.mode='solo';options.cpu=1;start()");
+  raw.world.pads = [pad(0, { x: 1, press: [0], mapping: '' })];
+  assert.equal(raw.ev('pads().length'), 0);
+  assert.equal(raw.ev('unreadablePads().length'), 1);
+  assert.equal(raw.ev('gamepads()[0]'), null);
+  assert.equal(raw.ev('actions[0].bomb'), false);
+  assert.equal(raw.ev('usesKeyboard(0)'), true);
+  const hint = () => raw.ev("settingsTab='controls';renderSettings();document.getElementById('panel').innerHTML");
+  assert.match(hint(), /id="padsUnreadable"/);
+  raw.world.pads = [pad(0)];
+  assert.doesNotMatch(hint(), /id="padsUnreadable"/);
 }
 console.log(
-  'PASS settings: storage, volumes, bindings, swaps, refused keys, gamepad assignment, disconnect pause, device choice.',
+  'PASS settings: storage, volumes, bindings, swaps, refused keys, gamepad assignment, disconnect pause, device choice, unreadable gamepad left alone.',
 );

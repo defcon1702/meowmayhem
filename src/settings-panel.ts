@@ -3,7 +3,7 @@ import { sound } from './audio.ts';
 import { $, $one } from './dom.ts';
 import { setState } from './game.ts';
 import { t, setLang, LANG } from './i18n.ts';
-import { pads } from './input.ts';
+import { pads, unreadablePads } from './input.ts';
 import { currentScreen, showInMatch, returnTo, show, tabRow } from './menu.ts';
 import {
   settings,
@@ -129,7 +129,9 @@ export function renderSettings(focus = '') {
           '<div class="settings set-players">' +
           controlColumn(0) +
           controlColumn(1) +
-          '</div><p class="hint" role="status">' +
+          '</div>' +
+          (unreadablePads().length ? '<p class="hint" id="padsUnreadable">' + t('set.pads.unreadable') + '</p>' : '') +
+          '<p class="hint" role="status">' +
           (settingsNote || t('set.keys.hint')) +
           '</p><button class="btn" id="keysReset">' +
           t('set.keys.reset') +

@@ -11,10 +11,18 @@ export let previousPads: boolean[][] = [],
   padUsed = [false, false];
 export const keys = new Set<string>(),
   keyOrder: string[] = [];
-export function pads(): Gamepad[] {
-  return !settings.pads
+const connectedPads = () =>
+  !settings.pads
     ? []
     : (Array.from(navigator.getGamepads?.() || []).filter(Boolean) as Gamepad[]).filter((p) => p.connected);
+// Only gamepads the browser reports in the standard layout are read. With any other layout the stick and the buttons
+// sit at other numbers, and the cat would walk by itself.
+export function pads(): Gamepad[] {
+  return connectedPads().filter((p) => p.mapping === 'standard');
+}
+// Connected, but in a layout of the browser's own: left alone, and the settings say so.
+export function unreadablePads(): Gamepad[] {
+  return connectedPads().filter((p) => p.mapping !== 'standard');
 }
 function localPlayers() {
   return meowOnline?.active ? 1 : humans();
@@ -54,7 +62,7 @@ export function playerPads(pp: Gamepad[]) {
 let padList = '';
 export function gamepads() {
   const pp = pads();
-  const list = pp.map((p) => p.index).join();
+  const list = pp.map((p) => p.index).join() + '/' + unreadablePads().length;
   if (list !== padList) {
     padList = list;
     if (currentScreen() === 'settings' && settingsTab === 'controls' && !capturing) renderSettings();

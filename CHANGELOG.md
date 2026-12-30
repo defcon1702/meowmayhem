@@ -2,6 +2,9 @@
 
 Neueste Version zuerst. Die aktuelle Versionsnummer steht in `package.json`.
 
+## v0.28.2 (Gamepads in fremder Belegung)
+- Meldet der Browser ein Gamepad nicht in der Standardbelegung (zum Beispiel Firefox auf dem Mac), wertet das Spiel es nicht mehr aus. Vorher lief die Katze von selbst los und die Richtungen im Menü waren vertauscht. Die Einstellungen unter Steuerung sagen, warum das Gamepad aus bleibt.
+
 ## v0.28.1 (Siegerkarte im Querformat)
 - Die Vorschau der Siegerkarte im Querformat war auf großen Bildschirmen in der Breite gestaucht (Schrift und Katzen zu schmal). Sie behält jetzt ihr Seitenverhältnis. Das gespeicherte Bild war nicht betroffen.
 
