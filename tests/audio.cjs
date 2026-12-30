@@ -182,6 +182,20 @@ const barkOut = bark.find((n) => n.kind === 'shaper').to[0],
 assert.ok(Math.abs(barkOut.gain.value - 0.118) < 1e-9 && Math.abs(growlOut.gain.value - 0.116) < 1e-9);
 assert.notEqual(barkOut, growlOut);
 for (const n of [...bark, ...growl]) assert.ok(!n.to.includes(limiter) && !n.to.includes(master));
+// Laser pointer and cat flap keep their old sound, only louder, and stay behind the limiter with the small effects.
+const laser = play('laser', 12.2),
+  flap = play('flap', 12.5);
+assert.deepEqual(
+  oscillators(laser).map((o) => o.frequency.set[0][0]),
+  [1250, 560],
+);
+assert.deepEqual(
+  oscillators(flap).map((o) => o.frequency.set[0][0]),
+  [300, 520],
+);
+assert.ok(Math.abs(amps(laser)[0] - 0.09 * 2.6) < 1e-9 && Math.abs(amps(flap)[1] - 0.16 * 2.2) < 1e-9);
+assert.ok(![...laser, ...flap].some((n) => n.kind === 'shaper'));
+assert.ok(laser.some((n) => n.to.includes(master)) && flap.some((n) => n.to.includes(master)));
 
 // The volume setting reaches every way out, the switch silences everything.
 ev("setLevel('sound', 10)");
@@ -192,5 +206,5 @@ assert.ok(Math.abs(hitOut.gain.value - 0.242 * (10 / 7) ** 2) < 1e-9);
 ev('settings.sound.on = false');
 assert.equal(play('burst', 12).length, 0);
 console.log(
-  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, woof and growl, volume, switch.',
+  'PASS audio: blast small and big, own way out, chain reaction by semitones, gap, placing (small and big) and hit with a thump, stun trembling, curse with a tritone, kick and nudge, woof and growl, laser and flap louder, volume, switch.',
 );

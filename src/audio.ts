@@ -34,6 +34,8 @@ const WAYS = {
   bark: { drive: 3, level: 0.118 },
   growl: { drive: 3, level: 0.116 },
 };
+// Old effects that stay as they are and are only raised to sit with the others.
+const LIFT = { laser: 2.6, flap: 2.2 };
 type Way = keyof typeof WAYS;
 const ways = new Map<Way, { input: GainNode; out: GainNode }>();
 function way(ctx: AudioContext, name: Way): GainNode {
@@ -358,8 +360,8 @@ export function sound(kind: string, level = 1) {
       fall(audioCtx, out, t, 'sine', 250 * k, 70 * k, 0.02, 0.18 * level, 0.045);
       rush(audioCtx, out, t, 4800, 2600, 400, 0.2 * level, 0.002, 0.04);
     } else if (kind === 'laser') {
-      tone(1250, 330, 0.18, 'square', 0.09);
-      tone(560, 200, 0.15, 'triangle', 0.1);
+      tone(1250, 330, 0.18, 'square', 0.09 * LIFT.laser);
+      tone(560, 200, 0.15, 'triangle', 0.1 * LIFT.laser);
     } else if (kind === 'throw') {
       tone(520, 900, 0.09, 'triangle', 0.14);
     } else if (kind === 'stun') {
@@ -371,8 +373,8 @@ export function sound(kind: string, level = 1) {
       fall(audioCtx, out, t, 'sine', 240 * k, 80 * k, 0.018, 0.14 * level, 0.035);
       tremble(audioCtx, out, t + 0.12, 520 * k, 440 * k, 0.24, 0.1 * level, 16, 45);
     } else if (kind === 'flap') {
-      tone(300, 520, 0.05, 'square', 0.08);
-      tone(520, 300, 0.07, 'triangle', 0.16, 0.05);
+      tone(300, 520, 0.05, 'square', 0.08 * LIFT.flap);
+      tone(520, 300, 0.07, 'triangle', 0.16 * LIFT.flap, 0.05);
     } else if (kind === 'mega') {
       // the old sound with a heavier thump and a short low rumble: what the big blast will bring
       const out = way(audioCtx, 'mega'),
